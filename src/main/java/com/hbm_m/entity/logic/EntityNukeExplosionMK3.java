@@ -36,8 +36,20 @@ public class EntityNukeExplosionMK3 extends EntityExplosionChunkloading {
         return Math.min(12, Math.max(super.getChunkLoadRadius(), (this.destructionRange + 15) >> 4) + 1);
     }
 
+    //? if < 1.21.1 {
+
     @Override
     protected void defineSynchedData() {
+
+var defs = com.hbm_m.platform.EntityDataHooks.sink(this.entityData);
+    //?} else {
+    /*@Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+
+var defs = com.hbm_m.platform.EntityDataHooks.sink(builder);
+    *///?}
+
+    
     }
 
     @Override
@@ -48,30 +60,44 @@ public class EntityNukeExplosionMK3 extends EntityExplosionChunkloading {
             updateChunkTicket();
         }
 
+        boolean noGrief = ModClothConfig.get().disableNukeGriefing;
+
         if (!this.did) {
-            this.expl = new ExplosionFleija(
-                    (int) getX(), (int) getY(), (int) getZ(),
-                    level(), this.destructionRange, this.coefficient, this.coefficient2);
+            com.hbm_m.advancement.ModAdvancements.grantAll(level(),
+                    com.hbm_m.advancement.ModAdvancements.MANHATTAN);
+            if (!noGrief) {
+                this.expl = new ExplosionFleija(
+                        (int) getX(), (int) getY(), (int) getZ(),
+                        level(), this.destructionRange, this.coefficient, this.coefficient2);
+            }
+            com.hbm_m.satellite.DetectorEvents.reportEvent(level(), com.hbm_m.satellite.DetectorEvents.DURATION_HIGH,
+                    com.hbm_m.satellite.DetectorEvents.BurstIntensity.HIGH, getX(), getZ());
+
             this.did = true;
         }
 
         this.speed += 1;
 
         if (!level().isClientSide) {
-            for (int i = 0; i < this.speed; i++) {
-                if (this.expl.update()) {
-                    clearChunkTicket();
-                    this.discard();
-                    break;
-                }
-            }
-        }
-
-        if (!level().isClientSide) {
             level().playSound(null, getX(), getY(), getZ(),
                     SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.BLOCKS,
                     10000.0F, 0.8F + level().random.nextFloat() * 0.2F);
             ExplosionNukeGeneric.dealDamage(level(), getX(), getY(), getZ(), this.destructionRange * 2.0);
+
+            if (noGrief) {
+                if (this.tickCount >= 10) {
+                    clearChunkTicket();
+                    this.discard();
+                }
+            } else if (this.expl != null) {
+                for (int i = 0; i < this.speed; i++) {
+                    if (this.expl.update()) {
+                        clearChunkTicket();
+                        this.discard();
+                        break;
+                    }
+                }
+            }
         }
     }
 
@@ -97,7 +123,7 @@ public class EntityNukeExplosionMK3 extends EntityExplosionChunkloading {
             return;
         }
 
-        if (did) {
+        if (did && !ModClothConfig.get().disableNukeGriefing) {
             expl = new ExplosionFleija(
                     (int) getX(), (int) getY(), (int) getZ(),
                     level(), destructionRange, coefficient, coefficient2);
@@ -126,6 +152,43 @@ public class EntityNukeExplosionMK3 extends EntityExplosionChunkloading {
         entity.speed = ModClothConfig.get().blastSpeed;
         entity.coefficient = 1.0F;
         entity.coefficient2 = 1.0F;
+
+        // 1:1: ein Feldstoerer (field_disturber) im Umkreis 300 verhindert die Explosion
+        java.util.Iterator<java.util.Map.Entry<ATEntry, Long>> it = at.entrySet().iterator();
+        while (it.hasNext()) {
+            java.util.Map.Entry<ATEntry, Long> next = it.next();
+            if (next.getValue() < level.getGameTime()) {
+                it.remove();
+                continue;
+            }
+            ATEntry entry = next.getKey();
+            if (!entry.dim.equals(level.dimension().location().toString())) continue;
+            double dx = x - entry.x, dy = y - entry.y, dz = z - entry.z;
+            if (Math.sqrt(dx * dx + dy * dy + dz * dz) < 300) {
+                entity.discard();
+                if (level instanceof net.minecraft.server.level.ServerLevel sl) {
+                    for (int i = 0; i < 2; i++) {
+                        double ix = i == 0 ? x : (entry.x + 0.5);
+                        double iy = i == 0 ? y : (entry.y + 0.5);
+                        double iz = i == 0 ? z : (entry.z + 0.5);
+                        level.playSound(null, ix, iy, iz, com.hbm_m.sound.HbmSoundsNT.get("entity.ufoBlast"), net.minecraft.sounds.SoundSource.HOSTILE, 15.0F, 0.7F + level.random.nextFloat() * 0.2F);
+                        net.minecraft.nbt.CompoundTag data = new net.minecraft.nbt.CompoundTag();
+                        data.putString("type", "plasmablast");
+                        data.putFloat("r", 0.0F);
+                        data.putFloat("g", 0.75F);
+                        data.putFloat("b", 1.0F);
+                        data.putFloat("scale", 7.5F);
+                        com.hbm_m.particle.helper.IParticleCreator.sendPacket(sl, ix, iy, iz, 150, data);
+                    }
+                }
+                break;
+            }
+        }
         return entity;
     }
+
+    /** 1:1 {@code EntityNukeExplosionMK3.at}: aktive Feldstoerer -> Ablauf-Weltzeit. */
+    public static final java.util.HashMap<ATEntry, Long> at = new java.util.HashMap<>();
+
+    public record ATEntry(String dim, int x, int y, int z) {}
 }

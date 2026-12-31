@@ -7,25 +7,33 @@ import org.jetbrains.annotations.Nullable;
 
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.ModBlockEntities;
+import com.hbm_m.block.UniversalMachinePartBlock;
 import com.hbm_m.blockentity.machines.MachineCyclotronBlockEntity;
+import com.hbm_m.interfaces.IMultiblockPart;
 import com.hbm_m.interfaces.IMultiblockController;
 import com.hbm_m.multiblock.MultiblockSideTuples;
 import com.hbm_m.multiblock.MultiblockStructureHelper;
 import com.hbm_m.multiblock.PartRole;
+import com.hbm_m.platform.PlatformHooks;
+import com.hbm_m.sound.ModSounds;
 
 import dev.architectury.registry.menu.MenuRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -38,6 +46,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import com.hbm_m.platform.LevelHooks;
 
 public class MachineCyclotronBlock extends BaseEntityBlock implements IMultiblockController {
 
@@ -52,7 +61,7 @@ public class MachineCyclotronBlock extends BaseEntityBlock implements IMultibloc
     }
 
     private static MultiblockStructureHelper defineStructureNew() {
-        // GIT MachineCyclotron: 5×5×5 solid core + outer ring connectors at y=0
+        // Original MachineCyclotron: 5x5x3, port cells (makeExtra) in the ring of the bottom layer
         String[] layer0 = {
             "OBBBO",
             "BOOOB",
@@ -86,7 +95,7 @@ public class MachineCyclotronBlock extends BaseEntityBlock implements IMultibloc
         );
 
         return MultiblockStructureHelper.createFromLayersWithRolesAndSides(
-            new String[][]{layer0, layerSolid, layerSolid, layerSolid, layerSolid},
+            new String[][]{layer0, layerSolid, layerSolid}, // Original getDimensions {2,0,2,2,2,2}: drei Lagen
             symbolMap,
             () -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState(),
             roleMap,
@@ -94,6 +103,37 @@ public class MachineCyclotronBlock extends BaseEntityBlock implements IMultibloc
             energySideMap,
             fluidSideMap
         );
+    }
+
+    /**
+     * Legacy port worlds: the structure used to be 5x5x5, now 5x5x3 (original). The extra layers y+3/y+4 are not seen
+     * by attemptAutoRepair (searches only within the new footprint). Remove them here - only part cells pointing to THIS core,
+     * without cascading (runSafeRemove). The old footprint was point-symmetric around the core, so rotation does not matter.
+     *
+     * @return false if part of the old footprint is not yet loaded (retry later)
+     */
+    public static boolean removeLegacyCells(Level level, BlockPos core) {
+        if (level.isClientSide()) return true;
+        boolean[] complete = {true};
+        MultiblockStructureHelper.runSafeRemove(() -> {
+            for (int dy = 3; dy <= 4; dy++) {
+                for (int dx = -2; dx <= 2; dx++) {
+                    for (int dz = -2; dz <= 2; dz++) {
+                        BlockPos p = core.offset(dx, dy, dz);
+                        if (!level.isLoaded(p)) { complete[0] = false; continue; }
+                        if (!(level.getBlockState(p).getBlock() instanceof UniversalMachinePartBlock)) continue;
+                        BlockEntity be = level.getBlockEntity(p);
+                        if (!(be instanceof IMultiblockPart part) || !core.equals(part.getControllerPos())) continue;
+                        PartRole role = part.getPartRole();
+                        if (role.canReceiveEnergy() || role.canSendEnergy()) {
+                            com.hbm_m.api.energy.EnergySubscriptions.unsubscribeAll(be);
+                        }
+                        level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+                    }
+                }
+            }
+        });
+        return complete[0];
     }
 
     @Override
@@ -150,15 +190,49 @@ public class MachineCyclotronBlock extends BaseEntityBlock implements IMultibloc
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock()) && !level.isClientSide()) {
+            com.hbm_m.block.MachineDrops.dropInventory(level, pos);
+            removeLegacyCells(level, pos);
             getStructureHelper().destroyStructure(level, pos, state.getValue(FACING));
         }
         super.onRemove(state, level, pos, newState, isMoving);
     }
 
+    //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: sneaking on server returns false
+        return openMenu(state, level, pos, player, hand, hit);
+    }
+    //?} else {
+    /*@Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen auf dem Server false
+        return openMenu(state, level, pos, player, InteractionHand.MAIN_HAND, hit);
+    }
+    *///?}
+
+    private InteractionResult openMenu(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide()) {
             BlockEntity entity = level.getBlockEntity(pos);
+
+            // Шутливые заглушки (plugs) из оригинала: ПКМ шуточным предметом устанавливает
+            // флаг в BE (порт MachineCyclotron#onBlockActivated), иначе открывается GUI
+            if (hand == InteractionHand.MAIN_HAND && entity instanceof MachineCyclotronBlockEntity cyc) {
+                ItemStack held = player.getItemInHand(hand);
+                if (!held.isEmpty()) {
+                    for (int i = 0; i < 4; i++) {
+                        Item plugItem = MachineCyclotronBlockEntity.getItemForPlug(i);
+                        if (plugItem != null && held.getItem() == plugItem && !cyc.getPlug(i)) {
+                            held.shrink(1);
+                            cyc.setPlug(i);
+                            LevelHooks.playSound(level, pos, ModSounds.UPGRADE_PLUG.get(),
+                                    SoundSource.BLOCKS, 1.5F, 1.0F);
+                            return InteractionResult.sidedSuccess(false);
+                        }
+                    }
+                }
+            }
+
             if (entity instanceof MenuProvider menuProvider) {
                 MenuRegistry.openExtendedMenu((ServerPlayer) player, menuProvider, buf -> buf.writeBlockPos(pos));
             }
@@ -168,9 +242,10 @@ public class MachineCyclotronBlock extends BaseEntityBlock implements IMultibloc
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        // w16b: core cell only (per-cell raycast like original); full machine outline: MultiblockOutlineForge
         MultiblockStructureHelper helper = getStructureHelper();
         if (helper != null) {
-            return helper.generateShapeFromParts(state.getValue(FACING));
+            return helper.getControllerCellShape(state.getValue(FACING));
         }
         return Shapes.block();
     }
@@ -186,7 +261,7 @@ public class MachineCyclotronBlock extends BaseEntityBlock implements IMultibloc
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
+        return RenderShape.ENTITYBLOCK_ANIMATED; // Plugs and lettering are rendered by CyclotronRenderer (RenderCyclotron)
     }
 
     @Nullable
@@ -198,5 +273,33 @@ public class MachineCyclotronBlock extends BaseEntityBlock implements IMultibloc
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);
+    }
+
+    //? if >1.20.1 {
+    /*public static final com.mojang.serialization.MapCodec<MachineCyclotronBlock> CODEC = simpleCodec(MachineCyclotronBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.BaseEntityBlock> codec() {
+        return CODEC;
+    }
+    *///?}
+
+    // Verbatim port of the original MachineCyclotron.getAllPorts.
+    @Override
+    public int[][] getAllPorts(Direction facing) {
+        return rotatePorts(new int[][] {
+            {2, 0, 1, Direction.EAST.get3DDataValue()},
+            {2, 0, 0, Direction.EAST.get3DDataValue()},
+            {2, 0, -1, Direction.EAST.get3DDataValue()},
+            {-2, 0, 1, Direction.WEST.get3DDataValue()},
+            {-2, 0, 0, Direction.WEST.get3DDataValue()},
+            {-2, 0, -1, Direction.WEST.get3DDataValue()},
+            {1, 0, 2, Direction.SOUTH.get3DDataValue()},
+            {0, 0, 2, Direction.SOUTH.get3DDataValue()},
+            {-1, 0, 2, Direction.SOUTH.get3DDataValue()},
+            {1, 0, -2, Direction.NORTH.get3DDataValue()},
+            {0, 0, -2, Direction.NORTH.get3DDataValue()},
+            {-1, 0, -2, Direction.NORTH.get3DDataValue()}
+        }, facing);
     }
 }

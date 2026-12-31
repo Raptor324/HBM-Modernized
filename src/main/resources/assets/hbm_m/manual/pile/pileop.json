@@ -1,0 +1,9 @@
+{
+	"name": "Chicago Pile Operation",
+	"icon": [
+		"hbm:tile.pile_brick",
+		1,
+		0
+	],
+	"trigger": []
+}

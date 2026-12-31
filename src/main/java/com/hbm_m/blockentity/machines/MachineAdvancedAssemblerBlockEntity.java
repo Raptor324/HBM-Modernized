@@ -1,27 +1,32 @@
 package com.hbm_m.blockentity.machines;
 
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import com.hbm_m.api.energy.EnergyNetworkManager;
 import com.hbm_m.block.machines.MachineAdvancedAssemblerBlock;
 import com.hbm_m.blockentity.BaseMachineBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
-import com.hbm_m.capability.ModCapabilities;
+import com.hbm_m.interfaces.IClientTicker;
 import com.hbm_m.interfaces.IFrameSupportable;
 import com.hbm_m.interfaces.IMultiblockSidedIO;
+import com.hbm_m.interfaces.IUpgradeInfoProvider;
+import com.hbm_m.inventory.UpgradeManager;
 import com.hbm_m.inventory.fluid.tank.FluidTank;
 import com.hbm_m.inventory.menu.MachineAdvancedAssemblerMenu;
 import com.hbm_m.item.fekal_electric.ItemCreativeBattery;
-import com.hbm_m.item.industrial.ItemBlueprintFolder;
+import com.hbm_m.item.industrial.ItemMachineUpgrade;
+import com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType;
 import com.hbm_m.module.machine.MachineModuleAdvancedAssembler;
 import com.hbm_m.multiblock.MultiblockFrameHelper;
 import com.hbm_m.multiblock.MultiblockStructureHelper;
 import com.hbm_m.recipe.AssemblerRecipe;
 import com.hbm_m.sound.ModSounds;
 import com.hbm_m.platform.PlatformHooks;
+import com.hbm_m.platform.recipe.RecipeHooks;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -41,29 +46,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-//? if forge {
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.fml.DistExecutor;
-//?} elif neoforge {
-/*import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;*/
-//?}
 
-//? if fabric {
-/*import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
-import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
-import team.reborn.energy.api.EnergyStorage;
-import com.hbm_m.client.machine.AdvancedAssemblerClientTicker;
-import com.hbm_m.platform.PlatformHooks;
-*///?}
 /**
  * Advanced Assembler Block Entity:
  * - Наследование от BaseMachineBlockEntity
@@ -71,16 +57,26 @@ import com.hbm_m.platform.PlatformHooks;
  * - Энергосистема остается long-ориентированной с совместимостью Forge Energy
  */
 @SuppressWarnings("UnstableApiUsage")
-public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity implements IFrameSupportable, IMultiblockSidedIO {
+public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity implements IFrameSupportable, IMultiblockSidedIO,
+        IUpgradeInfoProvider, com.hbm_m.api.fluids.IFluidStandardTransceiverMK2,
+        com.hbm_m.api.redstoneoverradio.IRORValueProvider, com.hbm_m.api.redstoneoverradio.IRORInteractive {
 
     private static final int SLOT_COUNT = 17;
     private static final int ENERGY_SLOT = 0;
     private static final int BLUEPRINT_FOLDER_SLOT = 1;
-    private static final int OUTPUT_SLOT_START = 2;
-    private static final int OUTPUT_SLOT_END = 3;
+    private static final int UPGRADE_SLOT_START = 2;
+    private static final int UPGRADE_SLOT_END = 3;
     private static final int INPUT_SLOT_START = 4;
     private static final int INPUT_SLOT_END = 15;
-    private static final int STAMPING_SLOT = 16;
+    private static final int OUTPUT_SLOT = 16;
+
+    private static final Map<UpgradeType, Integer> VALID_UPGRADES = new EnumMap<>(UpgradeType.class);
+    static {
+        VALID_UPGRADES.put(UpgradeType.SPEED, 3);
+        VALID_UPGRADES.put(UpgradeType.POWER, 3);
+        VALID_UPGRADES.put(UpgradeType.OVERDRIVE, 3);
+    }
+    public final UpgradeManager upgradeManager = new UpgradeManager();
 
 
     // Флюиды
@@ -88,19 +84,16 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
         @Override
         public void onContentsChanged() {
             setChanged();
+            needsClientSync = true;
         }
-    };
+    }.strictType();
     private final FluidTank outputTank = new FluidTank(4000) {
         @Override
         public void onContentsChanged() {
             setChanged();
+            needsClientSync = true;
         }
     };
-
-    //? if forge {
-    protected LazyOptional<IFluidHandler> fluidInputHandler = LazyOptional.empty();
-    protected LazyOptional<IFluidHandler> fluidOutputHandler = LazyOptional.empty();
-    //?}
 
     /** Разрешённые стороны прямого подключения к контроллеру (пусто = все). */
     private java.util.Set<Direction> allowedEnergySides = java.util.EnumSet.noneOf(Direction.class);
@@ -123,25 +116,21 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
     private boolean needsClientSync = false;
     private int ticksSinceLastSync = 0;
 
-    // Клиентский тикер (ленивая инициализация на клиенте) — тип Object, чтобы сервер не резолвил AdvancedAssemblerClientTicker
-    //? if forge {
-    private static Object newAdvAssemblerClientTickerInstance() {
-        try {
-            return Class.forName("com.hbm_m.client.machine.AdvancedAssemblerClientTicker").getDeclaredConstructor().newInstance();
-        } catch (ReflectiveOperationException e) {
-            throw new RuntimeException(e);
-        }
-    }
+    /**
+     * Клиентское состояние-тикер (звуки, кольцо, руки). Создаётся через
+     * {@link com.hbm_m.util.ClientTickerRegistry} (фабрика регистрируется в
+     * ClientSetup) — общий механизм фабрики, без рефлексии; на dedicated
+     * сервере реестр пуст и тикер null.
+     */
+    @Nullable
+    private IClientTicker clientTicker = null;
 
-    private final LazyOptional<Object> clientTicker = DistExecutor.unsafeRunForDist(
-            () -> () -> LazyOptional.of(MachineAdvancedAssemblerBlockEntity::newAdvAssemblerClientTickerInstance),
-            () -> () -> LazyOptional.empty()
-    );
-    //?}
-    //? if fabric {
-    /*@Nullable
-    private AdvancedAssemblerClientTicker clientTicker;
-    *///?}
+    /** Клиентский тикер для рендерера (null на сервере и до первого клиентского тика). */
+    @Nullable
+    @OnlyIn(Dist.CLIENT)
+    public IClientTicker getClientTicker() {
+        return clientTicker;
+    }
 
     // ContainerData: упаковываем long как два int через LongDataPacker
     protected final ContainerData data = new ContainerData() {
@@ -166,12 +155,7 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
     };
 
     public MachineAdvancedAssemblerBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.ADVANCED_ASSEMBLY_MACHINE_BE.get(), pos, state, 17, 100_000L, 100_000L);
-
-        // Инициализируем модуль здесь, передавая СЕБЯ (this) как IEnergyReceiver
-        if (this.level != null && !this.level.isClientSide) {
-            this.assemblerModule = new MachineModuleAdvancedAssembler(0, this, this.inventory, this.level);
-        }
+        super(ModBlockEntities.ADVANCED_ASSEMBLY_MACHINE_BE.get(), pos, state, SLOT_COUNT, 100_000L, 100_000L);
     }
 
     public boolean isCrafting() {
@@ -195,30 +179,29 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
         return getDefaultName();
     }
 
-    @Override
-    protected void setupFluidCapability() {
-        //? if forge {
-        fluidInputHandler = inputTank.getCapability();
-        fluidOutputHandler = outputTank.getCapability();
-        //?}
-    }
+    @Override public FluidTank[] getReceivingTanks() { return new FluidTank[] { inputTank }; }
+    @Override public FluidTank[] getSendingTanks() { return new FluidTank[] { outputTank }; }
+    @Override public FluidTank[] getAllTanks() { return new FluidTank[] { inputTank, outputTank }; }
+    @Override public boolean isLoaded() { return level != null && !isRemoved() && level.isLoaded(worldPosition); }
 
     // Ограничиваем валидность слотов
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (slot == ENERGY_SLOT) {
+            // Original GUI: meteorite_sword_alloyed -> meteorite_sword_machined in the battery slot
+            if (stack.is(com.hbm_m.item.ModItems.METEORITE_SWORD_ALLOYED.get())) return true;
             return isEnergyProviderItem(stack);
         }
         if (slot == BLUEPRINT_FOLDER_SLOT) {
-            return stack.getItem() instanceof ItemBlueprintFolder;
+            return stack.getItem() instanceof com.hbm_m.item.industrial.ItemBlueprints;
         }
-        if (slot >= OUTPUT_SLOT_START && slot <= OUTPUT_SLOT_END) {
-            return false;
+        if (slot >= UPGRADE_SLOT_START && slot <= UPGRADE_SLOT_END) {
+            return stack.getItem() instanceof ItemMachineUpgrade;
         }
         if (slot >= INPUT_SLOT_START && slot <= INPUT_SLOT_END) {
             return assemblerModule == null || assemblerModule.isItemValidForSlot(slot, stack);
         }
-        return slot == STAMPING_SLOT;
+        return false;
     }
 
     // Крупный AABB под анимации и структуру.
@@ -230,10 +213,13 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
     // несимметричных структурах и постоянно слегка путало occlusion culler.
     // 1.5-блочный inflate сохранён - дальние Spike-части анимации руки
     // вылезают за статическую footprint structure'ы.
+    @Override
     public AABB getRenderBoundingBox() {
         BlockState state = getBlockState();
         if (!(state.getBlock() instanceof MachineAdvancedAssemblerBlock block)) {
-            return new AABB(worldPosition.offset(-2, -1, -2), worldPosition.offset(3, 4, 3));
+            BlockPos min = worldPosition.offset(-2, -1, -2);
+            BlockPos max = worldPosition.offset(3, 4, 3);
+            return new AABB(min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ());
         }
         Direction facing = state.getValue(MachineAdvancedAssemblerBlock.FACING);
         return block.getStructureHelper().getRenderBoundingBox(worldPosition, facing, 1.5);
@@ -271,83 +257,52 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
     // Tick-хуки
     public static void tick(Level level, BlockPos pos, BlockState state, MachineAdvancedAssemblerBlockEntity entity) {
         if (level.isClientSide) {
-            //? if forge {
-            entity.clientTicker.ifPresent(ticker -> invokeAdvAssemblerClientTick(ticker, level, pos, state, entity));
-            //?}
-            //? if fabric {
-            /*if (entity.clientTicker == null) entity.clientTicker = new AdvancedAssemblerClientTicker();
-            entity.clientTicker.clientTick(level, pos, state, entity);
-            *///?}
+            if (entity.clientTicker == null) {
+                entity.clientTicker = com.hbm_m.util.ClientTickerRegistry.create(entity);
+                if (entity.clientTicker == null) {
+                    // Клиентский сетап ещё не добежал (или тип без тикера) —
+                    // следующий тик повторит попытку.
+                    return;
+                }
+            }
+            entity.clientTicker.clientTick();
         } else {
             entity.serverTick();
         }
     }
 
-    private static final String ADV_ASM_CLIENT_TICKER = "com.hbm_m.client.machine.AdvancedAssemblerClientTicker";
 
-    private static volatile java.lang.reflect.Method cachedAdvAsmClientTick;
-    private static volatile java.lang.reflect.Method cachedAdvAsmOnRemoved;
-    private static volatile java.lang.reflect.Method cachedAdvAsmGetRingAngle;
-    private static volatile java.lang.reflect.Method cachedAdvAsmGetPrevRingAngle;
-    private static volatile java.lang.reflect.Method cachedAdvAsmGetArms;
-    private static volatile Class<?> cachedAdvAsmArmComponentType;
-
-    private static void ensureAdvAssemblerReflectCache() {
-        if (cachedAdvAsmGetRingAngle != null) {
-            return;
-        }
-        synchronized (MachineAdvancedAssemblerBlockEntity.class) {
-            if (cachedAdvAsmGetRingAngle != null) {
-                return;
-            }
-            try {
-                Class<?> cl = Class.forName(ADV_ASM_CLIENT_TICKER);
-                cachedAdvAsmClientTick = cl.getMethod("clientTick", Level.class, BlockPos.class, BlockState.class, MachineAdvancedAssemblerBlockEntity.class);
-                cachedAdvAsmOnRemoved = cl.getMethod("onRemoved");
-                cachedAdvAsmGetRingAngle = cl.getMethod("getRingAngle");
-                cachedAdvAsmGetPrevRingAngle = cl.getMethod("getPrevRingAngle");
-                cachedAdvAsmGetArms = cl.getMethod("getArms");
-                cachedAdvAsmArmComponentType = Class.forName(ADV_ASM_CLIENT_TICKER + "$AssemblerArm");
-            } catch (ReflectiveOperationException e) {
-                throw new RuntimeException(e);
-            }
-        }
+    /** Original IEnergyReceiverMK2: charge rate = buffer size (the buffer grows with the recipe). */
+    @Override
+    public long getReceiveSpeed() {
+        return getMaxEnergyStored();
     }
-
-    private static void invokeAdvAssemblerClientTick(Object ticker, Level level, BlockPos pos, BlockState state, MachineAdvancedAssemblerBlockEntity entity) {
-        ensureAdvAssemblerReflectCache();
-        try {
-            cachedAdvAsmClientTick.invoke(ticker, level, pos, state, entity);
-        } catch (ReflectiveOperationException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    private static void invokeAdvAssemblerClientTickerOnRemoved(Object ticker) {
-        ensureAdvAssemblerReflectCache();
-        try {
-            cachedAdvAsmOnRemoved.invoke(ticker);
-        } catch (ReflectiveOperationException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
 
     private void serverTick() {
 
         ensureNetworkInitialized();
 
         long gameTime = level.getGameTime();
+
+        AssemblerRecipe currentRecipeForCap = assemblerModule != null ? assemblerModule.getCurrentRecipe() : null;
+        if (currentRecipeForCap == null) currentRecipeForCap = getCachedRecipe();
+        long targetMaxPower = currentRecipeForCap != null ? (long) currentRecipeForCap.getPowerConsumption() * 100L : getMaxEnergyStored();
+        targetMaxPower = Math.max(Math.max(getEnergyStored(), targetMaxPower), 100_000L);
+        if (targetMaxPower != getMaxEnergyStored()) {
+            setEnergyCapacity(targetMaxPower);
+        }
+
         if (gameTime % 5 == 0) {
             chargeMachineFromBattery();
         }
         if (gameTime % 10 == 0) {
-            // НОВАЯ ПРАВИЛЬНАЯ СТРОКА
             updateEnergyDelta(this.getEnergyStored());
         }
+        upgradeManager.checkSlots(inventory, UPGRADE_SLOT_START, UPGRADE_SLOT_END, VALID_UPGRADES);
+
         if (assemblerModule == null && level != null) {
             // Передаем 'this' как IEnergyReceiver
-            assemblerModule = new MachineModuleAdvancedAssembler(0, this, inventory, level);
+            assemblerModule = new MachineModuleAdvancedAssembler(0, this, inventory, level).setFluidTanks(inputTank, outputTank);
         }
         if (assemblerModule != null) {
             boolean wasCrafting = assemblerModule.isProcessing();
@@ -358,7 +313,7 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
                 if (currentRecipe != null && wasCrafting) {
                     String recipePool = currentRecipe.getBlueprintPool();
                     if (recipePool != null && !recipePool.isEmpty()) {
-                        String currentPool = ItemBlueprintFolder.getBlueprintPool(blueprintStack);
+                        String currentPool = com.hbm_m.item.industrial.ItemBlueprints.getBlueprintPool(blueprintStack);
                         if (!recipePool.equals(currentPool)) {
                             selectedRecipeId = null;
                             cachedRecipe = null;
@@ -381,11 +336,35 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
                 }
             }
 
-            assemblerModule.update(1.0, 1.0, true, blueprintStack);
+            // Original TileEntityMachineAssemblyMachine: maxPower = max(power, recipe.power * 100, 100 000)
+            AssemblerRecipe capRecipe = assemblerModule.getCurrentRecipe() != null ? assemblerModule.getCurrentRecipe() : assemblerModule.getPreferredRecipe();
+            assemblerModule.setupTanks(capRecipe);
+            long desiredCap = 100_000L;
+            if (capRecipe != null) desiredCap = Math.max(desiredCap, capRecipe.getPowerConsumption() * 100L);
+            desiredCap = Math.max(desiredCap, getEnergyStored());
+            if (desiredCap != getMaxEnergyStored()) setEnergyCapacity(desiredCap);
+
+            double speed = 1D;
+            double pow = 1D;
+
+            speed += Math.min(upgradeManager.getLevel(UpgradeType.SPEED), 3) / 3D;
+            speed += Math.min(upgradeManager.getLevel(UpgradeType.OVERDRIVE), 3);
+
+            pow -= Math.min(upgradeManager.getLevel(UpgradeType.POWER), 3) * 0.25D;
+            pow += Math.min(upgradeManager.getLevel(UpgradeType.SPEED), 3) * 1D;
+            pow += Math.min(upgradeManager.getLevel(UpgradeType.OVERDRIVE), 3) * 10D / 3D;
+
+            assemblerModule.update(speed, pow, true, blueprintStack);
             boolean isCraftingNow = assemblerModule.isProcessing();
 
+            // Original TileEntityMachineAssemblyMachine: meteorite_sword_alloyed -> meteorite_sword_machined in the battery slot
+            if (isCraftingNow
+                    && inventory.getStackInSlot(ENERGY_SLOT).is(com.hbm_m.item.ModItems.METEORITE_SWORD_ALLOYED.get())) {
+                inventory.setStackInSlot(ENERGY_SLOT, new ItemStack(com.hbm_m.item.ModItems.METEORITE_SWORD_MACHINED.get()));
+            }
+
             if (isCraftingNow && assemblerModule.getPreferredRecipe() != null) {
-                ResourceLocation autoSelectedRecipeId = assemblerModule.getPreferredRecipe().getId();
+                ResourceLocation autoSelectedRecipeId = RecipeHooks.recipeId(level.getRecipeManager(), AssemblerRecipe.Type.INSTANCE, assemblerModule.getPreferredRecipe());
                 if (selectedRecipeId == null || !selectedRecipeId.equals(autoSelectedRecipeId)) {
                     selectedRecipeId = autoSelectedRecipeId;
                     cachedRecipe = assemblerModule.getPreferredRecipe();
@@ -395,7 +374,7 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
             }
 
             if (assemblerModule.getCurrentRecipe() != null) {
-                ResourceLocation currentRecipeId = assemblerModule.getCurrentRecipe().getId();
+                ResourceLocation currentRecipeId = RecipeHooks.recipeId(level.getRecipeManager(), AssemblerRecipe.Type.INSTANCE, assemblerModule.getCurrentRecipe());
                 if (selectedRecipeId == null || !selectedRecipeId.equals(currentRecipeId)) {
                     selectedRecipeId = currentRecipeId;
                     cachedRecipe = assemblerModule.getCurrentRecipe();
@@ -452,22 +431,21 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
         });
         //?}
 
-        //? if fabric {
-        /*var itemEnergy = EnergyStorage.ITEM.find(energySourceStack, null);
+
+        //? if neoforge {
+        /*var itemEnergy = energySourceStack.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.ITEM);
         if (itemEnergy == null) return;
 
         long energyNeeded = this.getMaxEnergyStored() - this.getEnergyStored();
         if (energyNeeded <= 0) return;
 
-        long maxTransfer = Math.min(energyNeeded, this.getReceiveSpeed());
+        int maxTransfer = (int) Math.min(Integer.MAX_VALUE, Math.min(energyNeeded, this.getReceiveSpeed()));
         if (maxTransfer <= 0) return;
 
-        try (Transaction tx = Transaction.openOuter()) {
-            long extracted = itemEnergy.extract(maxTransfer, tx);
-            if (extracted > 0) {
-                setEnergyStored(getEnergyStored() + extracted);
-                tx.commit();
-            }
+        int extracted = itemEnergy.extractEnergy(maxTransfer, false);
+        if (extracted > 0) {
+            this.setEnergyStored(this.getEnergyStored() + extracted);
+            setChanged();
         }
         *///?}
     }
@@ -480,8 +458,7 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
             return null;
         }
         if (cachedRecipe == null || recipeCacheDirty) {
-            cachedRecipe = level.getRecipeManager()
-                    .byKey(selectedRecipeId)
+            cachedRecipe = RecipeHooks.getRecipeByKey(level.getRecipeManager(), selectedRecipeId)
                     .filter(recipe -> recipe instanceof AssemblerRecipe)
                     .map(recipe -> (AssemblerRecipe) recipe)
                     .orElse(null);
@@ -493,7 +470,7 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
     public List<AssemblerRecipe> getAvailableRecipes() {
         if (level == null) return List.of();
         ItemStack folderStack = getBlueprintFolder();
-        String activePool = ItemBlueprintFolder.getBlueprintPool(folderStack);
+        String activePool = com.hbm_m.item.industrial.ItemBlueprints.getBlueprintPool(folderStack);
         List<AssemblerRecipe> allRecipes = com.hbm_m.recipe.index.ModRecipeIndex.of(level.getRecipeManager())
                 .getAll(AssemblerRecipe.Type.INSTANCE);
         return allRecipes.stream()
@@ -512,10 +489,16 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
         this.selectedRecipeId = recipeId;
         this.recipeCacheDirty = true;
         this.cachedRecipe = null;
-        if (assemblerModule != null && level != null) {
+        if (level != null && !level.isClientSide) {
+            if (assemblerModule == null) {
+                assemblerModule = new MachineModuleAdvancedAssembler(0, this, inventory, level).setFluidTanks(inputTank, outputTank);
+            }
             AssemblerRecipe recipe = getCachedRecipe();
+            assemblerModule.setupTanks(recipe);
             assemblerModule.setPreferredRecipe(recipe);
             assemblerModule.resetProgress();
+            // Original GUI selection: setRecipe(selection, false) clears RoR mode
+            assemblerModule.restrictedMode = false;
             if (wasCrafting) {
                 level.playSound(null, worldPosition, ModSounds.ASSEMBLER_STOP.get(),
                         SoundSource.BLOCKS, 0.5f, 1.0f);
@@ -560,6 +543,10 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
         return NonNullList.create();
     }
 
+    /** Original {@code inputTank}/{@code outputTank} - for GUI display. */
+    public FluidTank getInputTank() { return inputTank; }
+    public FluidTank getOutputTank() { return outputTank; }
+
     public ItemStack getBlueprintFolder() {
         return inventory.getStackInSlot(BLUEPRINT_FOLDER_SLOT);
     }
@@ -579,10 +566,9 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
         return slot >= INPUT_SLOT_START && slot <= INPUT_SLOT_END;
     }
 
-    // NBT
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries);
         tag.put("input_tank", inputTank.writeNBT(new CompoundTag()));
         tag.put("output_tank", outputTank.writeNBT(new CompoundTag()));
         tag.putLong("last_use_tick", lastUseTick);
@@ -618,8 +604,8 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
 
         inputTank.readNBT(tag.getCompound("input_tank"));
         outputTank.readNBT(tag.getCompound("output_tank"));
@@ -639,8 +625,7 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
 
         if (tag.contains("AssemblerModule") && level != null) {
             if (assemblerModule == null) {
-                // НОВЫЙ ПРАВИЛЬНЫЙ СПОСОБ
-                assemblerModule = new MachineModuleAdvancedAssembler(0, this, inventory, level);
+                assemblerModule = new MachineModuleAdvancedAssembler(0, this, inventory, level).setFluidTanks(inputTank, outputTank);
             }
             assemblerModule.readFromNBT(tag.getCompound("AssemblerModule"));
         }
@@ -669,8 +654,12 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
     }
 
     // Пакеты синхронизации
+    // (кастомный onDataPacket сохранён: readNbtData с реальным Provider, если level доступен)
     public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt) {
-        load(PlatformHooks.getItemTag(pkt));
+        CompoundTag tag = pkt.getTag();
+        if (tag != null) {
+            readNbtData(tag, level != null ? level.registryAccess() : null);
+        }
     }
 
     @Override
@@ -679,68 +668,43 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = new CompoundTag();
-        saveAdditional(tag);
-        return tag;
-    }
-
     // Capability: используем базовые item/energy/fluids, плюс локальные хэндлеры флюидов
-    //? if forge {
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            return itemHandler.cast();
-        }
-
+    public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @Nullable Direction side) {
         // === Sided IO для контроллера ===
         if (side != null) {
             boolean wantsEnergy =
-                    cap == ModCapabilities.HBM_ENERGY_PROVIDER ||
-                            cap == ModCapabilities.HBM_ENERGY_RECEIVER ||
-                            cap == ModCapabilities.HBM_ENERGY_CONNECTOR ||
-                            cap == ForgeCapabilities.ENERGY;
+                    cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_PROVIDER ||
+                            cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_RECEIVER ||
+                            cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_CONNECTOR ||
+                            cap == com.hbm_m.platform.HbmCap.ENERGY;
             if (wantsEnergy && !allowedEnergySides.isEmpty() && !allowedEnergySides.contains(side)) {
-                return LazyOptional.empty();
+                return com.hbm_m.platform.LazyCap.empty();
             }
-            if (cap == ForgeCapabilities.FLUID_HANDLER && side != null) {
+            if (cap == com.hbm_m.platform.HbmCap.FLUID_HANDLER) {
                 if (fluidSidesFromMultiblockStructure) {
                     if (!allowedFluidSides.contains(side)) {
-                        return LazyOptional.empty();
+                        return com.hbm_m.platform.LazyCap.empty();
                     }
                 } else if (!allowedFluidSides.isEmpty() && !allowedFluidSides.contains(side)) {
-                    return LazyOptional.empty();
+                    return com.hbm_m.platform.LazyCap.empty();
                 }
             }
         }
 
-        if (cap == ForgeCapabilities.FLUID_HANDLER) {
-            return fluidInputHandler.cast();
-        }
-        return super.getCapability(cap, side);
+        return super.getHbmCapability(cap, side);
     }
-    //?}
 
-    //? if fabric {
-    /*@Nullable
-    public Storage<FluidVariant> getFluidStorage(@Nullable Direction side) {
-        if (side != null) {
-            if (fluidSidesFromMultiblockStructure) {
-                if (!allowedFluidSides.contains(side)) return null;
-            } else if (!allowedFluidSides.isEmpty() && !allowedFluidSides.contains(side)) return null;
-        }
-        // По умолчанию: вниз = вход, вверх = выход, иначе вход
-        if (side == Direction.UP) return outputTank.getStorage();
-        return inputTank.getStorage();
-    }
-    *///?}
 
     @Override
     public void setAllowedEnergySides(java.util.Set<Direction> sides) {
-        this.allowedEnergySides = java.util.EnumSet.copyOf(sides);
+        // Безопасная defensive-копия: EnumSet.copyOf бросает IAE на пустой коллекции.
+        this.allowedEnergySides = safeCopyDirectionSet(sides);
         setChanged();
         sendUpdateToClient();
+        //? if neoforge {
+        /*invalidateCapabilities(); // NeoForge-Capability-Cache: Seiten/Rolle geaendert
+        *///?}
     }
 
     @Override
@@ -750,7 +714,7 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
 
     @Override
     public void setAllowedFluidSidesFromMultiblockStructure(java.util.Set<Direction> sides) {
-        this.allowedFluidSides = java.util.EnumSet.copyOf(sides);
+        this.allowedFluidSides = safeCopyDirectionSet(sides);
         this.fluidSidesFromMultiblockStructure = true;
         setChanged();
         sendUpdateToClient();
@@ -758,10 +722,26 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
 
     @Override
     public void setAllowedFluidSides(java.util.Set<Direction> sides) {
-        this.allowedFluidSides = java.util.EnumSet.copyOf(sides);
+        this.allowedFluidSides = safeCopyDirectionSet(sides);
         this.fluidSidesFromMultiblockStructure = false;
         setChanged();
         sendUpdateToClient();
+        //? if neoforge {
+        /*invalidateCapabilities(); // NeoForge-Capability-Cache: Seiten/Rolle geaendert
+        *///?}
+    }
+
+    /**
+     * Безопасная defensive-копия Set<Direction> в EnumSet. EnumSet.copyOf(Collection)
+     * бросает IllegalArgumentException на пустой коллекции; здесь всегда возвращаем
+     * валидный EnumSet (пустой ли, нет) и принимаем null как пустое множество.
+     */
+    private static java.util.EnumSet<Direction> safeCopyDirectionSet(java.util.Set<Direction> sides) {
+        java.util.EnumSet<Direction> out = java.util.EnumSet.noneOf(Direction.class);
+        if (sides != null && !sides.isEmpty()) {
+            out.addAll(sides);
+        }
+        return out;
     }
 
     @Override
@@ -769,91 +749,23 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
         return this.allowedFluidSides;
     }
 
-    //? if forge {
     @Override
     public void onLoad() {
         super.onLoad();
         if (level != null && !level.isClientSide && assemblerModule == null) {
-            this.assemblerModule = new MachineModuleAdvancedAssembler(0, this, this.inventory, this.level);
+            this.assemblerModule = new MachineModuleAdvancedAssembler(0, this, this.inventory, this.level).setFluidTanks(inputTank, outputTank);
         }
     }
-    //?}
-
-    //? if forge {
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        fluidInputHandler.invalidate();
-        fluidOutputHandler.invalidate();
-        clientTicker.invalidate();
-    }
-    //?}
 
     @Override
     public void setRemoved() {
-        //? if forge {
-        if (level != null && level.isClientSide) {
-            clientTicker.ifPresent(MachineAdvancedAssemblerBlockEntity::invokeAdvAssemblerClientTickerOnRemoved);
-        }
-        //?}
-        //? if fabric {
-        /*if (level != null && level.isClientSide && clientTicker != null) {
+        if (level != null && level.isClientSide && clientTicker != null) {
             clientTicker.onRemoved();
         }
-        *///?}
         super.setRemoved();
     }
 
-    //? if fabric {
-    /*@Environment(EnvType.CLIENT)
-    public float getRingAngle() {
-        return clientTicker != null ? clientTicker.getRingAngle() : 0;
-    }
 
-    @Environment(EnvType.CLIENT)
-    public float getPrevRingAngle() {
-        return clientTicker != null ? clientTicker.getPrevRingAngle() : 0;
-    }
-
-    @Environment(EnvType.CLIENT)
-    public AdvancedAssemblerClientTicker.AssemblerArm[] getArms() {
-        return clientTicker != null ? clientTicker.getArms() : new AdvancedAssemblerClientTicker.AssemblerArm[0];
-    }
-
-    @Environment(EnvType.CLIENT)
-    @Nullable
-    private ResourceLocation clientRecipeIconCacheId;
-
-    @Environment(EnvType.CLIENT)
-    private ItemStack clientRecipeIconCache = ItemStack.EMPTY;
-
-    @Environment(EnvType.CLIENT)
-    public ItemStack getClientRecipeIcon() {
-        ResourceLocation id = selectedRecipeId;
-        if (id == null) {
-            clientRecipeIconCacheId = null;
-            clientRecipeIconCache = ItemStack.EMPTY;
-            return ItemStack.EMPTY;
-        }
-        if (id.equals(clientRecipeIconCacheId)) {
-            return clientRecipeIconCache;
-        }
-        clientRecipeIconCacheId = id;
-        Level level = getLevel();
-        if (level == null) {
-            clientRecipeIconCache = ItemStack.EMPTY;
-            return ItemStack.EMPTY;
-        }
-        clientRecipeIconCache = level.getRecipeManager()
-                .byKey(id)
-                .filter(r -> r instanceof AssemblerRecipe)
-                .map(r -> ((AssemblerRecipe) r).getResultItem(null))
-                .orElse(ItemStack.EMPTY);
-        return clientRecipeIconCache;
-    }
-    *///?}
-
-    //? if forge || neoforge {
     @Nullable
     private ResourceLocation clientRecipeIconCacheId;
 
@@ -877,91 +789,108 @@ public class MachineAdvancedAssemblerBlockEntity extends BaseMachineBlockEntity 
             clientRecipeIconCache = ItemStack.EMPTY;
             return ItemStack.EMPTY;
         }
-        clientRecipeIconCache = level.getRecipeManager()
-                .byKey(id)
+        clientRecipeIconCache = RecipeHooks.getRecipeByKey(level.getRecipeManager(), id)
                 .filter(r -> r instanceof AssemblerRecipe)
-                .map(r -> ((AssemblerRecipe) r).getResultItem(null))
+                .map(r -> ((AssemblerRecipe) r).getResultItemSafe())
                 .orElse(ItemStack.EMPTY);
         return clientRecipeIconCache;
     }
 
-    @OnlyIn(Dist.CLIENT)
-    public float getRingAngle() {
-        if (!clientTicker.isPresent()) {
-            return 0f;
-        }
-        ensureAdvAssemblerReflectCache();
-        try {
-            Object t = clientTicker.orElseThrow(IllegalStateException::new);
-            return (Float) cachedAdvAsmGetRingAngle.invoke(t);
-        } catch (ReflectiveOperationException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    public float getPrevRingAngle() {
-        if (!clientTicker.isPresent()) {
-            return 0f;
-        }
-        ensureAdvAssemblerReflectCache();
-        try {
-            Object t = clientTicker.orElseThrow(IllegalStateException::new);
-            return (Float) cachedAdvAsmGetPrevRingAngle.invoke(t);
-        } catch (ReflectiveOperationException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    public Object getArms() {
-        if (!clientTicker.isPresent()) {
-            return emptyAssemblerArmsArray();
-        }
-        ensureAdvAssemblerReflectCache();
-        try {
-            Object t = clientTicker.orElseThrow(IllegalStateException::new);
-            return cachedAdvAsmGetArms.invoke(t);
-        } catch (ReflectiveOperationException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    private static Object emptyAssemblerArmsArray() {
-        ensureAdvAssemblerReflectCache();
-        return java.lang.reflect.Array.newInstance(cachedAdvAsmArmComponentType, 0);
-    }
-    //?}
-
     @Override
-    protected void ensureNetworkInitialized() {
-        // Если уже инициализировано - выходим
-        if (this.networkInitialized) return;
+    protected BlockPos[] getExtraEnergyPorts() {
+        if (level == null || level.isClientSide) return new BlockPos[0];
+        if (!(getBlockState().getBlock() instanceof MachineAdvancedAssemblerBlock block)) return new BlockPos[0];
 
-        // 1. Вызываем родительский метод (он зарегистрирует сам контроллер и поставит flag = true)
-        super.ensureNetworkInitialized();
+        MultiblockStructureHelper helper = block.getStructureHelper();
+        Direction facing = getBlockState().getValue(MachineAdvancedAssemblerBlock.FACING);
 
-        if (level != null && !level.isClientSide) {
-            // 2. Регистрируем все части мультиблока, которые являются коннекторами
-            if (getBlockState().getBlock() instanceof MachineAdvancedAssemblerBlock block) {
-                MultiblockStructureHelper helper = block.getStructureHelper();
-                Direction facing = getBlockState().getValue(MachineAdvancedAssemblerBlock.FACING);
-
-                // Получаем менеджер сети
-                EnergyNetworkManager manager = EnergyNetworkManager.get((ServerLevel) level);
-
-                // Проходим по всем частям структуры
-                for (BlockPos localPos : helper.getStructureMap().keySet()) {
-                    // Если часть является энергетическим коннектором
-                    if (block.getPartRole(localPos) == com.hbm_m.multiblock.PartRole.ENERGY_CONNECTOR) {
-                        // Вычисляем её реальную позицию в мире
-                        BlockPos partWorldPos = helper.getRotatedPos(worldPosition, localPos, facing);
-
-                        // Принудительно добавляем узел части в сеть
-                        manager.addNode(partWorldPos);
-                    }
-                }
+        java.util.List<BlockPos> ports = new java.util.ArrayList<>();
+        for (BlockPos localPos : helper.getStructureMap().keySet()) {
+            // Порты подписки — коннекторы мультиблока. Структура этого сборщика использует
+            // роль UNIVERSAL_CONNECTOR ('B'), а не ENERGY_CONNECTOR: фильтр строго по
+            // ENERGY_CONNECTOR давал пустой список портов, и машина не могла
+            // подписаться на сеть через свои коннекторы (энергия не передавалась).
+            com.hbm_m.multiblock.PartRole role = block.getPartRole(localPos);
+            if (role.canReceiveEnergy() || role.canSendEnergy()) {
+                ports.add(helper.getRotatedPos(worldPosition, localPos, facing));
             }
         }
+        return ports.toArray(new BlockPos[0]);
+    }
+
+    /** Original {@code ISidedInventory}: slots {4-16}; ingredients matching recipe in, output 16 and clogged inputs out. */
+    @Override
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(Direction side) { return com.hbm_m.blockentity.SidedItemAccess.range(4, 16); }
+            @Override public boolean canInsert(int slot, ItemStack stack, Direction side) { return isItemValidForSlot(slot, stack); }
+            @Override public boolean canExtract(int slot, ItemStack stack, Direction side) { return slot == 16 || (assemblerModule != null && assemblerModule.isSlotClogged(slot)); }
+        };
+    }
+
+    // ── Redstone-over-Radio (1:1 TileEntityMachineAssemblyMachine) ──
+
+    /** Original {@code assemblerModule.restrictedMode} - blue progress bar in the GUI. */
+    public boolean isRestrictedMode() {
+        return assemblerModule != null && assemblerModule.restrictedMode;
+    }
+
+    @Override
+    public String[] getFunctionInfo() {
+        return new String[] {
+                PREFIX_VALUE + "progress",
+                PREFIX_VALUE + "recipe",
+                PREFIX_VALUE + "active",
+                PREFIX_FUNCTION + "setrecipe" + NAME_SEPARATOR + "name",
+        };
+    }
+
+    @Override
+    public String provideRORValue(String name) {
+        if ((PREFIX_VALUE + "progress").equals(name)) return "" + (assemblerModule != null ? (int) Math.round(assemblerModule.getProgressPercent() * 100) : 0);
+        if ((PREFIX_VALUE + "recipe").equals(name))   return com.hbm_m.api.redstoneoverradio.RORRecipeNames.name(selectedRecipeId);
+        if ((PREFIX_VALUE + "active").equals(name))   return "" + (assemblerModule != null && assemblerModule.isProcessing() ? 1 : 0);
+        return null;
+    }
+
+    @Override
+    public String runRORFunction(String name, String[] params) {
+        // Original: params.length == 1; foreign recipe IDs ("ns:path") split into two parts at the parameter separator
+        if ((PREFIX_FUNCTION + "setrecipe").equals(name) && (params.length == 1 || params.length == 2)) {
+            this.setSelectedRecipe(com.hbm_m.api.redstoneoverradio.RORRecipeNames.parse(params));
+            if (assemblerModule != null) assemblerModule.restrictedMode = true;
+            this.setChanged();
+            if (level != null && !level.isClientSide) sendUpdateToClient();
+            return null;
+        }
+        return null;
+    }
+
+    // ==================== Upgrades (1:1 TileEntityMachineAssemblyMachine) ====================
+
+    @Override
+    public boolean canProvideInfo(UpgradeType type, int level, boolean extendedInfo) {
+        return type == UpgradeType.SPEED || type == UpgradeType.POWER || type == UpgradeType.OVERDRIVE;
+    }
+
+    @Override
+    public void provideInfo(UpgradeType type, int level, List<Component> info, boolean extendedInfo) {
+        info.add(com.hbm_m.interfaces.IUpgradeInfoProvider.getStandardLabel(getBlockState().getBlock()));
+        if (type == UpgradeType.SPEED) {
+            info.add(Component.translatable(com.hbm_m.interfaces.IUpgradeInfoProvider.KEY_SPEED, "+" + (level * 33) + "%"));
+            info.add(Component.translatable(com.hbm_m.interfaces.IUpgradeInfoProvider.KEY_CONSUMPTION, "+" + (level * 100) + "%"));
+        }
+        if (type == UpgradeType.POWER) {
+            info.add(Component.translatable(com.hbm_m.interfaces.IUpgradeInfoProvider.KEY_CONSUMPTION, "-" + (level * 25) + "%"));
+        }
+        if (type == UpgradeType.OVERDRIVE) {
+            info.add(Component.translatable(com.hbm_m.interfaces.IUpgradeInfoProvider.KEY_SPEED, "+" + (level * 100) + "%"));
+            info.add(Component.translatable(com.hbm_m.interfaces.IUpgradeInfoProvider.KEY_CONSUMPTION, "+" + Math.round(level * 333.33) + "%"));
+        }
+    }
+
+    @Override
+    public Map<UpgradeType, Integer> getValidUpgrades() {
+        return VALID_UPGRADES;
     }
 }

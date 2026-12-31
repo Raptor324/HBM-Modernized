@@ -1,0 +1,13 @@
+{
+	"name": "Electrolysis Machine",
+	"icon": [
+		"hbm:tile.machine_electrolyser",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_electrolyser"
+		]
+	]
+}

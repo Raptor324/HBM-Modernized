@@ -44,7 +44,12 @@ public class MachineSubstationMenu extends AbstractContainerMenu {
         if (blockEntity instanceof MachineSubstationBlockEntity substationBlockEntity) {
             return substationBlockEntity;
         }
-        throw new IllegalStateException("No MachineSubstationBlockEntity found at " + pos + " for menu " + RefStrings.MODID + ":substation_menu");
+        // На клиенте тайл может отсутствовать (реплей Flashback) — не крашим пакет, возвращаем null.
+        // На сервере отсутствие тайла — реальный баг, поэтому там падаем как раньше.
+        if (inventory.player.level().isClientSide) {
+            return null;
+        }
+        throw new MenuBlockEntityMissingException("No MachineSubstationBlockEntity found at " + pos + " for menu " + RefStrings.MODID + ":substation_menu");
     }
 
     public MachineSubstationBlockEntity getBlockEntity() {
@@ -53,11 +58,7 @@ public class MachineSubstationMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        if (blockEntity == null || blockEntity.getLevel() != player.level()) {
-            return false;
-        }
-        BlockPos pos = blockEntity.getBlockPos();
-        return player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) <= 64.0D;
+        return MenuReach.stillValid(player, blockEntity);
     }
 
     @Override

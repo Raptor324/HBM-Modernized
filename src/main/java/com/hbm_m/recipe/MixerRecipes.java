@@ -1,113 +1,137 @@
 package com.hbm_m.recipe;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.Nullable;
 
-import com.hbm_m.api.fluids.VanillaFluidEquivalence;
-import com.hbm_m.inventory.fluid.ModFluids;
-
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * Recipe table for the Industrial Mixer.
- *
- * <p>Port of the relevant subset of {@code com.hbm.inventory.recipes.MixerRecipes} from 1.7.10:
- * the Mixer combines two input fluids into a single output fluid over time while consuming
- * energy. Recipes are populated via a static initializer so this class doesn't need to be
- * touched/called from {@code MainRegistry} - simply referencing {@link #getAll()} or
- * {@link #findRecipe(Fluid, Fluid)} triggers class loading and population.</p>
+ * 1:1 {@code com.hbm.inventory.recipes.MixerRecipes}: a list of recipes per output fluid (up to two fluids, one
+ * solid), selected via the mixer's fluid ID slot and recipe index. The former contents of
+ * {@code registerDefaults} (FFA table) moved 1:1 into datagen ({@code MixerRecipeGenerator}, {@code hbm_m:mixer} JSONs);
+ * since then, this class is the runtime aggregator: {@link #getRecipes(net.minecraft.world.item.crafting.RecipeManager)}
+ * groups the JSON recipes by output fluid (deterministically sorted by recipe ID) for machine/GUI/JEI.
  */
 public final class MixerRecipes {
 
-    private static final List<MixerRecipe> RECIPES = new ArrayList<>();
+    private MixerRecipes() { }
 
-    private MixerRecipes() {}
+    private static Map<Fluid, MixerRecipe[]> recipes;
 
-    /**
-     * Single mixer recipe: two input fluids (in any tank order) combine into one output fluid.
-     */
-    public record MixerRecipe(
-            Fluid inputA, int amountA,
-            Fluid inputB, int amountB,
-            Fluid output, int outputAmount,
-            int duration,
-            long energyPerTick) {
+    /** Fluid with amount (original {@code FluidStack}). */
+    public record FluidIn(Fluid type, int fill) { }
 
-        /** Returns true if the given pair of fluids matches this recipe in either tank order. */
-        public boolean matches(Fluid tankA, Fluid tankB) {
-            boolean direct = VanillaFluidEquivalence.sameSubstance(tankA, inputA)
-                    && VanillaFluidEquivalence.sameSubstance(tankB, inputB);
-            boolean swapped = VanillaFluidEquivalence.sameSubstance(tankA, inputB)
-                    && VanillaFluidEquivalence.sameSubstance(tankB, inputA);
-            return direct || swapped;
+    /** Solid ingredient (original {@code AStack}): check without count, plus the amount. */
+    public record SolidIn(Predicate<ItemStack> matcher, Supplier<ItemStack[]> display, int stacksize) {
+        public boolean matchesRecipe(ItemStack stack) {
+            return !stack.isEmpty() && matcher.test(stack);
         }
 
-        /**
-         * Returns true if {@code tankA} corresponds to {@link #inputA} (i.e. tanks are NOT
-         * swapped relative to this recipe's declaration order). Used to determine which tank
-         * to drain by which amount.
-         */
-        public boolean isDirectOrder(Fluid tankA) {
-            return VanillaFluidEquivalence.sameSubstance(tankA, inputA);
+        public ItemStack extractForCyclingDisplay(int cycle) {
+            ItemStack[] all = display.get();
+            if (all.length == 0) return ItemStack.EMPTY;
+            ItemStack s = all[(int) ((System.currentTimeMillis() / (cycle * 50L)) % all.length)].copy();
+            s.setCount(stacksize);
+            return s;
         }
     }
 
+    public static class MixerRecipe {
+        @Nullable public FluidIn input1;
+        @Nullable public FluidIn input2;
+        @Nullable public SolidIn solidInput;
+        public int processTime;
+        public int output;
+
+        public MixerRecipe(int output, int processTime) {
+            this.output = output;
+            this.processTime = processTime;
+        }
+
+        public MixerRecipe setStack1(FluidIn stack) { input1 = stack; return this; }
+        public MixerRecipe setStack2(FluidIn stack) { input2 = stack; return this; }
+        public MixerRecipe setSolid(SolidIn stack) { solidInput = stack; return this; }
+    }
+
+    public static synchronized Map<Fluid, MixerRecipe[]> getRecipes() {
+        if (recipes == null) {
+            recipes = new LinkedHashMap<>();
+            registerDefaults();
+        }
+        return recipes;
+    }
+
+    /** Empty since the data-driven port: the FFA contents live 1:1 in {@code MixerRecipeGenerator} (datagen, {@code hbm_m:mixer}). */
+    private static void registerDefaults() { }
+
+    // ---------------------------------------------------------------- Datapack recipes (hbm_m:mixer)
+
+    private static int baseVersion;
+
+    private record Merged(int baseVersion, int fingerprint, Map<Fluid, MixerRecipe[]> map) { }
+
+    private static final java.util.WeakHashMap<net.minecraft.world.item.crafting.RecipeManager, Merged> MERGED = new java.util.WeakHashMap<>();
+
     /**
-     * Finds a recipe matching the two given input fluids (order-independent).
-     * Returns {@code null} if either fluid is empty/none or no recipe matches.
+     * All {@code hbm_m:mixer} recipes from the RecipeManager's datapack (server or synced client),
+     * grouped by output fluid and deterministically sorted by recipe ID (datagen IDs are stable, so
+     * ID sorting suffices instead of order/replace). Without JSONs, identical to the (empty) code table
+     * {@link #getRecipes()}.
      */
+    public static synchronized Map<Fluid, MixerRecipe[]> getRecipes(@Nullable net.minecraft.world.item.crafting.RecipeManager manager) {
+        Map<Fluid, MixerRecipe[]> base = getRecipes();
+        if (manager == null) return base;
+        Map<net.minecraft.resources.ResourceLocation, com.hbm_m.recipe.MixerRecipe> data =
+                com.hbm_m.platform.recipe.RecipeHooks.getAllRecipesById(manager, com.hbm_m.recipe.MixerRecipe.Type.INSTANCE);
+        if (data.isEmpty()) return base;
+        int fp = 1;
+        for (com.hbm_m.recipe.MixerRecipe r : data.values()) fp = 31 * fp + System.identityHashCode(r);
+        Merged m = MERGED.get(manager);
+        if (m != null && m.baseVersion == baseVersion && m.fingerprint == fp) return m.map;
+
+        java.util.List<net.minecraft.resources.ResourceLocation> ids = new java.util.ArrayList<>(data.keySet());
+        java.util.Collections.sort(ids);
+        Map<Fluid, java.util.List<MixerRecipe>> extra = new LinkedHashMap<>();
+        for (net.minecraft.resources.ResourceLocation id : ids) {
+            com.hbm_m.recipe.MixerRecipe r = data.get(id);
+            if (r.getOutput().isEmpty()) continue;
+            extra.computeIfAbsent(r.getOutput().getFluid(), k -> new java.util.ArrayList<>()).add(fromDatapack(r));
+        }
+        Map<Fluid, MixerRecipe[]> merged = new LinkedHashMap<>(base);
+        for (Map.Entry<Fluid, java.util.List<MixerRecipe>> e : extra.entrySet()) {
+            MixerRecipe[] old = merged.get(e.getKey());
+            java.util.List<MixerRecipe> all = new java.util.ArrayList<>();
+            if (old != null) all.addAll(java.util.Arrays.asList(old));
+            all.addAll(e.getValue());
+            merged.put(e.getKey(), all.toArray(new MixerRecipe[0]));
+        }
+        MERGED.put(manager, new Merged(baseVersion, fp, merged));
+        return merged;
+    }
+
+    /** Datapack recipe ({@code hbm_m:mixer}) as a code recipe in the FFA machine table. */
+    private static MixerRecipe fromDatapack(com.hbm_m.recipe.MixerRecipe r) {
+        MixerRecipe rec = new MixerRecipe((int) Math.min(Integer.MAX_VALUE, r.getOutput().getAmount()), r.getDuration());
+        if (!r.getInputA().isEmpty()) {
+            rec.setStack1(new FluidIn(r.getInputA().getFluid(), (int) Math.min(Integer.MAX_VALUE, r.getInputA().getAmount())));
+        }
+        if (!r.getInputB().isEmpty()) {
+            rec.setStack2(new FluidIn(r.getInputB().getFluid(), (int) Math.min(Integer.MAX_VALUE, r.getInputB().getAmount())));
+        }
+        if (r.getSolidInput() != null) {
+            rec.setSolid(new SolidIn(r.getSolidInput(), r.getSolidInput()::getItems, r.getSolidInputCount()));
+        }
+        return rec;
+    }
+
+    /** Recipes for an output fluid including datapack ({@code level} null = code recipes only). */
     @Nullable
-    public static MixerRecipe findRecipe(Fluid tankA, Fluid tankB) {
-        if (tankA == null || tankB == null) return null;
-        if (VanillaFluidEquivalence.sameSubstance(tankA, ModFluids.NONE.getSource())) return null;
-        if (VanillaFluidEquivalence.sameSubstance(tankB, ModFluids.NONE.getSource())) return null;
-
-        for (MixerRecipe recipe : RECIPES) {
-            if (recipe.matches(tankA, tankB)) {
-                return recipe;
-            }
-        }
-        return null;
-    }
-
-    public static List<MixerRecipe> getAll() {
-        return List.copyOf(RECIPES);
-    }
-
-    private static void add(Fluid inputA, int amountA, Fluid inputB, int amountB,
-                             Fluid output, int outputAmount, int duration, long energyPerTick) {
-        RECIPES.add(new MixerRecipe(inputA, amountA, inputB, amountB, output, outputAmount, duration, energyPerTick));
-    }
-
-    static {
-        // Sulfuric Acid: Vitriol + Water -> Sulfuric Acid
-        // Direct port of the original HBM vitriol-process recipe.
-        add(ModFluids.VITRIOL.getSource(), 1000,
-            ModFluids.WATER.getSource(), 1000,
-            ModFluids.SULFURIC_ACID.getSource(), 2000,
-            100, 50L);
-
-        // Biofuel: Ethanol + Sunflower Oil -> Biofuel
-        // Transesterification of plant oil with ethanol yields biodiesel/biofuel.
-        add(ModFluids.ETHANOL.getSource(), 1000,
-            ModFluids.SUNFLOWEROIL.getSource(), 1000,
-            ModFluids.BIOFUEL.getSource(), 2000,
-            100, 50L);
-
-        // Nitroglycerin: Nitric Acid + Peroxide -> Nitroglycerin
-        // Simplified nitration step using fluids available in this codebase.
-        add(ModFluids.NITRIC_ACID.getSource(), 1000,
-            ModFluids.PEROXIDE.getSource(), 1000,
-            ModFluids.NITROGLYCERIN.getSource(), 1000,
-            200, 100L);
-
-        // Chlorocalcite Mix: Calcium Solution + Chlorocalcite Solution -> Chlorocalcite Mix
-        // Part of the calcium chloride / lithium extraction processing chain.
-        add(ModFluids.CALCIUM_SOLUTION.getSource(), 1000,
-            ModFluids.CHLOROCALCITE_SOLUTION.getSource(), 1000,
-            ModFluids.CHLOROCALCITE_MIX.getSource(), 2000,
-            150, 75L);
+    public static MixerRecipe[] getOutput(@Nullable net.minecraft.world.level.Level level, Fluid type) {
+        return getRecipes(level != null ? level.getRecipeManager() : null).get(type);
     }
 }

@@ -1,0 +1,15 @@
+{
+	"name": "Chicago Pile Fuel Loader",
+	"icon": [
+		"hbm:tile.pile_device",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.pile_device",
+			1,
+			0
+		]
+	]
+}

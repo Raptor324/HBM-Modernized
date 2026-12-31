@@ -1,0 +1,16 @@
+package com.hbm_m.satellite;
+
+/** 1:1 {@code SatelliteScanner} (deep scan): the neutrino lens ({@code ItemModLens}) does the work. */
+public class SatelliteScanner extends Satellite {
+
+    public SatelliteScanner() { }
+
+    @Override public String getType() { return "DEPTH_SCANNER"; }
+
+    @Override
+    public java.util.List<net.minecraft.network.chat.Component> getInfo(net.minecraft.server.level.ServerLevel world) {
+        return java.util.List.of(
+                net.minecraft.network.chat.Component.translatable(com.hbm_m.item.ModItems.SATELLITE_SCANNER.get().getDescriptionId())
+        );
+    }
+}

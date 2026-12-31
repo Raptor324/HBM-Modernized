@@ -5,12 +5,8 @@ import java.util.List;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import com.hbm_m.api.energy.EnergyNetworkManager;
 import com.hbm_m.api.energy.ItemEnergyAccess;
-//? if forge {
-import com.hbm_m.api.energy.PackedEnergyCapabilityProvider;
-import com.hbm_m.capability.ModCapabilities;
-//?}
+
 import com.hbm_m.interfaces.IEnergyConnector;
 import com.hbm_m.interfaces.IEnergyProvider;
 import com.hbm_m.interfaces.IEnergyReceiver;
@@ -35,18 +31,20 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
+import net.minecraftforge.items.IItemHandler;
+
 //? if forge {
+import com.hbm_m.api.energy.PackedEnergyCapabilityProvider;
+import com.hbm_m.capability.ModCapabilities;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.items.IItemHandler;
 //?}
 
-//? if fabric {
-/*import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
-import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
-import team.reborn.energy.api.EnergyStorage;
-import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+//? if neoforge {
+/*import net.neoforged.neoforge.capabilities.Capabilities;
+import net.minecraftforge.energy.IEnergyStorage;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 *///?}
 
 /**
@@ -54,13 +52,11 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
  * Реализует хранение энергии, инвентарь и синхронизацию.
  */
 @SuppressWarnings("UnstableApiUsage")
-public abstract class BaseMachineBlockEntity extends BlockEntity implements MenuProvider, IEnergyProvider, IEnergyReceiver {
+public abstract class BaseMachineBlockEntity extends BaseHbmBlockEntity implements MenuProvider, IEnergyProvider, IEnergyReceiver {
 
     // Инвентарь
     protected final ModItemStackHandler inventory;
-    //? if forge {
-    
-    protected LazyOptional<IItemHandler> itemHandler = LazyOptional.empty();//?}
+    protected com.hbm_m.platform.LazyCap<IItemHandler> itemHandler = com.hbm_m.platform.LazyCap.empty();
 
     // Энергия (long для больших значений)
     protected long energy = 0;
@@ -74,52 +70,18 @@ public abstract class BaseMachineBlockEntity extends BlockEntity implements Menu
 
     protected boolean networkInitialized = false;
 
-    // Capability провайдеры (Forge)
+    // Cross-loader capability handles
+    private final com.hbm_m.platform.LazyCap<IEnergyProvider> hbmProvider = com.hbm_m.platform.LazyCap.of(() -> this);
+    private final com.hbm_m.platform.LazyCap<IEnergyReceiver> hbmReceiver = com.hbm_m.platform.LazyCap.of(() -> this);
+    private final com.hbm_m.platform.LazyCap<IEnergyConnector> hbmConnector = com.hbm_m.platform.LazyCap.of(() -> this);
+    protected com.hbm_m.platform.LazyCap<net.minecraftforge.fluids.capability.IFluidHandler> fluidHandlerCap = com.hbm_m.platform.LazyCap.empty();
     //? if forge {
-    private final LazyOptional<IEnergyProvider> hbmProvider = LazyOptional.of(() -> this);
-    private final LazyOptional<IEnergyReceiver> hbmReceiver = LazyOptional.of(() -> this);
-    private final LazyOptional<IEnergyConnector> hbmConnector = LazyOptional.of(() -> this);
-    private final PackedEnergyCapabilityProvider feCapabilityProvider;//?}
-
-    // Провайдер TeamReborn Energy (Fabric)
-    //? if fabric {
-    /*private final EnergyStorage energyStorage = new EnergyStorage() {
-        @Override
-        public long insert(long maxAmount, TransactionContext transaction) {
-            if (!canReceive()) return 0;
-            long amount = Math.min(capacity - energy, Math.min(maxReceive, maxAmount));
-            if (amount > 0) {
-                transaction.addCloseCallback((ctx, result) -> {
-                    if (result.wasCommitted()) setEnergyStored(energy + amount);
-                });
-            }
-            return amount;
-        }
-
-        @Override
-        public long extract(long maxAmount, TransactionContext transaction) {
-            if (!canExtract()) return 0;
-            long amount = Math.min(energy, Math.min(maxExtract, maxAmount));
-            if (amount > 0) {
-                transaction.addCloseCallback((ctx, result) -> {
-                    if (result.wasCommitted()) setEnergyStored(energy - amount);
-                });
-            }
-            return amount;
-        }
-
-        @Override public long getAmount()   { return energy; }
-        @Override public long getCapacity() { return capacity; }
-    };
-
-    public EnergyStorage getEnergyStorage() { return energyStorage; }
-
-    /^* Возвращает Transfer API Storage для предметов. Переопределяй в подклассах для sided-логики. ^/
-    @Nullable
-    public Storage<ItemVariant> getItemStorage(@Nullable Direction side) {
-        return inventory.getStorage();
-    }
+    private final PackedEnergyCapabilityProvider feCapabilityProvider;
+    //?} elif neoforge {
+    /*private final com.hbm_m.platform.LazyCap<IEnergyStorage> fe =
+            com.hbm_m.platform.LazyCap.of(() -> new com.hbm_m.api.energy.LongEnergyWrapper(this));
     *///?}
+
 
     /** Общий доступ к инвентарю машины (loader-agnostic). */
     public ModItemStackHandler getInventory() {
@@ -151,12 +113,7 @@ public abstract class BaseMachineBlockEntity extends BlockEntity implements Menu
      * Используй это вместо Forge-only доступа через ITEM_HANDLER capability.
      */
     public void dropInventoryContents() {
-        if (level == null) return;
-        net.minecraft.world.SimpleContainer c = new net.minecraft.world.SimpleContainer(inventory.getSlots());
-        for (int i = 0; i < inventory.getSlots(); i++) {
-            c.setItem(i, inventory.getStackInSlot(i));
-        }
-        net.minecraft.world.Containers.dropContents(level, worldPosition, c);
+        dropInventory();
     }
 
     /**
@@ -181,6 +138,7 @@ public abstract class BaseMachineBlockEntity extends BlockEntity implements Menu
         this.capacity = capacity;
         this.maxReceive = maxReceive;
         this.maxExtract = maxExtract;
+        // neo counterpart: getHbmCapability branch below (itemHandler/feLow/feHigh as LazyCap)
         //? if forge {
         this.feCapabilityProvider = new PackedEnergyCapabilityProvider(this);//?}
     }
@@ -234,7 +192,9 @@ public abstract class BaseMachineBlockEntity extends BlockEntity implements Menu
 
     @Override
     public void setEnergyStored(long energy) {
-        this.energy = Math.max(0, Math.min(this.capacity, energy));
+        long clamped = Math.max(0, Math.min(this.capacity, energy));
+        if (clamped == this.energy) return; // анти-спам: все override'ы обходят super, setChanged() сам не синхронизирует
+        this.energy = clamped;
         setChanged();
     }
 
@@ -280,7 +240,7 @@ public abstract class BaseMachineBlockEntity extends BlockEntity implements Menu
     public long receiveEnergy(long maxReceive, boolean simulate) {
         if (!canReceive()) return 0;
 
-        long energyReceived = Math.min(this.capacity - this.energy, Math.min(this.maxReceive, maxReceive));
+        long energyReceived = Math.min(this.capacity - this.energy, Math.min(getReceiveSpeed(), maxReceive));
         if (!simulate && energyReceived > 0) {
             setEnergyStored(this.energy + energyReceived);
         }
@@ -289,7 +249,7 @@ public abstract class BaseMachineBlockEntity extends BlockEntity implements Menu
 
     @Override
     public boolean canReceive() {
-        return this.maxReceive > 0 && this.energy < this.capacity;
+        return getReceiveSpeed() > 0 && this.energy < this.capacity;
     }
 
     // --- Отслеживание дельты энергии ---
@@ -319,19 +279,38 @@ public abstract class BaseMachineBlockEntity extends BlockEntity implements Menu
     }
 
     // --- Настройка Fluid Capability (опционально) ---
+
+    /**
+     * Регистрирует обработчик жидкости, который BaseMachineBlockEntity будет отдавать через
+     * {@code ForgeCapabilities.FLUID_HANDLER}. Вызывать из {@link #setupFluidCapability()} подкласса.
+     * <p>Можно передать:
+     * <ul>
+     *   <li>HBM {@link com.hbm_m.inventory.fluid.tank.FluidTank} — тогда переиспользуется его
+     *       внутренний {@code LazyOptional<IFluidHandler>};</li>
+     *   <li>любой {@code net.minecraftforge.fluids.capability.IFluidHandler} — кастомный враппер,
+     *       Forge {@code FluidTank} и т.п.</li>
+     * </ul>
+     */
+    protected void setFluidHandler(Object handler) {
+        if (handler == null) {
+            this.fluidHandlerCap = com.hbm_m.platform.LazyCap.empty();
+        } else if (handler instanceof com.hbm_m.inventory.fluid.tank.FluidTank tank) {
+            this.fluidHandlerCap = com.hbm_m.platform.LazyCap.ofObj(tank.getCapability());
+        } else {
+            this.fluidHandlerCap = com.hbm_m.platform.LazyCap.ofObj(handler);
+        }
+    }
+
     protected void setupFluidCapability() {
-        // Переопределяется в подклассах при необходимости
+        if (this instanceof com.hbm_m.api.fluids.IFluidUserMK2 mk2) {
+            setFluidHandler(new com.hbm_m.api.fluids.NeoForgeFluidHandlerMK2(mk2));
+        }
     }
 
     // --- NBT ---
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        // copy() обязателен: ItemStack.save() кладёт в NBT ССЫЛКУ на живой ItemStack.tag.
-        // Chunk NBT сериализуется в потоке IOWorker, а машины продолжают менять теги
-        // предметов (зарядка батарей, счётчики) → ConcurrentModificationException
-        // в CompoundTag.write и незавершаемое "Saving worlds" при выходе из мира.
-        tag.put("inventory", inventory.serializeNBT().copy());
+    protected void writeNbtData(@NotNull CompoundTag tag, @Nullable net.minecraft.core.HolderLookup.Provider registries) {
+        tag.put("inventory", inventory.serialize( registries));
         tag.putLong("energy", energy);
         tag.putLong("capacity", capacity);
         tag.putLong("lastEnergy", lastEnergy);
@@ -339,13 +318,12 @@ public abstract class BaseMachineBlockEntity extends BlockEntity implements Menu
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void readNbtData(@NotNull CompoundTag tag, @Nullable net.minecraft.core.HolderLookup.Provider registries) {
         CompoundTag inventoryTag = tag.getCompound("inventory");
         if (inventoryTag.contains("Size")) {
             inventoryTag.putInt("Size", inventory.getSlots());
         }
-        inventory.deserializeNBT(inventoryTag);
+        inventory.deserialize(inventoryTag, registries);
         energy = tag.getLong("energy");
         if (tag.contains("capacity")) {
             capacity = Math.max(0L, tag.getLong("capacity"));
@@ -354,73 +332,83 @@ public abstract class BaseMachineBlockEntity extends BlockEntity implements Menu
         energyDelta = tag.getLong("energyDelta");
     }
 
-    // --- Синхронизация ---
-    @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag();
-        saveAdditional(tag);
-        return tag;
-    }
-
-    //? if forge {
-    @Override
-    public void handleUpdateTag(CompoundTag tag) {
-        load(tag);
-    }//?}
-
-    @Nullable
-    @Override
-    public ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    //? if forge {
-    @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt) {
-        if (PlatformHooks.getItemTag(pkt) != null) {
-            load(PlatformHooks.getItemTag(pkt));
-        }
-    }//?}
-
-    protected void sendUpdateToClient() {
-        if (level != null && !level.isClientSide && !isRemoved()) {
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    /**
+     * Общий гейт синхронизации: setChanged/sendUpdateToClient только при реальном изменении.
+     * Миграция ~40 безусловных вызовов на этот хелпер — механическая per-call-site работа.
+     */
+    protected void syncIf(boolean changed) {
+        if (changed) {
+            setChanged();
+            sendUpdateToClient();
         }
     }
 
     // ═══════════════════════════ Capabilities ════════════════════════════════
 
-    //? if forge {
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ModCapabilities.HBM_ENERGY_PROVIDER)  return hbmProvider.cast();
-        if (cap == ModCapabilities.HBM_ENERGY_RECEIVER)  return hbmReceiver.cast();
-        if (cap == ModCapabilities.HBM_ENERGY_CONNECTOR) return hbmConnector.cast();
-        if (cap == ForgeCapabilities.ITEM_HANDLER)        return itemHandler.cast();
+    protected @Nullable net.minecraftforge.items.IItemHandlerModifiable getSidedInventorySource() {
+        return this.inventory;
+    }
 
-        LazyOptional<T> feCap = feCapabilityProvider.getCapability(cap, side);
-        if (feCap.isPresent()) return feCap;
-
-        return super.getCapability(cap, side);
+    @Override
+    public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @Nullable Direction side) {
+        if (cap == com.hbm_m.platform.HbmCap.ITEM_HANDLER) {
+            if (side != null) {
+                SidedItemAccess sided = getOrCreateSidedItems();
+                if (sided != null) return sided.getCap(side).cast();
+            }
+            return itemHandler.cast();
+        }
+        if (cap == com.hbm_m.platform.HbmCap.FLUID_HANDLER) {
+            if (fluidHandlerCap.isPresent() && isFluidSideAllowed(side)) return fluidHandlerCap.cast();
+        }
+        if (joinsEnergyNetwork() && canConnectEnergy(side)) {
+            if (cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_PROVIDER)  return hbmProvider.cast();
+            if (cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_RECEIVER)  return hbmReceiver.cast();
+            if (cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_CONNECTOR) return hbmConnector.cast();
+            if (cap == com.hbm_m.platform.HbmCap.ENERGY) {
+                //? if forge {
+                return com.hbm_m.platform.LazyCap.fromForge(feCapabilityProvider.getCapability(ForgeCapabilities.ENERGY, side)).cast();
+                //?} elif neoforge {
+                /*return fe.cast();
+                *///?}
+            }
+        }
+        return super.getHbmCapability(cap, side);
     }
 
     @Override
     public void onLoad() {
         super.onLoad();
-        itemHandler = LazyOptional.of(() -> inventory);
+        itemHandler = com.hbm_m.platform.LazyCap.of(this::getAutomationItemHandler);
         setupFluidCapability();
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
+    public void invalidateHbmCaps() {
+        super.invalidateHbmCaps();
         itemHandler.invalidate();
         hbmProvider.invalidate();
         hbmReceiver.invalidate();
         hbmConnector.invalidate();
+        fluidHandlerCap.invalidate();
+        //? if forge {
         feCapabilityProvider.invalidate();
+        //?} elif neoforge {
+        /*fe.invalidate();
+        *///?}
     }
-    //?}
+
+    /**
+     * Handler, который видит автоматика (воронки/трубы) через ITEM_HANDLER-капабилити и
+     * полиморфный {@link #getItemHandler}. GUI работает с полным инвентарём через
+     * {@code ModItemStackHandlerContainer} и ограничений не имеет.
+     * Переопределяется машинами с оригинальной slot-логикой автоматизации
+     * (аналог {@code getAccessibleSlotsFromSide}/{@code canExtractItem} 1.7.10).
+     */
+    protected ModItemStackHandler getAutomationItemHandler() {
+        return inventory;
+    }
 
     // ═══════════════════════════ Platform-abstracted energy helpers ════════════════════════════════
 
@@ -435,7 +423,7 @@ public abstract class BaseMachineBlockEntity extends BlockEntity implements Menu
 
         long energyNeeded = this.capacity - this.energy;
         if (energyNeeded <= 0) return;
-        long maxTransfer = Math.min(energyNeeded, this.maxReceive);
+        long maxTransfer = Math.min(energyNeeded, getReceiveSpeed());
         if (maxTransfer <= 0) return;
 
         boolean transferred = ItemEnergyAccess.getHbmProvider(batteryStack).map(itemEnergy -> {
@@ -450,29 +438,11 @@ public abstract class BaseMachineBlockEntity extends BlockEntity implements Menu
 
         if (transferred) return;
 
-        //? if forge {
-        batteryStack.getCapability(ForgeCapabilities.ENERGY).ifPresent(itemEnergy -> {
-            if (!itemEnergy.canExtract()) return;
-            int intTransfer = (int) Math.min(Integer.MAX_VALUE, maxTransfer);
-            if (intTransfer <= 0) return;
-            int extracted = itemEnergy.extractEnergy(intTransfer, false);
-            if (extracted > 0) {
-                setEnergyStored(energy + extracted);
-            }
-        });
-        //?}
-
-        //? if fabric {
-        /*var fabricEnergy = EnergyStorage.ITEM.find(batteryStack, null);
-        if (fabricEnergy == null || !fabricEnergy.supportsExtraction()) return;
-        try (var tx = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
-            long extracted = fabricEnergy.extract(maxTransfer, tx);
-            if (extracted > 0) {
-                setEnergyStored(energy + extracted);
-                tx.commit();
-            }
+        // Чужой FE-предмет: конверсия 5:1 с выравниванием по кванту (ItemEnergyAccess).
+        long extractedHe = ItemEnergyAccess.extractHeFromFe(batteryStack, maxTransfer, false);
+        if (extractedHe > 0) {
+            setEnergyStored(energy + extractedHe);
         }
-        *///?}
     }
 
     /**
@@ -488,44 +458,26 @@ public abstract class BaseMachineBlockEntity extends BlockEntity implements Menu
         long toTransfer = Math.min(this.energy, this.maxExtract > 0 ? this.maxExtract : this.maxReceive);
         if (toTransfer <= 0) return;
 
-        //? if forge {
-        var hbmCap = itemToCharge.getCapability(ModCapabilities.HBM_ENERGY_RECEIVER);
-        if (hbmCap.isPresent()) {
-            hbmCap.ifPresent(target -> {
-                if (!target.canReceive()) return;
-                long accepted = target.receiveEnergy(toTransfer, false);
-                if (accepted > 0) setEnergyStored(energy - accepted);
-            });
-            return;
-        }
-        itemToCharge.getCapability(ForgeCapabilities.ENERGY).ifPresent(target -> {
-            if (!target.canReceive()) return;
-            int maxTransfer = (int) Math.min(toTransfer, Integer.MAX_VALUE);
-            if (maxTransfer <= 0) return;
-            int accepted = target.receiveEnergy(maxTransfer, false);
-            if (accepted > 0) setEnergyStored(energy - accepted);
-        });
-        //?}
+        chargeStack(itemToCharge, toTransfer);
+    }
 
-        //? if fabric {
-        /*var hbm = ItemEnergyAccess.getHbmReceiver(itemToCharge);
-        if (hbm.isPresent()) {
-            var target = hbm.get();
-            if (!target.canReceive()) return;
-            long accepted = target.receiveEnergy(toTransfer, false);
-            if (accepted > 0) setEnergyStored(energy - accepted);
-            return;
+    /**
+     * Заряжает отдельный предмет и вычитает переданную энергию из внутреннего буфера машины.
+     * Сначала проверяется HBM-приёмник, затем FE через ItemEnergyAccess (5:1, квант).
+     *
+     * @return фактически переданная энергия
+     */
+    protected long chargeStack(ItemStack itemToCharge, long toTransfer) {
+        if (itemToCharge == null || itemToCharge.isEmpty() || toTransfer <= 0) return 0L;
+
+        long acceptedHe = ItemEnergyAccess.getHbmReceiver(itemToCharge)
+                .filter(target -> target.canReceive())
+                .map(target -> target.receiveEnergy(toTransfer, false))
+                .orElseGet(() -> ItemEnergyAccess.receiveHeIntoFe(itemToCharge, toTransfer, false));
+        if (acceptedHe > 0) {
+            setEnergyStored(energy - acceptedHe);
         }
-        var target = EnergyStorage.ITEM.find(itemToCharge, null);
-        if (target == null || !target.supportsInsertion()) return;
-        try (var tx = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
-            long accepted = target.insert(toTransfer, tx);
-            if (accepted > 0) {
-                setEnergyStored(energy - accepted);
-                tx.commit();
-            }
-        }
-        *///?}
+        return acceptedHe;
     }
 
     /**
@@ -534,15 +486,8 @@ public abstract class BaseMachineBlockEntity extends BlockEntity implements Menu
      */
     protected static boolean isEnergyProviderItem(ItemStack stack) {
         if (stack.isEmpty()) return false;
-        if (ItemEnergyAccess.getHbmProvider(stack).map(p -> p.canExtract()).orElse(false)) return true;
-        //? if forge {
-        return stack.getCapability(ForgeCapabilities.ENERGY)
-                .map(net.minecraftforge.energy.IEnergyStorage::canExtract).orElse(false);
-        //?}
-        //? if fabric {
-        /*var es = EnergyStorage.ITEM.find(stack, null);
-        return es != null && es.supportsExtraction();
-        *///?}
+        return ItemEnergyAccess.getHbmProvider(stack).map(p -> p.canExtract()).orElse(false)
+                || ItemEnergyAccess.canForgeExtract(stack);
     }
 
     /**
@@ -551,55 +496,121 @@ public abstract class BaseMachineBlockEntity extends BlockEntity implements Menu
      */
     protected static boolean isEnergyReceiverItem(ItemStack stack) {
         if (stack.isEmpty()) return false;
-        if (ItemEnergyAccess.getHbmReceiver(stack).isPresent()) return true;
-        //? if forge {
-        return stack.getCapability(ForgeCapabilities.ENERGY)
-                .map(net.minecraftforge.energy.IEnergyStorage::canReceive).orElse(false);
-        //?}
-        //? if fabric {
-        /*var es = EnergyStorage.ITEM.find(stack, null);
-        return es != null && es.supportsInsertion();
-        *///?}
-    }
-
-    /**
-     * Рендер-баундинг бокс по умолчанию.
-     * На Forge это {@code @Override} метода из BlockEntity, на Fabric — обычный public метод.
-     * Подклассы могут переопределить для мультиблоков с увеличенным размером.
-     */
-    //? if forge {
-    @Override
-    //?}
-    public AABB getRenderBoundingBox() {
-        return new AABB(worldPosition).inflate(0.5D);
+        return ItemEnergyAccess.getHbmReceiver(stack).isPresent()
+                || ItemEnergyAccess.canForgeReceive(stack);
     }
 
     // ═══════════════════════════ Network initialization ════════════════════════════════
 
-    protected void ensureNetworkInitialized() {
-        if (!networkInitialized && level != null && !level.isClientSide) {
-            EnergyNetworkManager.get((ServerLevel) level).addNode(this.getBlockPos());
-            networkInitialized = true;
+    /**
+     * Поддержка подписки на энергосеть (energymk2). Вызывается каждый серверный тик:
+     * либо из тика самой машины, либо из централизованного драйвера
+     * {@link com.hbm_m.api.energy.EnergySubscriptions#tickAll}.
+     * Машина периодически подписывается как receiver/provider к сетям соседних проводников.
+     */
+    public void ensureNetworkInitialized() {
+        if (level != null && !level.isClientSide) {
+            // Lazy supplier: массив портов материализуется только после per-tick гейтов
+            // внутри EnergySubscriptions.update (dedup/backoff).
+            com.hbm_m.api.energy.EnergySubscriptions.update(this, this::getCachedExtraPorts);
         }
+    }
+
+    /**
+     * Дополнительные позиции портов подписки для мультиблоков.
+     * У каждой такой позиции проверяются все 6 граней на предмет проводов.
+     * Вызывается также из setRemoved (выгрузка/остановка сервера): доступ к миру
+     * только через ChunkSafe, не загружая чанки принудительно.
+     */
+    protected net.minecraft.core.BlockPos[] getExtraEnergyPorts() {
+        return new net.minecraft.core.BlockPos[0];
+    }
+
+    // === Кэш портов (дорогой пересбор — раз на изменение структуры, не на каждый тик) ===
+    // Инвалидация: setLevel / setRemoved / смена blockstate, плюс 100-тик TTL —
+    // любой пропущенный event самолечится в течение 5 с.
+    @org.jetbrains.annotations.Nullable
+    private net.minecraft.core.BlockPos[] cachedExtraPorts = null;
+    private long portsBuiltAtGameTime = Long.MIN_VALUE;
+    private static final long PORT_CACHE_TTL_TICKS = 100;
+
+    /** Кэширующая обёртка над {@link #getExtraEnergyPorts()}; используется поставщиком в ensureNetworkInitialized. */
+    protected net.minecraft.core.BlockPos[] getCachedExtraPorts() {
+        if (level == null || level.isClientSide) return getExtraEnergyPorts();
+        long now = level.getGameTime();
+        if (cachedExtraPorts == null || now - portsBuiltAtGameTime >= PORT_CACHE_TTL_TICKS) {
+            cachedExtraPorts = getExtraEnergyPorts();
+            portsBuiltAtGameTime = now;
+        }
+        return cachedExtraPorts;
+    }
+
+    /** Явная инвалидация кэша портов (например, при реллинке capacitor bus). */
+    public void invalidateEnergyPortCache() {
+        cachedExtraPorts = null;
+    }
+
+    @Override
+    public void setBlockState(net.minecraft.world.level.block.state.BlockState state) {
+        super.setBlockState(state);
+        // Сборка/разборка мультиблока меняет blockstate контроллера — порты могли измениться.
+        invalidateEnergyPortCache();
     }
 
     @Override
     public void setRemoved() {
         super.setRemoved();
-        // [ВАЖНО!] Сообщаем сети, что мы удалены
+        // Снимаем подписки при удалении, включая порты частей мультиблока
+        // (сети сами пересоберутся через recentlyChanged).
+        // ПОРЯДОК КРИТИЧЕН: сперва отдаём СТАРЫЙ кэшированный массив в unsubscribeAll —
+        // очистка кэша до этого привела бы к отписке от пустых/устаревших портов
+        // и утечке receivers в сети.
         if (this.level != null && !this.level.isClientSide) {
-            EnergyNetworkManager.get((ServerLevel) this.level).removeNode(this.getBlockPos());
+            net.minecraft.core.BlockPos[] oldPorts = (cachedExtraPorts != null) ? cachedExtraPorts : getExtraEnergyPorts();
+            com.hbm_m.api.energy.EnergySubscriptions.unsubscribeAll(this, oldPorts);
         }
+        invalidateEnergyPortCache();
     }
-
-
 
     // И при загрузке/установке блока:
     @Override
     public void setLevel(Level pLevel) {
         super.setLevel(pLevel);
-        //? if fabric {
-        /*setupFluidCapability();
-        *///?}
+        invalidateEnergyPortCache();
+        // Регистрируемся в централизованном драйвере подписок энергосети
+        // (setLevel вызывается vanilla и при загрузке чанка, и при установке блока)
+        if (pLevel != null && !pLevel.isClientSide) {
+            com.hbm_m.api.energy.EnergySubscriptions.register(this);
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════════════════════
+    //  Polymorphic Capability Providers (для NeoForge автоматической регистрации)
+    // ════════════════════════════════════════════════════════════════════════════════════════════
+
+    @Override
+    public @Nullable Object getItemHandler(@Nullable net.minecraft.core.Direction side) {
+        if (side != null) {
+            SidedItemAccess sided = getOrCreateSidedItems();
+            if (sided != null) return sided.getHandler(side);
+        }
+        return getAutomationItemHandler();
+    }
+
+    @Override
+    public @Nullable Object getEnergyStorage(@Nullable net.minecraft.core.Direction side) {
+        if (!canConnectEnergy(side)) return null;
+        //? if neoforge {
+        /*return new com.hbm_m.api.energy.LongEnergyWrapper(this);
+        *///?} else {
+        return null;
+        //?}
+    }
+
+    @Override
+    public @Nullable Object getFluidHandler(@Nullable net.minecraft.core.Direction side) {
+        if (!isFluidSideAllowed(side)) return null;
+        if (this.fluidHandlerCap.isPresent()) return this.fluidHandlerCap.orElse(null);
+        return super.getFluidHandler(side);
     }
 }

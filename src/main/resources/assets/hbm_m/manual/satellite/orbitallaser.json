@@ -1,0 +1,15 @@
+{
+	"name": "Orbital Precision Laser",
+	"icon": [
+		"hbm:item.satellite",
+		1,
+		5
+	],
+	"trigger": [
+		[
+			"hbm:item.satellite",
+			1,
+			5
+		]
+	]
+}

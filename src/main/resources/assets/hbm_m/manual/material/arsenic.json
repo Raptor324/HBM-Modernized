@@ -1,0 +1,16 @@
+{
+	"name": "Arsenic",
+	"icon": [
+		"hbm:item.ingot_arsenic",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_arsenic"
+		],
+		[
+			"hbm:item.nugget_arsenic"
+		]
+	]
+}

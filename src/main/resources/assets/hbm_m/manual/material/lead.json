@@ -1,0 +1,19 @@
+{
+	"name": "Lead",
+	"icon": [
+		"hbm:item.ingot_lead",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_lead"
+		],
+		[
+			"hbm:item.nugget_lead"
+		],
+		[
+			"hbm:item.powder_lead"
+		]
+	]
+}

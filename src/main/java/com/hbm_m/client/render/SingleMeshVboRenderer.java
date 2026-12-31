@@ -1,11 +1,14 @@
 package com.hbm_m.client.render;
 
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
@@ -18,15 +21,15 @@ import com.hbm_m.client.render.shader.IrisExtendedShaderAccess;
 import com.hbm_m.client.render.shader.IrisPhaseGuard;
 import com.hbm_m.client.render.shader.IrisRenderBatch;
 import com.hbm_m.client.render.shader.ShaderCompatibilityDetector;
+import com.hbm_m.client.render.shader.ModShaders;
 import com.hbm_m.main.MainRegistry;
+import com.hbm_m.platform.RenderHooks;
+import com.mojang.blaze3d.platform.GlStateManager;
+
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
-//? if fabric {
-/*import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-*///?}
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
@@ -40,22 +43,31 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
-//? if forge {
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-//?}
-//? if forge {
+
+/**
+ * Direct GPU VBO renderer for individual machine parts and dynamic models.
+ * <p>
+ * Manages GPU vertex buffer objects (VBO) and vertex array objects (VAO) for standalone
+ * meshes rendered outside instanced multi-draw indirect (MDI) batches. Supports:
+ * <ul>
+ *   <li>Vanilla OpenGL core profile rendering using {@code block_lit.vsh} / {@code block_lit.fsh}.</li>
+ *   <li>Extended shader pipeline support under Iris / Oculus with lazy companion meshes and per-vertex lightmap sampling.</li>
+ *   <li>Dynamic trilinear 8-corner light probing via {@link LightSampleCache}.</li>
+ *   <li>Fade alpha modulation for smooth distance-based LOD dissolving.</li>
+ *   <li>Specialized depth bias and overlay handling for missile tracking and in-flight models.</li>
+ * </ul>
+ *
+ * @credit Flywheel / Iris
+ */
 @OnlyIn(Dist.CLIENT)
-//?}
-//? if fabric {
-/*@Environment(EnvType.CLIENT)*///?}
 public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
 
     /**
-     * Вершина instanced-мешей: pos(12) + normal(12) + uv(8) + int {@code bone_id} (4) = 36 байт.
-     * См. {@code block_lit.vsh} (USE_VERTEX_BONE_ID) и UBO костей в {@link InstancedStaticPartRenderer}.
+     * Vertex stride for instanced/static machine part meshes:
+     * pos(12) + normal(4: snorm8x3+pad) + uv(8: float2) + int {@code bone_id}(4) = 28 bytes.
+     * See {@code block_lit.vsh} (USE_VERTEX_BONE_ID) and bone UBO in {@link InstancedStaticPartRenderer}.
      */
-    public static final int MACHINE_PART_VERTEX_STRIDE_BYTES = 36;
+    public static final int MACHINE_PART_VERTEX_STRIDE_BYTES = 28;
 
     /** Optional companion mesh in Iris-extended {@code NEW_ENTITY} format, lazy-built. */
     @Nullable
@@ -67,53 +79,79 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
      * via {@link #setFadeAlpha(float)} before invoking {@link #render}; the
      * value is uploaded to the {@code FadeAlpha} shader uniform and also applied
      * to the Iris putBulkData fallback path via alpha modulation.
-     * Defaults to 1.0 (fully opaque). NOTE: callers are responsible for
-     * restoring the previous value after their last {@link #render} call —
-     * BERs typically render multiple parts under the same fade, so the
-     * renderer itself does NOT auto-reset between part renders.
-     * See {@code MachinePressRenderer} for the save/restore pattern.
+     * Defaults to 1.0 (fully opaque). NOTE: the value persists across {@link #render}
+     * calls — the renderer itself does NOT auto-reset between part renders, so a
+     * BER renders multiple parts under the same fade by setting it once.
+     * Restoration is centralized in {@code MachineBer.renderParts} — the single
+     * convergence point of BOTH machine draw paths (the BE dispatcher via
+     * {@code AbstractPartBasedRenderer.render} and the dispatcher bypass via
+     * {@code NucleusDispatcherBypass.collectOne}); it snapshots the value on entry
+     * and restores it in {@code finally}. Anything that renders outside that
+     * hierarchy and does not set the fade itself (missiles, doors, custom world
+     * renders) relies on the restored ambient value — a stale sub-1.0 alpha here
+     * means blend + depthMask(false): a translucent mesh that writes no depth and
+     * is painted over by later flushes (symptom: launch pad missile rendered
+     * behind / flickering against farther machines).
      */
-    private static final ThreadLocal<Float> currentFadeAlpha = ThreadLocal.withInitial(() -> 1.0f);
-    /**
-     * Network-tracked ballistic missiles: draw without depth (terrain occludes at horizon)
-     * and with shader fog pushed to effectively disabled.
-     */
-    private static final ThreadLocal<Boolean> worldMissileOverlayDraw = ThreadLocal.withInitial(() -> false);
-    /** Entity-pass missile mesh: bias depth vs terrain written in the solid pass (horizon z-fighting). */
-    private static final ThreadLocal<Boolean> entityMissileDepthBias = ThreadLocal.withInitial(() -> false);
+    // Fade/missile flags — rendered strictly on the Render Thread. ThreadLocal caused
+    // ThreadLocalMap.getEntryAfterMiss overhead in hot render loops (~0.4% frame time).
+    private static float currentFadeAlpha = 1.0f;
+    private static boolean worldMissileOverlayDraw = false;
+    private static boolean entityMissileDepthBias = false;
     private static final float ENTITY_MISSILE_DEPTH_FACTOR = -4.0F;
     private static final float ENTITY_MISSILE_DEPTH_UNITS = -4.0F;
 
 
     public static void setFadeAlpha(float alpha) {
-        currentFadeAlpha.set(alpha);
+        currentFadeAlpha = alpha;
     }
 
     public static float getFadeAlpha() {
-        return currentFadeAlpha.get();
+        return currentFadeAlpha;
     }
 
     public static void setWorldMissileOverlayDraw(boolean enabled) {
-        worldMissileOverlayDraw.set(enabled);
+        worldMissileOverlayDraw = enabled;
     }
 
     public static boolean isWorldMissileOverlayDraw() {
-        return worldMissileOverlayDraw.get();
+        return worldMissileOverlayDraw;
     }
 
     public static void setEntityMissileDepthBias(boolean enabled) {
-        entityMissileDepthBias.set(enabled);
+        entityMissileDepthBias = enabled;
+    }
+
+    static boolean isFlyingMissile() {
+        return entityMissileDepthBias;
+    }
+
+    /** Local block-light floor for shader packs that own the material and lightmap response. */
+    static float exhaustBlockLight(float y) {
+        return exhaustBlockLight(y, com.hbm_m.client.render.shader.CinematicLighting.active());
+    }
+
+    static float exhaustBlockLight(float y, boolean cinematic) {
+        if (cinematic) {
+            // Only the metal immediately around the nozzle catches the plume.
+            float t = Math.max(0, Math.min(1, 1 - y / 3.0F));
+            return 148 * t * t * (3 - 2 * t);
+        }
+        // Shader packs attenuate block light again. Keep the hull legible against
+        // the bright plume, with full light only at the nozzle rims.
+        float t = Math.max(0, Math.min(1, 1 - y / 10.0F));
+        return 104 + 136 * t * t * (3 - 2 * t);
     }
 
     private static void beginEntityMissileDepthBias() {
-        if (entityMissileDepthBias.get()) {
+        if (entityMissileDepthBias) {
             RenderSystem.enablePolygonOffset();
             RenderSystem.polygonOffset(ENTITY_MISSILE_DEPTH_FACTOR, ENTITY_MISSILE_DEPTH_UNITS);
         }
     }
 
     private static void endEntityMissileDepthBias() {
-        if (entityMissileDepthBias.get()) {
+        if (entityMissileDepthBias) {
             RenderSystem.disablePolygonOffset();
         }
     }
@@ -127,8 +165,8 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
     private final Matrix4f tmpLocalPose = new Matrix4f();
     private final Matrix4f tmpInvViewRot = new Matrix4f();
     private final float[] tmpCornerUV = new float[16];
-    private final float[] tmpProbeUV = new float[32];
-    protected boolean useSlicedLight = false;
+    /** Scratch MV composite for the Iris companion path (rendering is single-threaded). */
+    private final Matrix4f tmpFullMv = new Matrix4f();
 
     // Cached block_lit uniform handles (per renderer instance, invalidated on shader relink).
     private ShaderInstance cachedBlockLitShader;
@@ -140,22 +178,11 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
     private Uniform cachedLightC23;
     private Uniform cachedLightC45;
     private Uniform cachedLightC67;
-    private Uniform cachedLightS0C01;
-    private Uniform cachedLightS0C23;
-    private Uniform cachedLightS1C01;
-    private Uniform cachedLightS1C23;
-    private Uniform cachedLightS2C01;
-    private Uniform cachedLightS2C23;
-    private Uniform cachedLightS3C01;
-    private Uniform cachedLightS3C23;
     private Uniform cachedFogStartU;
     private Uniform cachedFogEndU;
     private Uniform cachedFogColorU;
     private Uniform cachedFadeAlphaU;
-
-    public void setUseSlicedLight(boolean useSlicedLight) {
-        this.useSlicedLight = useSlicedLight;
-    }
+    private Uniform cachedExhaustU;
 
     private void updateBlockLitUniformCache(ShaderInstance shader) {
         int programId = (shader != null) ? shader.getId() : -1;
@@ -176,18 +203,11 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
             cachedLightC23 = null;
             cachedLightC45 = null;
             cachedLightC67 = null;
-            cachedLightS0C01 = null;
-            cachedLightS0C23 = null;
-            cachedLightS1C01 = null;
-            cachedLightS1C23 = null;
-            cachedLightS2C01 = null;
-            cachedLightS2C23 = null;
-            cachedLightS3C01 = null;
-            cachedLightS3C23 = null;
             cachedFogStartU = null;
             cachedFogEndU = null;
             cachedFogColorU = null;
             cachedFadeAlphaU = null;
+            cachedExhaustU = null;
             return;
         }
         cachedBboxMinU = shader.getUniform("BboxMin");
@@ -196,27 +216,31 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
         cachedLightC23 = shader.getUniform("LightC23");
         cachedLightC45 = shader.getUniform("LightC45");
         cachedLightC67 = shader.getUniform("LightC67");
-        cachedLightS0C01 = shader.getUniform("LightS0C01");
-        cachedLightS0C23 = shader.getUniform("LightS0C23");
-        cachedLightS1C01 = shader.getUniform("LightS1C01");
-        cachedLightS1C23 = shader.getUniform("LightS1C23");
-        cachedLightS2C01 = shader.getUniform("LightS2C01");
-        cachedLightS2C23 = shader.getUniform("LightS2C23");
-        cachedLightS3C01 = shader.getUniform("LightS3C01");
-        cachedLightS3C23 = shader.getUniform("LightS3C23");
         cachedFogStartU = shader.getUniform("FogStart");
         cachedFogEndU = shader.getUniform("FogEnd");
         cachedFogColorU = shader.getUniform("FogColor");
         cachedFadeAlphaU = shader.getUniform("FadeAlpha");
+        cachedExhaustU = shader.getUniform("MissileExhaust");
     }
 
-    protected abstract VboData buildVboData();
+    // buildVboData() and initVbo() now live in {@link AbstractGpuMesh} (moved
+    // verbatim) so that {@code WeaponPartVboRenderer} can extend
+    // {@code AbstractGpuMesh} directly as a sibling of this class without
+    // inheriting the machine-only block_lit / IrisCompanionMesh state.
 
     /**
-     * Квады для Iris-совместимого пути (BufferBuilder + GameRenderer shader).
-     * Переопределяется в рендерерах, созданных через MeshRenderCache.
+     * Baked quads for Iris-compatible fallback path (BufferBuilder + GameRenderer shader).
+     * Overridden in renderers instantiated via {@link MeshRenderCache}.
      */
     protected List<BakedQuad> getQuadsForIrisPath() {
+        return null;
+    }
+
+    /**
+     * Optional NMeshPartBakedModel backing this renderer, for direct Iris companion mesh creation.
+     */
+    @Nullable
+    protected com.hbm_m.client.model.nmesh.NMeshPartBakedModel getNMeshModelForIrisPath() {
         return null;
     }
 
@@ -225,21 +249,24 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
             var minecraft = Minecraft.getInstance();
             var textureManager = minecraft.getTextureManager();
 
-            RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+            // Managed binds only: raw glActiveTexture/glBindTexture desynchronizes GlStateManager's
+            // texture state cache, causing subsequent vanilla managed binds to no-op (manifesting
+            // as black sun/moon quads or corrupted player hand rendering).
+            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
             var blockAtlas = textureManager.getTexture(TextureAtlas.LOCATION_BLOCKS);
-            RenderSystem.bindTexture(blockAtlas.getId());
+            GlStateManager._bindTexture(blockAtlas.getId());
         }
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
-    // РЕГРЕССИЯ-СТОП: instanced block_lit — белые модели без текстур атласа
+    // REGRESSION GUARD: instanced block_lit — white models missing atlas texture
     // ═══════════════════════════════════════════════════════════════════════════
-    // Симптом: useInstancedStaticRendering=true → все OBJ белые; false → нормально.
-    // Причина A: Sampler2 uniform=0 → FS читает atlas вместо lightmap (угол ~белый).
-    // Причина B: turnOnLightLayer() при active TEXTURE0 → atlas на unit 0 затирается.
-    // Причина C: flush в AFTER_LEVEL, а не в AFTER_BLOCK_ENTITIES → слоты GL грязные.
-    // Контракт: prepareBlockLitSamplers → apply → bindBlockLitSamplerTextures → draw.
-    // НЕЛЬЗЯ: только apply(); только setSampler без GL bind; flush в конце уровня.
+    // Symptom: instancing enabled -> all OBJ models render solid white; disabled -> normal.
+    // Cause A: Sampler2 uniform = 0 -> fragment shader reads atlas instead of lightmap.
+    // Cause B: turnOnLightLayer() while TEXTURE0 is active -> unit 0 atlas texture overwritten.
+    // Cause C: flush executed in AFTER_LEVEL rather than AFTER_BLOCK_ENTITIES -> dirty GL slots.
+    // Contract: prepareBlockLitSamplers -> apply -> bindBlockLitSamplerTextures -> draw.
+    // FORBIDDEN: calling apply() alone; setSampler without GL bind; flushing at level end.
     // ═══════════════════════════════════════════════════════════════════════════
 
     /**
@@ -283,13 +310,117 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
     }
 
     /**
+     * GPU fade ramp endpoints (uStaticFadeStart/End, uAnimFadeStart/End) for the
+     * instanced vertex shaders: the instance record stores a static fade MODE
+     * (see {@link InstancedStaticPartRenderer#FADE_MODE_STATIC}), the distance
+     * ramp is evaluated per instance on the GPU, so records stay
+     * camera-independent and the span-diff converges to zero in a static scene.
+     * Shaders without the ramp (the iris/ variants) resolve null uniforms - skipped.
+     */
+    public static void applyFadeRampUniforms(ShaderInstance shader) {
+        applyFadeRampUniforms(shader, false);
+    }
+
+    /**
+     * As {@link #applyFadeRampUniforms(ShaderInstance)}, but with an override that
+     * forces the screen-door dither path even when the config flag is off. Used by
+     * the MDI coordinator when the batch contains fading instances: the MDI command
+     * order is unsorted, so alpha blending would require depthMask(false) for the
+     * whole batch (self-overlap mess on opaque machines) or punch holes in
+     * machines behind near translucent fragments with depth writes on. The dither
+     * discard needs no blending, so depth writes stay enabled.
+     */
+    public static void applyFadeRampUniforms(ShaderInstance shader, boolean forceDitherFade) {
+        if (shader == null) {
+            return;
+        }
+        Uniform u;
+        if ((u = shader.getUniform("uStaticFadeStart")) != null) u.set(RenderDistanceHelper.gpuStaticFadeStart());
+        if ((u = shader.getUniform("uStaticFadeEnd")) != null) u.set(RenderDistanceHelper.gpuStaticFadeEnd());
+        if ((u = shader.getUniform("uAnimFadeStart")) != null) u.set(RenderDistanceHelper.gpuAnimFadeStart());
+        if ((u = shader.getUniform("uAnimFadeEnd")) != null) u.set(RenderDistanceHelper.gpuAnimFadeEnd());
+        // Dither mode: the FSH discards fading pixels by screen hash - blending
+        // and the CPU fade-tail machinery are disabled for the frame.
+        if ((u = shader.getUniform("uDitherFade")) != null) {
+            u.set(forceDitherFade || com.hbm_m.config.ModClothConfig.get().nucleusDitherFade ? 1.0f : 0.0f);
+        }
+        // Keyframed joint tracks (anim track v2): continuous animation time
+        // for the u -> trackSample evaluation in the vsh. Frame-stable
+        // (memoized per render frame in FrameViewState.animTime - shadow and
+        // main passes of one frame upload the same value, and the CPU mirror
+        // reads the identical float). Shaders without the uniform (the iris/
+        // variants, block_lit_simple) resolve null - skipped, matching the
+        // ramp uniforms above. Every instanced apply site of the
+        // block_lit_instanced program flows through this helper (the MDI
+        // coordinator's applyCommonUniforms and all three
+        // VanillaInstancedBatchRenderer applyCommonUniforms callers); the Iris
+        // companion path (useIrisProgram) never calls it and stays untouched.
+        // Two scalar uniforms, NOT a vec2: the vanilla shader-JSON type parser
+        // (Uniform.getTypeFromString) knows only int/float/matrixNxN - "vec2"
+        // parses to type -1, the Uniform allocates its INTEGER buffer and
+        // set(float,float) fails the whole MDI dispatch. Splitting the clock keeps the partial tick exact at
+        // worlds past 2^22 ticks (see FrameViewState.animTicks).
+        if ((u = shader.getUniform("uAnimTicks")) != null) {
+            u.set(FrameViewState.animTicks());
+        }
+        if ((u = shader.getUniform("uPartialTick")) != null) {
+            u.set(FrameViewState.animPartialTick());
+        }
+    }
+
+    /**
      * Fills {@code samplerMap} so {@link ShaderInstance#apply()} binds atlas → unit 0 and
      * lightmap → unit 1. Mirrors {@code LevelRenderer} / {@code VertexBuffer._drawWithShader}.
      */
+    /**
+     * Iris variant of {@link #prepareBlockLitSamplers} for custom ExtendedShader
+     * (hbm_m:iris/block_lit_instanced_iris): samplers in JSON are named with prefix
+     * {@code iris_} (ExtendedShader.getUniform() resolves "iris_" + name), so
+     * {@code setSampler("Sampler0")} would miss the mapping, resulting in black output.
+     * GL unit activation order matches primeBlockLitSamplerMap.
+     */
+    public static void primeIrisInstancedSamplerMap(ShaderInstance shader, Minecraft mc) {
+        var textureManager = mc.getTextureManager();
+
+        RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
+        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        textureManager.bindForSetup(TextureAtlas.LOCATION_BLOCKS);
+
+        RenderSystem.activeTexture(GL13.GL_TEXTURE1);
+        mc.gameRenderer.lightTexture().turnOnLightLayer();
+
+        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        textureManager.bindForSetup(TextureAtlas.LOCATION_BLOCKS);
+
+        AbstractTexture atlasTex = textureManager.getTexture(TextureAtlas.LOCATION_BLOCKS);
+        int lightmapGlId = resolveLightmapGlId(mc);
+        if (atlasTex != null) {
+            shader.setSampler("iris_Sampler0", atlasTex);
+        }
+        if (lightmapGlId > 0) {
+            shader.setSampler("iris_Sampler2", lightmapGlId);
+        }
+        int jointTexId = NucleusJointSpecs.getTextureId();
+        if (jointTexId > 0) {
+            shader.setSampler("iris_uJointSpecs", jointTexId);
+        }
+        NucleusJointSpecs.bindSampler();
+        // Sampler unit uniforms (MUST be called after glUseProgram of our shader).
+        // NOTE: getUniform on ExtendedShader automatically prefixes "iris_" — pass
+        // BASE names, otherwise looking for "iris_iris_Sampler2" fails and uniform remains 0
+        // (GLSL default 0 = atlas bound to unit 0 instead of lightmap = pitch black machines).
+        com.mojang.blaze3d.shaders.Uniform s0 = shader.getUniform("Sampler0");
+        if (s0 != null) { s0.set(0); s0.upload(); }
+        com.mojang.blaze3d.shaders.Uniform s2 = shader.getUniform("Sampler2");
+        if (s2 != null) { s2.set(1); s2.upload(); }
+        com.mojang.blaze3d.shaders.Uniform sJoint = shader.getUniform("uJointSpecs");
+        if (sJoint != null) { sJoint.set(NucleusJointSpecs.SAMPLER_UNIT); sJoint.upload(); }
+    }
+
     private static void primeBlockLitSamplerMap(ShaderInstance shader, Minecraft mc) {
         var textureManager = mc.getTextureManager();
 
-        // НЕЛЬЗЯ вызывать turnOnLightLayer() пока active TEXTURE0 — перезапишет atlas (белые модели).
+        // DO NOT call turnOnLightLayer() while TEXTURE0 is active — it will overwrite atlas (white models).
         RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
         textureManager.bindForSetup(TextureAtlas.LOCATION_BLOCKS);
@@ -310,10 +441,16 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
                 shader.setSampler("Sampler0", atlasGlId);
             }
         }
-        // Имя "Sampler2" в JSON ≠ GL_TEXTURE2: apply() кладёт его на unit 1 (индекс j в массиве).
+        // JSON sampler name "Sampler2" != GL_TEXTURE2: apply() maps it to unit 1 (index j in array).
         if (lightmapGlId > 0) {
             shader.setSampler("Sampler2", lightmapGlId);
         }
+        // Parametric joint specs (chain base index in GradParams.w): the 4th JSON
+        // sampler - setSampler registers it; NucleusJointSpecs.applyBinding pins
+        // the actual unit (SAMPLER_UNIT = 4) because apply()'s declaration-index
+        // mapping is unreliable. Id 0 (no joints) is valid: a joint delta only
+        // executes when GradParams.w >= 0.
+        shader.setSampler("uJointSpecs", NucleusJointSpecs.getTextureId());
     }
 
     /** GL texture id for the block atlas — never trust slot 0 alone after chunk/MDI draws. */
@@ -350,58 +487,107 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
      * shader samples the atlas near {@code (0.97, 0.97)} and machines look solid white.
      * VAO / instance-buffer work between {@code apply()} and the draw must not rely on
      * {@code apply()} alone — force GL binds here.
+     * <p>
+     * Must be invoked <b>after</b> {@link ShaderInstance#apply()} and <b>before</b> any instanced glDraw*.
+     * Omitting this call causes white models (see REGRESSION GUARD above).
      */
     /**
-     * Вызывать <b>после</b> {@link ShaderInstance#apply()} и <b>перед</b> любым instanced glDraw*.
-     * Пропуск = белые модели (см. блок «РЕГРЕССИЯ-СТОП» над {@link #prepareBlockLitSamplers}).
+     * Cached {@code glGetUniformLocation} results for the explicit sampler-unit
+     * assignment in {@link #bindBlockLitSamplerTextures}, keyed by
+     * {@code (programId << 32) | pipelineGeneration} (ids recycle on relink -
+     * the generation counter invalidates stale entries, same pattern as the
+     * per-renderer uniform caches).
      */
+    private static final java.util.Map<Long, int[]> SAMPLER_UNIT_LOCATIONS =
+            new java.util.HashMap<>();
+
+    /**
+     * Upper bound on {@link #SAMPLER_UNIT_LOCATIONS}: the key embeds the pipeline
+     * generation, so Iris pipeline reloads mint a fresh key per program per
+     * generation and the map would grow unbounded across a long session. The
+     * cache is a pure lookup accelerator - wholesale eviction is always safe
+     * (the next draw just re-runs glGetUniformLocation).
+     */
+    private static final int SAMPLER_LOCATIONS_MAX = 64;
+
+    /** Render-thread cache teardown (RenderCacheManager invalidation). */
+    public static void clearSamplerLocationCache() {
+        SAMPLER_UNIT_LOCATIONS.clear();
+    }
+
     public static void bindBlockLitSamplerTextures(ShaderInstance shader) {
-        if (shader == null) {
-            return;
-        }
+        if (shader == null) return;
         RenderSystem.assertOnRenderThread();
+        com.hbm_m.client.render.shader.CinematicLighting.upload(shader.getId());
         Minecraft mc = Minecraft.getInstance();
-
-        // Same unit order as prepareBlockLitSamplers(): turnOnLightLayer() binds to the
-        // *active* GL unit — never call it before TEXTURE1 is active or the atlas on unit 0
-        // gets replaced by the lightmap (Sampler0 then samples lightmap → solid white).
-        RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
-        mc.getTextureManager().bindForSetup(TextureAtlas.LOCATION_BLOCKS);
-
-        RenderSystem.activeTexture(GL13.GL_TEXTURE1);
-        mc.gameRenderer.lightTexture().turnOnLightLayer();
-
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
-        mc.getTextureManager().bindForSetup(TextureAtlas.LOCATION_BLOCKS);
 
         int atlasGlId = resolveBlockAtlasGlId(mc);
         int lightmapGlId = resolveLightmapGlId(mc);
-        if (atlasGlId <= 0 || lightmapGlId <= 0) {
-            MainRegistry.LOGGER.warn(
-                    "bindBlockLitSamplerTextures: invalid atlas/lightmap GL id (atlas={}, lightmap={})",
-                    atlasGlId, lightmapGlId);
-            return;
-        }
+        if (atlasGlId <= 0 || lightmapGlId <= 0) return;
 
-        GL13.glActiveTexture(GL13.GL_TEXTURE0);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, atlasGlId);
-        GL13.glActiveTexture(GL13.GL_TEXTURE1);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, lightmapGlId);
-        GL13.glActiveTexture(GL13.GL_TEXTURE0);
+        // TU0: Atlas (managed bind ensures GlStateManager cache stays valid)
+        GlStateManager._activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
+        GlStateManager._bindTexture(atlasGlId);
+
+        // TU1: Overlay
+        GlStateManager._activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE1);
+        mc.gameRenderer.overlayTexture().setupOverlayColor(); // Internally uses GlStateManager
+
+        // TU2: Lightmap
+        GlStateManager._activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE2);
+        GlStateManager._bindTexture(lightmapGlId);
+
+        // ALWAYS restore active texture and state back to TU0 for the rest of game rendering!
+        GlStateManager._activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
 
         shader.setSampler("Sampler0", atlasGlId);
         shader.setSampler("Sampler2", lightmapGlId);
 
-        // JSON lists Sampler0 then Sampler2 → apply() uses texture units 0 and 1, not 0 and 2.
+        // Explicit sampler-unit assignment by raw location. ShaderInstance.apply()
+        // maps declared samplers by declaration INDEX and silently drops entries
+        // absent from the GLSL (Sampler1 is not declared in block_lit.fsh - see the
+        // registration warn), so every later sampler shifts down a unit: Sampler2
+        // landed on TU1 (the overlay) and uJointSpecs on TU2 (the lightmap) - the
+        // joint specs fetch read lightmap pixels and parametric joints went wild
+        // the moment their angle left identity. The program is still active here
+        // (this runs right after apply()); uniform values persist per program.
+        // Location lookup is cached per (program id, pipeline generation) - drivers
+        // recycle deleted program ids on relink, so the generation counter (same
+        // pattern as updateBlockLitUniformCache) guards against stale cached
+        // locations; glGetUniformLocation per draw was an uncached string search
+        // on the hot per-part path.
+        int program = shader.getId();
+        long samplerLocKey = ((long) program << 32)
+                | (IrisExtendedShaderAccess.getPipelineGeneration() & 0xFFFFFFFFL);
+        int[] samplerLocs = SAMPLER_UNIT_LOCATIONS.get(samplerLocKey);
+        if (samplerLocs == null) {
+            samplerLocs = new int[] {
+                    GL20.glGetUniformLocation(program, "Sampler0"),
+                    GL20.glGetUniformLocation(program, "Sampler2") };
+            if (SAMPLER_UNIT_LOCATIONS.size() >= SAMPLER_LOCATIONS_MAX) {
+                // Cap before put: never let the keyed cache outgrow a session of
+                // repeated pipeline reloads.
+                SAMPLER_UNIT_LOCATIONS.clear();
+            }
+            SAMPLER_UNIT_LOCATIONS.put(samplerLocKey, samplerLocs);
+        }
+        // glUniform1i with location -1 is a defined no-op (same as before when the
+        // uniform was absent).
+        GL20.glUniform1i(samplerLocs[0], 0);
+        GL20.glUniform1i(samplerLocs[1], 2);
+        NucleusJointSpecs.applyBinding(program);
+        //? if >=26.1 {
+        /*com.hbm_m.platform.legacy.client.LegacyRenderSystem.bindSamplerFor(0, "Sampler0");
+        com.hbm_m.platform.legacy.client.LegacyRenderSystem.bindSamplerFor(2, "Sampler2");
+        com.hbm_m.platform.legacy.client.LegacyRenderSystem.bindSamplerFor(NucleusJointSpecs.SAMPLER_UNIT, "uJointSpecs");
+        *///?}
+
         var uSampler0 = shader.getUniform("Sampler0");
-        if (uSampler0 != null) {
-            uSampler0.set(0);
-        }
+        if (uSampler0 != null) uSampler0.set(0);
+        var uSampler1 = shader.getUniform("Sampler1");
+        if (uSampler1 != null) uSampler1.set(1);
         var uSampler2 = shader.getUniform("Sampler2");
-        if (uSampler2 != null) {
-            uSampler2.set(1);
-        }
+        if (uSampler2 != null) uSampler2.set(2);
     }
 
     private boolean shouldRenderWithCulling(BlockPos blockPos, @Nullable BlockEntity blockEntity) {
@@ -413,7 +599,7 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
         return OcclusionCullingHelper.shouldRender(blockPos, blockEntity.getLevel(), renderBounds);
     }
 
-    /** Без Forge {@code getRenderBoundingBox}: мирный AABB из позиции BE и object-space {@link #objBbox}. */
+    /** Computes world-space AABB from BlockEntity position and object-space {@link #objBbox}. */
     private AABB worldBoundsFromMesh(BlockEntity blockEntity) {
         BlockPos pos = blockEntity.getBlockPos();
         return new AABB(
@@ -429,106 +615,43 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
         if (irisCompanionAttempted && irisCompanion == null) return null;
 
         List<BakedQuad> quads = getQuadsForIrisPath();
-        if (quads == null || quads.isEmpty()) {
+        com.hbm_m.client.model.nmesh.NMeshPartBakedModel nmesh = getNMeshModelForIrisPath();
+        if ((quads == null || quads.isEmpty()) && (nmesh == null || nmesh.isEmpty())) {
             irisCompanionAttempted = true;
             return null;
         }
         if (irisCompanion == null) {
-            irisCompanion = new IrisCompanionMesh(quads);
+            irisCompanion = new IrisCompanionMesh(nmesh, quads);
+            irisCompanion.setDebugName(getClass().getSimpleName());
             irisCompanionAttempted = true;
         }
         return irisCompanion.ensureBuilt() ? irisCompanion : null;
     }
 
-    protected void initVbo() {
-        if (initialized) return;
-
-        int previousVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-        int previousArrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
-        int previousElementArrayBuffer = GL11.glGetInteger(GL15.GL_ELEMENT_ARRAY_BUFFER_BINDING);
-
-        VboData data = null;
-
-        try {
-            vaoId = GL30.glGenVertexArrays();
-            vboId = GL15.glGenBuffers();
-
-            data = buildVboData();
-            if (data == null) {
-                MainRegistry.LOGGER.warn("VboData is null, cannot initialize VBO");
-                throw new IllegalStateException("VboData is null");
-            }
-            indexCount = data.indices != null ? data.indices.remaining() : 0;
-            setObjBboxFrom(data);
-
-            int vs = data.bytesPerVertex;
-
-            GL30.glBindVertexArray(vaoId);
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vboId);
-            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, data.byteBuffer, GL15.GL_STATIC_DRAW);
-
-            GL20.glEnableVertexAttribArray(0);
-            GL20.glVertexAttribPointer(0, 3, GL11.GL_FLOAT, false, vs, 0);
-
-            GL20.glEnableVertexAttribArray(1);
-            GL20.glVertexAttribPointer(1, 3, GL11.GL_FLOAT, false, vs, 12);
-
-            GL20.glEnableVertexAttribArray(2);
-            GL20.glVertexAttribPointer(2, 2, GL11.GL_FLOAT, false, vs, 24);
-
-            if (data.indices != null && data.indices.remaining() > 0) {
-                eboId = GL15.glGenBuffers();
-                GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, eboId);
-                GL15.glBufferData(GL15.GL_ELEMENT_ARRAY_BUFFER, data.indices, GL15.GL_STATIC_DRAW);
-            }
-
-            GL30.glBindVertexArray(0);
-
-            data.close();
-
-            initialized = true;
-
-        } catch (Exception e) {
-            if (data != null) {
-                data.close();
-            }
-
-            if (vaoId != -1) {
-                GL30.glDeleteVertexArrays(vaoId);
-                vaoId = -1;
-            }
-            if (vboId != -1) {
-                GL15.glDeleteBuffers(vboId);
-                vboId = -1;
-            }
-            if (eboId != -1) {
-                GL15.glDeleteBuffers(eboId);
-                eboId = -1;
-            }
-
-            throw e;
-
-        } finally {
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
-            GL30.glBindVertexArray(previousVao);
-
-            if (previousVao == 0) {
-                GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, previousElementArrayBuffer);
-            }
-        }
-    }
+    // initVbo() moved verbatim to {@link AbstractGpuMesh} so WeaponPartVboRenderer
+    // can extend AbstractGpuMesh directly as a sibling of this class.
 
     private void renderToBufferSource(PoseStack poseStack, int packedLight, List<BakedQuad> quads, MultiBufferSource bufferSource) {
         if (quads == null || quads.isEmpty() || bufferSource == null) return;
-        float fade = currentFadeAlpha.get();
+        float fade = currentFadeAlpha;
         var consumer = bufferSource.getBuffer(fade < 0.99f ? RenderType.translucent() : RenderType.cutout());
         var pose = poseStack.last();
+        boolean cinematic = entityMissileDepthBias && com.hbm_m.client.render.shader.CinematicLighting.active();
         for (BakedQuad quad : quads) {
-            //? if forge {
-            consumer.putBulkData(pose, quad, 1f, 1f, 1f, fade, packedLight, OverlayTexture.NO_OVERLAY, false);
-            //?} else {
-            /*consumer.putBulkData(pose, quad, 1f, 1f, 1f, packedLight, OverlayTexture.NO_OVERLAY);
+            float shade = 1f;
+            //? if >=26.1 {
+            /*shade = RenderHooks.quadShade(quad.getDirection()); // primary path on 26.x; see MachinePartRenderer#renderQuadsFallback
             *///?}
+            int light = packedLight;
+            if (entityMissileDepthBias) {
+                int[] raw = quad.getVertices();
+                int stride = raw.length / 4;
+                float y = 0;
+                for (int i = 0; i < 4; i++) y += Float.intBitsToFloat(raw[i * stride + 1]);
+                int block = Math.max(packedLight & 0xFFFF, (int) exhaustBlockLight(y * 0.25F, cinematic));
+                light = (packedLight & 0xFFFF0000) | block;
+            }
+            RenderHooks.putBulkData(consumer, pose, quad, shade, shade, shade, fade, light, OverlayTexture.NO_OVERLAY, false);
         }
     }
 
@@ -552,8 +675,23 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
         // model to flicker when the camera moves. This matches the same fix
         // already applied in InstancedStaticPartRenderer.addInstance().
 
-        if (ShaderCompatibilityDetector.isExternalShaderActive()) {
+        //? if >=26.1 {
+        /*List<BakedQuad> submitQuads = getQuadsForIrisPath();
+        if (bufferSource != null) {
+            renderToBufferSource(poseStack, packedLight, submitQuads, bufferSource);
+        } else {
+            MultiBufferSource.BufferSource shared = Minecraft.getInstance().renderBuffers().bufferSource();
+            renderToBufferSource(poseStack, packedLight, submitQuads, shared);
+            shared.endBatch();
+        }
+        if (ClientRenderFlags.forceVanillaImmediate()) return; // see ClientRenderFlags.forceVanillaImmediate()
+        *///?}
+
+        if (ShaderCompatibilityDetector.isExternalShaderActive() && !ClientRenderFlags.guiRenderFrame()) {
             // 1) Iris ExtendedShader path through our companion mesh.
+            // (Never entered from the WIAJ demo screen: the pack's gbuffer program,
+            //  IrisPhaseGuard and batch machinery are level-pass-only - inside a
+            //  Screen the vanilla block_lit path below draws screen-safe.)
             if (renderWithIrisExtended(poseStack, packedLight, blockPos, blockEntity)) {
                 return;
             }
@@ -588,8 +726,7 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
             return;
         }
 
-        ShaderInstance shader = useSlicedLight ? ModShaders.getBlockLitSimpleSlicedShader()
-                                               : ModShaders.getBlockLitSimpleShader();
+        ShaderInstance shader = ModShaders.getBlockLitSimpleShader();
         if (shader == null) {
             // Shader not loaded yet (resource reload race) - fall back to putBulkData.
             List<BakedQuad> fallbackQuads = getQuadsForIrisPath();
@@ -598,7 +735,6 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
             }
             return;
         }
-
         int previousVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
         int previousArrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
         boolean previousCullFaceEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
@@ -610,10 +746,36 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
         boolean previousDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         boolean previousDepthTestEnabled = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
 
+        ShaderInstance previousShader = RenderSystem.getShader();
+        int previousTexture0 = RenderSystem.getShaderTexture(0);
+
         try {
             RenderSystem.setShader(() -> shader);
+            // Camera rotation source for missile meshes: ambient RenderSystem ModelViewMat
+            // under Oculus (even with shaderpack disabled) can be reset to identity
+            // by external bookkeeping inside our push window during tracking frames.
+            // In tracking context take the captured copy from RenderHooks; where ambient
+            // is valid, results are identical. Machine/door BERs read ambient R_cam.
+            org.joml.Matrix4f fullModelView;
+            if (entityMissileDepthBias) {
+                org.joml.Matrix4f levelRot =
+                        com.hbm_m.platform.RenderHooks.currentLevelRotation();
+                if (levelRot != null) {
+                    // Track path: camera rotation is ALREADY baked into poseStack
+                    // (MissileTrackWorldRender multiplies R_cam when building stack —
+                    // in clean vanilla ambient MV at AFTER_WEATHER is identity,
+                    // multiplication would yield double rotation / garbage).
+                    fullModelView = new Matrix4f(poseStack.last().pose());
+                } else {
+                    fullModelView = new org.joml.Matrix4f(RenderSystem.getModelViewMatrix())
+                            .mul(poseStack.last().pose());
+                }
+            } else {
+                fullModelView = new org.joml.Matrix4f(RenderSystem.getModelViewMatrix())
+                        .mul(poseStack.last().pose());
+            }
             if (shader.MODEL_VIEW_MATRIX != null)
-                shader.MODEL_VIEW_MATRIX.set(poseStack.last().pose());
+                shader.MODEL_VIEW_MATRIX.set(fullModelView);
             if (shader.PROJECTION_MATRIX != null)
                 shader.PROJECTION_MATRIX.set(RenderSystem.getProjectionMatrix());
 
@@ -651,23 +813,11 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
             // See the matching (more detailed) comment in
             // InstancedStaticPartRenderer.addInstance.
             long partHash = System.identityHashCode(this);
-            if (LightSampleCache.BASE_POSE_SET.get()) {
-                tmpLocalPose.set(LightSampleCache.BASE_POSE.get()).invert().mul(poseStack.last().pose());
-            } else {
-                var cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-                tmpInvViewRot.identity().set(RenderSystem.getInverseViewRotationMatrix());
-                tmpLocalPose.set(tmpInvViewRot).mul(poseStack.last().pose());
-                tmpLocalPose.m30(tmpLocalPose.m30() - (float) (blockPos.getX() - cam.x));
-                tmpLocalPose.m31(tmpLocalPose.m31() - (float) (blockPos.getY() - cam.y));
-                tmpLocalPose.m32(tmpLocalPose.m32() - (float) (blockPos.getZ() - cam.z));
-            }
-            if (useSlicedLight) {
-                LightSampleCache.getOrSample16(blockEntity, partHash, objBbox, blockPos,
-                                               tmpLocalPose, packedLight, tmpProbeUV);
-            } else {
-                LightSampleCache.getOrSample8(blockEntity, partHash, objBbox, blockPos,
-                                              tmpLocalPose, packedLight, tmpCornerUV);
-            }
+            // See LightSampleCache.computeLocalPose: strips R_cam + view bob and
+            // subtracts the camera-relative block offset, zero heap allocations.
+            LightSampleCache.computeLocalPose(poseStack.last().pose(), blockPos, tmpLocalPose);
+            LightSampleCache.getOrSample8(blockEntity, partHash, objBbox, blockPos,
+                                          tmpLocalPose, packedLight, tmpCornerUV);
 
             updateBlockLitUniformCache(shader);
             if (cachedBboxMinU != null) cachedBboxMinU.set(objBbox[0], objBbox[1], objBbox[2]);
@@ -678,23 +828,12 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
                     Math.max(1e-4f, objBbox[5] - objBbox[2])
                 );
             }
-            if (useSlicedLight) {
-                if (cachedLightS0C01 != null) cachedLightS0C01.set(tmpProbeUV[0], tmpProbeUV[1], tmpProbeUV[2], tmpProbeUV[3]);
-                if (cachedLightS0C23 != null) cachedLightS0C23.set(tmpProbeUV[4], tmpProbeUV[5], tmpProbeUV[6], tmpProbeUV[7]);
-                if (cachedLightS1C01 != null) cachedLightS1C01.set(tmpProbeUV[8], tmpProbeUV[9], tmpProbeUV[10], tmpProbeUV[11]);
-                if (cachedLightS1C23 != null) cachedLightS1C23.set(tmpProbeUV[12], tmpProbeUV[13], tmpProbeUV[14], tmpProbeUV[15]);
-                if (cachedLightS2C01 != null) cachedLightS2C01.set(tmpProbeUV[16], tmpProbeUV[17], tmpProbeUV[18], tmpProbeUV[19]);
-                if (cachedLightS2C23 != null) cachedLightS2C23.set(tmpProbeUV[20], tmpProbeUV[21], tmpProbeUV[22], tmpProbeUV[23]);
-                if (cachedLightS3C01 != null) cachedLightS3C01.set(tmpProbeUV[24], tmpProbeUV[25], tmpProbeUV[26], tmpProbeUV[27]);
-                if (cachedLightS3C23 != null) cachedLightS3C23.set(tmpProbeUV[28], tmpProbeUV[29], tmpProbeUV[30], tmpProbeUV[31]);
-            } else {
-                if (cachedLightC01 != null) cachedLightC01.set(tmpCornerUV[0], tmpCornerUV[1], tmpCornerUV[2], tmpCornerUV[3]);
-                if (cachedLightC23 != null) cachedLightC23.set(tmpCornerUV[4], tmpCornerUV[5], tmpCornerUV[6], tmpCornerUV[7]);
-                if (cachedLightC45 != null) cachedLightC45.set(tmpCornerUV[8], tmpCornerUV[9], tmpCornerUV[10], tmpCornerUV[11]);
-                if (cachedLightC67 != null) cachedLightC67.set(tmpCornerUV[12], tmpCornerUV[13], tmpCornerUV[14], tmpCornerUV[15]);
-            }
+            if (cachedLightC01 != null) cachedLightC01.set(tmpCornerUV[0], tmpCornerUV[1], tmpCornerUV[2], tmpCornerUV[3]);
+            if (cachedLightC23 != null) cachedLightC23.set(tmpCornerUV[4], tmpCornerUV[5], tmpCornerUV[6], tmpCornerUV[7]);
+            if (cachedLightC45 != null) cachedLightC45.set(tmpCornerUV[8], tmpCornerUV[9], tmpCornerUV[10], tmpCornerUV[11]);
+            if (cachedLightC67 != null) cachedLightC67.set(tmpCornerUV[12], tmpCornerUV[13], tmpCornerUV[14], tmpCornerUV[15]);
 
-            if (worldMissileOverlayDraw.get() || entityMissileDepthBias.get()) {
+            if (worldMissileOverlayDraw || entityMissileDepthBias || ClientRenderFlags.guiRenderFrame()) {
                 if (cachedFogStartU != null) cachedFogStartU.set(1.0E8F);
                 if (cachedFogEndU != null) cachedFogEndU.set(1.0E8F);
             } else {
@@ -706,19 +845,30 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
                 cachedFogColorU.set(fogColor[0], fogColor[1], fogColor[2], fogColor[3]);
             }
 
-            if (cachedFadeAlphaU != null) cachedFadeAlphaU.set(currentFadeAlpha.get());
+            if (cachedFadeAlphaU != null) cachedFadeAlphaU.set(currentFadeAlpha);
+            if (cachedExhaustU != null) cachedExhaustU.set(entityMissileDepthBias ? 1.0F : 0.0F);
 
             // Must come BEFORE apply() - apply() reads samplerMap populated here and
             // does glUseProgram + glUniform1i + glBindTexture in one shot.
             prepareBlockLitSamplers(shader);
+            // PROGRAM CACHE DESYNC PROTECTION (Oculus with shaderpack disabled):
+            // VanillaRenderingPipeline.beginLevelRendering() once per frame invokes raw
+            // GlStateManager._glUseProgram(0) without clearing static ShaderInstance.lastProgramId.
+            // If the previous frame ended on our block_lit, subsequent shader.apply() would SKIP
+            // the real glUseProgram (cache match), directing all glUniform/glDrawElements to program 0
+            // ("No active program", producing black meshes with corrupted matrices).
+            // ShaderBindResync.ensureFreshBind performs an explicit check and forces a clean re-bind.
+            com.hbm_m.client.render.shader.ShaderBindResync.ensureFreshBind(shader);
             shader.apply();
             bindBlockLitSamplerTextures(shader);
 
-            float fade = currentFadeAlpha.get();
-            boolean overlay = worldMissileOverlayDraw.get();
+            float fade = currentFadeAlpha;
+            boolean overlay = worldMissileOverlayDraw;
             if (overlay) {
                 RenderSystem.disableDepthTest();
-                GL11.glDepthMask(false);
+                // Managed call: raw GL11.glDepthMask bypassed GlStateManager cache, desynchronizing
+                // depthMask for subsequent translucent draws (particles writing to depth buffer).
+                RenderSystem.depthMask(false);
             } else {
                 RenderSystem.enableDepthTest();
                 RenderSystem.depthFunc(GL11.GL_LEQUAL);
@@ -728,9 +878,13 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
             if (fade < 0.99f) {
                 RenderSystem.enableBlend();
                 RenderSystem.defaultBlendFunc();
+                // Translucent immediate parts do not write depth: this draw dispatches from BER phase,
+                // BEFORE the instanced/MDI flush of opaque bases, and writing depth would depth-reject
+                // opaque base geometry (showing chunk through machine). previousDepthMask restored in finally.
+                RenderSystem.depthMask(false);
             }
 
-            GL30.glBindVertexArray(vaoId);
+            GlVaoSafety.bindVertexArray(vaoId);
             beginEntityMissileDepthBias();
             GL11.glDrawElements(GL11.GL_TRIANGLES, indexCount, GL11.GL_UNSIGNED_INT, 0);
             endEntityMissileDepthBias();
@@ -742,9 +896,19 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
         } catch (Exception e) {
             MainRegistry.LOGGER.error("Error during VBO render", e);
         } finally {
-            GL30.glBindVertexArray(0);
-            RenderSystem.setShader(GameRenderer::getRendertypeSolidShader);
-            RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
+            if (entityMissileDepthBias && cachedExhaustU != null) cachedExhaustU.set(0.0F);
+            GlVaoSafety.bindVertexArray(0);
+            if (previousShader != null) {
+                RenderSystem.setShader(() -> previousShader);
+            }
+            com.hbm_m.client.render.shader.ShaderBindResync.resetBlendModeToOpaque();
+            RenderSystem.setShaderTexture(0, previousTexture0);
+
+            // IMPORTANT: DO NOT unbind TU1/TU2. Raw glBindTexture(0) left GlStateManager cache with
+            // "live" overlay/lightmap textures — subsequent managed binds no-oped, causing subsequent
+            // draws (hand, Fast GUI, next frame sky) to sample empty textures. Managed binds in
+            // bindBlockLitSamplerTextures point to valid vanilla textures, so state leakage is harmless.
+
             GlVaoSafety.bindVertexArray(previousVao);
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
 
@@ -754,7 +918,8 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
                 RenderSystem.disableCull();
             }
             RenderSystem.depthFunc(previousDepthFunc);
-            GL11.glDepthMask(previousDepthMask);
+            // Managed restoration — symmetric with setup above.
+            RenderSystem.depthMask(previousDepthMask);
             if (previousDepthTestEnabled) {
                 RenderSystem.enableDepthTest();
             } else {
@@ -777,6 +942,32 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
      */
     private boolean renderWithIrisExtended(PoseStack poseStack, int packedLight,
                                            BlockPos blockPos, @Nullable BlockEntity blockEntity) {
+        // Shadow pass: only through ACTIVE per-BE batch (see IrisRenderBatch.begin — non-persistent,
+        // closed before BER returns). Standalone path (apply per part) in shadow pass is prohibited:
+        // ExtendedShader.clear() teardown rebinds MAIN FBO, whose spurious dispatches during the
+        // main pass caused duplicated foliage on 1.20.1. Without batching, return false to route
+        // through bufferSource (Iris renders using SHADOW_BLOCK program on endBatch).
+        if (ShaderCompatibilityDetector.isRenderingShadowPass()) {
+            if (IrisShadowBatchCollector.isBatchingEnabled()) {
+                IrisCompanionMesh companionMesh = getOrBuildIrisCompanion();
+                if (companionMesh != null && companionMesh.isBuilt()) {
+                    IrisShadowBatchCollector.stashShadowMatrices(RenderSystem.getProjectionMatrix());
+                    // invMv * (Mv * pose) == pose (up to float32 noise of the old
+                    // invert+two-multiplies chain) - pass the pose directly; the
+                    // collector decomposes it to pos/quat immediately (scratch OK).
+                    Matrix4f shadowWorld = tmpFullMv.set(poseStack.last().pose());
+                    // Recorders hand in the CAMERA-RELATIVE pose; IrisShadowBatchCollector
+                    // .appendRecord owns the camera add (world-space records) - adding it
+                    // here too would displace custom-mesh shadows by +camera.
+                    IrisShadowBatchCollector.recordCustomMesh(companionMesh, shadowWorld);
+                    return true;
+                }
+            }
+            if (IrisRenderBatch.active() == null) {
+                return false;
+            }
+        }
+
         IrisCompanionMesh companion = getOrBuildIrisCompanion();
         if (companion == null) {
             return false;
@@ -794,36 +985,19 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
         IrisRenderBatch batchEarly = IrisRenderBatch.active();
         if (batchEarly != null) shadowPassEarly = batchEarly.isShadowPass();
 
-        // Sample world-space light probes for this draw: either 2×2×2 corners
-        // (16 floats) or 2×4×2 sliced (32 floats) when the caller enabled
-        // {@link #useSlicedLight} and the companion mesh has sliced weights
-        // (tall VBOs — e.g. fracking tower). See {@link #render} for the same
-        // localPose reconstruction as the vanilla / instanced path.
+        // Sample world-space light probes for this draw: 2×2×2 corners (16 floats).
+        // See {@link #render} for the same localPose reconstruction as the
+        // vanilla / instanced path.
         boolean haveCorners = false;
-        boolean haveSlicedProbes = false;
         if (!shadowPassEarly && companion.supportsPerVertexLightmap()) {
             BlockPos anchor = (blockEntity != null) ? blockEntity.getBlockPos() : blockPos;
             if (anchor == null) anchor = BlockPos.ZERO;
-            if (LightSampleCache.BASE_POSE_SET.get()) {
-                tmpLocalPose.set(LightSampleCache.BASE_POSE.get()).invert().mul(poseStack.last().pose());
-            } else {
-                var cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-                tmpInvViewRot.identity().set(RenderSystem.getInverseViewRotationMatrix());
-                tmpLocalPose.set(tmpInvViewRot).mul(poseStack.last().pose());
-                tmpLocalPose.m30(tmpLocalPose.m30() - (float) (anchor.getX() - cam.x));
-                tmpLocalPose.m31(tmpLocalPose.m31() - (float) (anchor.getY() - cam.y));
-                tmpLocalPose.m32(tmpLocalPose.m32() - (float) (anchor.getZ() - cam.z));
-            }
-            
+            // See LightSampleCache.computeLocalPose (strips R_cam AND the view bob, see render()).
+            LightSampleCache.computeLocalPose(poseStack.last().pose(), anchor, tmpLocalPose);
+
             long partHash = System.identityHashCode(this);
-            if (useSlicedLight && companion.supportsSlicedPerVertexLightmap()) {
-                LightSampleCache.getOrSample16(blockEntity, partHash, objBbox, anchor,
-                                               tmpLocalPose, packedLight, tmpProbeUV);
-                haveSlicedProbes = true;
-            } else {
-                LightSampleCache.getOrSample8(blockEntity, partHash, objBbox, anchor,
-                                              tmpLocalPose, packedLight, tmpCornerUV);
-            }
+            LightSampleCache.getOrSample8(blockEntity, partHash, objBbox, anchor,
+                                          tmpLocalPose, packedLight, tmpCornerUV);
             haveCorners = true;
         }
 
@@ -835,14 +1009,17 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
         // legacy constant-UV2 path.
         IrisRenderBatch batch = IrisRenderBatch.active();
         if (batch != null) {
-            if (haveCorners && haveSlicedProbes) {
-                batch.drawCompanionWithSlicedPerVertexLight(companion, poseStack.last().pose(),
-                                                            tmpProbeUV, packedLight);
-            } else if (haveCorners) {
-                batch.drawCompanionWithPerVertexLight(companion, poseStack.last().pose(),
+            // R_cam resides in RenderSystem.getModelViewMatrix() on BOTH versions (1.20.1 baked into
+            // dispatcher pose, 1.21.1 in modelViewStack; see fix in InstancedStaticPartRenderer.addInstance).
+            // Passing raw pose here on 1.21.1 without R_cam displaced models (door leaves in forced vanilla
+            // immediate mode, DAE nodes).
+            Matrix4f fullModelView = tmpFullMv.set(RenderSystem.getModelViewMatrix())
+                    .mul(poseStack.last().pose());
+            if (haveCorners) {
+                batch.drawCompanionWithPerVertexLight(companion, fullModelView,
                                                       tmpCornerUV, packedLight);
             } else {
-                batch.drawCompanion(companion, poseStack.last().pose(), packedLight);
+                batch.drawCompanion(companion, fullModelView, packedLight);
             }
             return true;
         }
@@ -856,21 +1033,39 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
         int previousVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
         int previousArrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
         boolean previousCullFaceEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        // Try block sets depthFunc/depthMask/depthTest for both branches (overlay and standard);
+        // finally block restores them symmetrically.
+        int previousDepthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
+        boolean previousDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+        boolean previousDepthTestEnabled = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
 
         // Neutral blockEntityId so BSL & co. don't take EMISSIVE_RECOLOR /
         // DrawEndPortal branches based on whatever BE Iris rendered last.
         int previousBlockEntityId = IrisExtendedShaderAccess.setCurrentRenderedBlockEntity(0);
+        boolean shaderApplied = false;
 
         try (IrisPhaseGuard ignored = IrisPhaseGuard.pushBlockEntities()) {
             RenderSystem.setShader(() -> shader);
 
-            if (shader.MODEL_VIEW_MATRIX != null) shader.MODEL_VIEW_MATRIX.set(poseStack.last().pose());
+            if (shader.MODEL_VIEW_MATRIX != null) {
+                // Track path (AFTER_WEATHER, under Iris/Oculus): R_cam is already baked into poseStack
+                // (MissileTrackWorldRender), while ambient RenderSystem.getModelViewMatrix() here is NOT
+                // equal to R_cam — external bookkeeping resets it to identity/garbage -> double rotation
+                // or displaced mesh. Take pose directly as in the vanilla VBO path above. For BER/machines
+                // (outside tracking context), ambient * pose composite remains correct (ambient = R_cam).
+                if (entityMissileDepthBias
+                        && com.hbm_m.platform.RenderHooks.currentLevelRotation() != null) {
+                    shader.MODEL_VIEW_MATRIX.set(tmpFullMv.set(poseStack.last().pose()));
+                } else {
+                    shader.MODEL_VIEW_MATRIX.set(tmpFullMv.set(RenderSystem.getModelViewMatrix()).mul(poseStack.last().pose()));
+                }
+            }
             if (shader.PROJECTION_MATRIX != null) shader.PROJECTION_MATRIX.set(RenderSystem.getProjectionMatrix());
 
             var brightnessUniform = shader.getUniform("Brightness");
             if (brightnessUniform != null) brightnessUniform.set(calculateBrightness(packedLight));
 
-            if (worldMissileOverlayDraw.get()) {
+            if (worldMissileOverlayDraw || ClientRenderFlags.guiRenderFrame()) {
                 var fogStart = shader.getUniform("FogStart");
                 if (fogStart != null) fogStart.set(1.0E8F);
                 var fogEnd = shader.getUniform("FogEnd");
@@ -894,14 +1089,16 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
 
             com.mojang.blaze3d.platform.GlStateManager._glBindVertexArray(companion.getVaoId());
             
-            if (!com.hbm_m.client.render.shader.IrisShaderApply.tryApply(shader)) {
+            if (!com.hbm_m.client.render.shader.ShaderBindResync.tryApply(shader)) {
                 return false;
             }
+            shaderApplied = true;
 
-            boolean overlay = worldMissileOverlayDraw.get();
+            boolean overlay = worldMissileOverlayDraw;
             if (overlay) {
                 RenderSystem.disableDepthTest();
-                GL11.glDepthMask(false);
+                // Managed call instead of raw GL11.glDepthMask (see vanilla path).
+                RenderSystem.depthMask(false);
             } else {
                 RenderSystem.enableDepthTest();
                 RenderSystem.depthFunc(GL11.GL_LEQUAL);
@@ -934,42 +1131,51 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
             int uv2Loc = companion.getUv2Location();
             if (haveCorners && companion.supportsPerVertexLightmap()) {
                 companion.ensureLightmapCapacity(1);
-                if (haveSlicedProbes) {
-                    companion.writeInstanceLightmap(0, tmpProbeUV);
-                } else {
-                    companion.writeInstanceLightmap(0, tmpCornerUV);
-                }
+                companion.writeInstanceLightmap(0, tmpCornerUV);
                 companion.finishLightmapWrites();
                 companion.activatePerVertexLightmap();
                 companion.bindLightmapForInstance(0);
             } else if (uv2Loc != -1) {
                 companion.restoreConstantLightmap();
                 int blockU = Math.max(0, Math.min(240, packedLight & 0xFFFF));
+                if (entityMissileDepthBias) blockU = Math.max(blockU, (int) exhaustBlockLight(5));
                 int skyV   = Math.max(0, Math.min(240, (packedLight >>> 16) & 0xFFFF));
                 companion.bindVaoIfNeeded();
                 GL30.glVertexAttribI2i(uv2Loc, blockU, skyV);
             }
 
             beginEntityMissileDepthBias();
-            companion.bindVaoIfNeeded();
-            GL11.glDrawElements(GL11.GL_TRIANGLES, companion.getIndexCount(), GL11.GL_UNSIGNED_INT, 0);
-            endEntityMissileDepthBias();
-            shader.clear();
+            try {
+                companion.bindVaoIfNeeded();
+                GL11.glDrawElements(GL11.GL_TRIANGLES, companion.getIndexCount(), GL11.GL_UNSIGNED_INT, 0);
+                com.hbm_m.client.render.shader.CinematicLighting.queue(companion, tmpFullMv, entityMissileDepthBias);
+            } finally {
+                endEntityMissileDepthBias();
+            }
             return true;
         } catch (Exception e) {
             MainRegistry.LOGGER.error("SingleMeshVboRenderer.renderWithIrisExtended failed", e);
             return false;
         } finally {
+            if (shaderApplied) {
+                try {
+                    shader.clear();
+                } catch (Throwable ignored) {}
+            }
             if (companion != null) {
                 companion.restoreConstantLightmap();
             }
-            GL30.glBindVertexArray(0);
+            GlVaoSafety.bindVertexArray(0);
             RenderSystem.setShader(GameRenderer::getRendertypeSolidShader);
             GlVaoSafety.bindVertexArray(previousVao);
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
-            if (worldMissileOverlayDraw.get()) {
+            RenderSystem.depthFunc(previousDepthFunc);
+            // Managed restoration — symmetric with setup above.
+            RenderSystem.depthMask(previousDepthMask);
+            if (previousDepthTestEnabled) {
                 RenderSystem.enableDepthTest();
-                GL11.glDepthMask(true);
+            } else {
+                RenderSystem.disableDepthTest();
             }
             if (previousCullFaceEnabled) RenderSystem.enableCull();
             else RenderSystem.disableCull();
@@ -1011,12 +1217,27 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
         public final IntBuffer indices;
         /** Object-space AABB of the mesh, computed once while packing vertices. */
         public final float minX, minY, minZ, maxX, maxY, maxZ;
-        /**
-         * Stride одной вершины в {@link #byteBuffer}: pos(12) + normal(12) + uv(8) + boneId(int32) = 36.
-         * Старые 32-байтные буферы не поддерживаются для instanced-пути.
-         */
+        /** Vertex stride in byteBuffer: pos(12: float3) + normal(4: snorm8x3+pad) + uv(8: float2) + boneId(4: int32) = 28 bytes. */
         public final int bytesPerVertex;
-        private boolean consumed = false;
+        /** Optional default material tint [r, g, b, fakeLight/a] from MTL diffuse / ambient. */
+        @Nullable public final float[] defaultTint;
+        
+        private final java.util.concurrent.atomic.AtomicBoolean consumed = new java.util.concurrent.atomic.AtomicBoolean(false);
+        private final java.lang.ref.Cleaner.Cleanable cleanable;
+
+        private static final java.lang.ref.Cleaner CLEANER = java.lang.ref.Cleaner.create();
+
+        private static record NativeResourceReleaser(long bbAddress, long ibAddress) implements Runnable {
+            @Override
+            public void run() {
+                if (bbAddress != 0L) {
+                    MemoryUtil.nmemFree(bbAddress);
+                }
+                if (ibAddress != 0L) {
+                    MemoryUtil.nmemFree(ibAddress);
+                }
+            }
+        }
 
         public VboData(ByteBuffer byteBuffer, IntBuffer indices) {
             this(byteBuffer, indices, 0f, 0f, 0f, 0f, 0f, 0f, MACHINE_PART_VERTEX_STRIDE_BYTES);
@@ -1032,32 +1253,37 @@ public abstract class SingleMeshVboRenderer extends AbstractGpuMesh {
                        float minX, float minY, float minZ,
                        float maxX, float maxY, float maxZ,
                        int bytesPerVertex) {
+            this(byteBuffer, indices, minX, minY, minZ, maxX, maxY, maxZ, bytesPerVertex, null);
+        }
+
+        public VboData(ByteBuffer byteBuffer, IntBuffer indices,
+                       float minX, float minY, float minZ,
+                       float maxX, float maxY, float maxZ,
+                       int bytesPerVertex, @Nullable float[] defaultTint) {
             this.byteBuffer = byteBuffer;
             this.indices = indices;
             this.minX = minX; this.minY = minY; this.minZ = minZ;
             this.maxX = maxX; this.maxY = maxY; this.maxZ = maxZ;
             this.bytesPerVertex = bytesPerVertex;
+            this.defaultTint = (defaultTint != null && defaultTint.length >= 4) ? defaultTint.clone() : null;
+
+            long bbAddr = byteBuffer != null ? MemoryUtil.memAddress(byteBuffer) : 0L;
+            long ibAddr = indices != null ? MemoryUtil.memAddress(indices) : 0L;
+            this.cleanable = (bbAddr != 0L || ibAddr != 0L) 
+                    ? CLEANER.register(this, new NativeResourceReleaser(bbAddr, ibAddr)) 
+                    : null;
         }
 
         public boolean isConsumed() {
-            return consumed;
+            return consumed.get();
         }
 
         @Override
         public void close() {
-            if (consumed) {
-                // Double-free attempt: native memory was already freed by a previous
-                // close(). Silently no-op in production to avoid crashes, but the
-                // assert will trip in development to surface the bug.
-                assert false : "VboData.close() called twice (already consumed)";
-                return;
-            }
-            consumed = true;
-            if (byteBuffer != null) {
-                MemoryUtil.memFree(byteBuffer);
-            }
-            if (indices != null) {
-                MemoryUtil.memFree(indices);
+            if (consumed.compareAndSet(false, true)) {
+                if (cleanable != null) {
+                    cleanable.clean();
+                }
             }
         }
     }

@@ -6,7 +6,6 @@ import com.hbm_m.inventory.ModItemStackHandlerContainer;
 import com.hbm_m.inventory.fluid.ModFluids;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.item.ModItems;
-import com.hbm_m.item.liquids.FluidBarrelItem;
 import com.hbm_m.item.tags_and_tiers.ModTags;
 
 import dev.architectury.fluid.FluidStack;
@@ -20,6 +19,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluid;
+import com.hbm_m.platform.ModItemStackHandler;
 
 public class MachineZirnoxMenu extends AbstractContainerMenu {
 
@@ -36,7 +36,11 @@ public class MachineZirnoxMenu extends AbstractContainerMenu {
     public MachineZirnoxMenu(int id, Inventory inventory, MachineZirnoxBlockEntity blockEntity) {
         super(ModMenuTypes.ZIRNOX_MENU.get(), id);
         this.blockEntity = blockEntity;
-        this.machineContainer = new ModItemStackHandlerContainer(blockEntity.getInventory(), blockEntity::setChanged);
+        // На клиенте тайл может отсутствовать (реплей Flashback) — подставляем пустую заглушку,
+        // чтобы конструктор дошёл до конца и пакет открытия меню не уронил клиент
+        this.machineContainer = new ModItemStackHandlerContainer(
+                blockEntity != null ? blockEntity.getInventory() : new ModItemStackHandler.Dummy(MACHINE_SLOT_COUNT),
+                blockEntity != null ? blockEntity::setChanged : null);
 
         // Rods
         this.addSlot(new Slot(machineContainer, 0, 26, 16));
@@ -91,7 +95,12 @@ public class MachineZirnoxMenu extends AbstractContainerMenu {
         if (blockEntity instanceof MachineZirnoxBlockEntity zirnoxBlockEntity) {
             return zirnoxBlockEntity;
         }
-        throw new IllegalStateException("No MachineZirnoxBlockEntity found at " + pos + " for menu " + RefStrings.MODID + ":zirnox_menu");
+        // На клиенте тайл может отсутствовать (реплей Flashback) — не крашим пакет, возвращаем null.
+        // На сервере отсутствие тайла — реальный баг, поэтому там падаем как раньше.
+        if (inventory.player.level().isClientSide) {
+            return null;
+        }
+        throw new MenuBlockEntityMissingException("No MachineZirnoxBlockEntity found at " + pos + " for menu " + RefStrings.MODID + ":zirnox_menu");
     }
 
     public MachineZirnoxBlockEntity getBlockEntity() {
@@ -100,12 +109,14 @@ public class MachineZirnoxMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        if (blockEntity == null || blockEntity.getLevel() != player.level()) {
-            return false;
-        }
-        BlockPos pos = blockEntity.getBlockPos();
-        return player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) <= 64.0D;
+        return MenuReach.stillValid(player, blockEntity);
     }
+
+    // Menu indices, not handler indices: the slots are added in the order CO2 in, CO2 out, water in,
+    // water out, while the block entity numbers them CO2 in, water in, CO2 out, water out. Passing
+    // the handler constant put water into the CO2 output slot, where it could never be inserted.
+    private static final int MENU_CO2_IN = MachineZirnoxBlockEntity.ROD_SLOT_COUNT;
+    private static final int MENU_WATER_IN = MENU_CO2_IN + 2;
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
@@ -120,18 +131,18 @@ public class MachineZirnoxMenu extends AbstractContainerMenu {
                 if (!this.moveItemStackTo(stack, PLAYER_SLOT_START, this.slots.size(), true)) {
                     return ItemStack.EMPTY;
                 }
+            // Original menu indices: 24/25 = CO2 in/out, 26/27 = water in/out
             } else if (holdsFluid(stack, ModFluids.CARBONDIOXIDE.getSource())) {
-                if (!this.moveItemStackTo(stack, MachineZirnoxBlockEntity.SLOT_CO2_IN,
-                        MachineZirnoxBlockEntity.SLOT_CO2_IN + 1, false)) {
+                if (!this.moveItemStackTo(stack, MENU_CO2_IN, MENU_CO2_IN + 1, false)) {
                     return ItemStack.EMPTY;
                 }
             } else if (holdsFluid(stack, ModFluids.WATER.getSource()) || stack.is(Items.WATER_BUCKET)) {
-                if (!this.moveItemStackTo(stack, MachineZirnoxBlockEntity.SLOT_WATER_IN,
-                        MachineZirnoxBlockEntity.SLOT_WATER_IN + 1, false)) {
+                if (!this.moveItemStackTo(stack, MENU_WATER_IN, MENU_WATER_IN + 1, false)) {
                     return ItemStack.EMPTY;
                 }
-            } else if (stack.is(ModTags.Items.ZIRNOX_RODS)) {
-                if (!this.moveItemStackTo(stack, 0, MachineZirnoxBlockEntity.ROD_SLOT_COUNT, false)) {
+            } else if (stack.getItem() instanceof com.hbm_m.item.industrial.ZirnoxRodItem) {
+                // Original mergeItemStack(stack, 0, 24, true): fill from the back
+                if (!this.moveItemStackTo(stack, 0, MachineZirnoxBlockEntity.ROD_SLOT_COUNT, true)) {
                     return ItemStack.EMPTY;
                 }
             } else {
@@ -155,12 +166,8 @@ public class MachineZirnoxMenu extends AbstractContainerMenu {
             return VanillaFluidEquivalence.sameSubstance(targetFluid, net.minecraft.world.level.material.Fluids.WATER);
         }
 
-        if (!stack.is(ModItems.FLUID_BARREL.get())) {
-            return false;
-        }
-
-        FluidStack fluid = FluidBarrelItem.getFluid(stack);
-        return !fluid.isEmpty() && VanillaFluidEquivalence.sameSubstance(fluid.getFluid(), targetFluid);
+        // Original: everything that FluidContainerRegistry knows as a container for this fluid
+        return com.hbm_m.inventory.FluidContainerRegistry.getFluidContent(stack, targetFluid) > 0;
     }
 
     private static final class TakeOnlySlot extends Slot {

@@ -1,0 +1,13 @@
+{
+	"name": "RBMK Automatic Control Rods",
+	"icon": [
+		"hbm:tile.rbmk_control_auto",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.rbmk_control_auto"
+		]
+	]
+}

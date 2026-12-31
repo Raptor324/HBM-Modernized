@@ -1,0 +1,13 @@
+{
+	"name": "Redstone-over-Radio Item Counter",
+	"icon": [
+		"hbm:tile.radio_torch_counter",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.radio_torch_counter"
+		]
+	]
+}

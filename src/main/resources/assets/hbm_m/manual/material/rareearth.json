@@ -1,0 +1,19 @@
+{
+	"name": "Rare Earths",
+	"icon": [
+		"hbm:item.chunk_ore",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.chunk_ore"
+		],
+		[
+			"hbm:tile.ore_rare"
+		],
+		[
+			"hbm:tile.ore_gneiss_rare"
+		]
+	]
+}

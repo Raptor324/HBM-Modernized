@@ -1,12 +1,18 @@
 package com.hbm_m.blockentity.machines;
 
+import com.hbm_m.platform.PlatformHooks;
+
 import com.hbm_m.api.fluids.FluidItemAccess;
 import com.hbm_m.api.fluids.IFluidStandardTransceiverMK2;
 import com.hbm_m.api.fluids.VanillaFluidEquivalence;
 import com.hbm_m.blockentity.BaseMachineBlockEntity;
+import com.hbm_m.handler.pollution.PollutionHandler;
+import com.hbm_m.inventory.fluid.trait.PollutionType;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.inventory.fluid.ModFluids;
 import com.hbm_m.inventory.fluid.tank.FluidTank;
+import com.hbm_m.inventory.recipes.RefineryRecipes;
+import com.hbm_m.inventory.recipes.RefineryRecipes.RefineryRecipe;
 import com.hbm_m.inventory.menu.MachineRefineryMenu;
 import com.hbm_m.item.ModItems;
 import com.hbm_m.item.liquids.FluidIdentifierItem;
@@ -22,23 +28,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
-
-//? if forge {
+import com.hbm_m.platform.MobHooks;
 import org.jetbrains.annotations.Nullable;
-
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?} else {
-/*import org.jetbrains.annotations.Nullable;
-*///?}
 import org.jetbrains.annotations.NotNull;
 
 /**
  * Refinery BlockEntity - processes crude oil into petroleum products.
  */
-public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2 {
+public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implements com.hbm_m.api.block.IPersistentNBT, IFluidStandardTransceiverMK2, com.hbm_m.api.tile.IRepairable, com.hbm_m.api.tile.IOverpressurable, com.hbm_m.interfaces.IFluidCopiable {
 
     public static final int INVENTORY_SIZE = 13;
     public static final int SLOT_BATTERY = 0;
@@ -61,40 +58,16 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
     public static final int TANK_LIGHT = 3;
     public static final int TANK_PETROLEUM = 4;
 
-    private static final int MAX_SULFUR = 10;
-    private static final long ENERGY_CAPACITY = 1_000L;
+    public static final int MAX_SULFUR = 10;
+    public static final long ENERGY_CAPACITY = 1_000L;
     private static final long ENERGY_RECEIVE_RATE = 1_000L;
-    private static final long ENERGY_PER_TICK = 5L;
-    private static final int INPUT_CONSUMPTION_MB = 100;
-
-    // Fractions from original RefineryRecipes (input is always 100 mB).
-    private static final int OIL_FRAC_HEAVY = 50;
-    private static final int OIL_FRAC_NAPH = 25;
-    private static final int OIL_FRAC_LIGHT = 15;
-    private static final int OIL_FRAC_PETRO = 10;
-
-    private static final int CRACK_FRAC_NAPH = 40;
-    private static final int CRACK_FRAC_LIGHT = 30;
-    private static final int CRACK_FRAC_AROMA = 15;
-    private static final int CRACK_FRAC_UNSAT = 15;
-
-    private static final int OILDS_FRAC_HEAVY = 30;
-    private static final int OILDS_FRAC_NAPH = 35;
-    private static final int OILDS_FRAC_LIGHT = 20;
-    private static final int OILDS_FRAC_UNSAT = 15;
-
-    private static final int CRACKDS_FRAC_NAPH = 35;
-    private static final int CRACKDS_FRAC_LIGHT = 35;
-    private static final int CRACKDS_FRAC_AROMA = 15;
-    private static final int CRACKDS_FRAC_UNSAT = 15;
+    public static final long ENERGY_PER_TICK = 5L;
+    /** Original {@code RefineryRecipes}: input is always 100 mB. */
+    public static final int INPUT_CONSUMPTION_MB = 100;
 
     private final FluidTank[] tanks = new FluidTank[] {
-        new FluidTank(64_000) {
-            @Override
-            public boolean isFluidValid(Fluid fluid) {
-                return getPressure() == 0 && resolveRefineryRecipe(fluid) != null;
-            }
-        },
+        // Original: new FluidTank(Fluids.HOTOIL, 64_000) - only the type set by the identifier, no cold oil.
+        new FluidTank(ModFluids.HOTOIL.getSource(), 64_000),
             new FluidTank(ModFluids.HEAVYOIL.getSource(), 24_000),
             new FluidTank(ModFluids.NAPHTHA.getSource(), 24_000),
             new FluidTank(ModFluids.LIGHTOIL.getSource(), 24_000),
@@ -104,34 +77,156 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
     private int sulfurProgress = 0;
     private boolean isOn = false;
 
-    //? if forge {
-    private LazyOptional<IFluidHandler> fluidHandler = LazyOptional.empty();
-    //?}
+    /**
+     * {@code hasExploded} / {@code onFire}: a refinery that has been blown up stops working and
+     * burns until someone puts it out. The port had neither - a bomb landing on a refinery simply
+     * broke the block like any other, which is also why {@code inferno} had no trigger.
+     */
+    public boolean hasExploded = false;
+    public boolean onFire = false;
+    /** Guards against one blast calling into every block of the multiblock in turn. */
+    public Object lastExplosion = null;
+
+    @Override
+    public void explode(Level level, BlockPos pos) {
+        explode();
+    }
+
+    public void explode() {
+        if (this.hasExploded) return;
+        this.hasExploded = true;
+        this.onFire = true;
+        this.isOn = false;
+        this.setChanged();
+        syncExplodedState();
+        sendUpdateToClient();
+    }
+
+    /** Original {@code repair}: damage only; a fire continues burning. */
+    @Override
+    public void repair() {
+        this.hasExploded = false;
+        this.setChanged();
+        syncExplodedState();
+        sendUpdateToClient();
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        syncExplodedState();
+    }
+
+    @Override
+    public boolean isDamaged() {
+        return this.hasExploded;
+    }
+
+    private final java.util.List<RepairStack> repairList = new java.util.ArrayList<>();
+
+    @Override
+    public java.util.List<RepairStack> getRepairMaterials() {
+        if (!repairList.isEmpty()) return repairList;
+        repairList.add(new RepairStack(net.minecraft.world.item.crafting.Ingredient.of(com.hbm_m.item.material.ModMaterialItems.item(com.hbm_m.item.material.ModMaterials.STEEL, com.hbm_m.item.material.MaterialShape.PLATE)), 8));
+        repairList.add(new RepairStack(net.minecraft.world.item.crafting.Ingredient.of(com.hbm_m.item.ModItems.DUCTTAPE.get()), 4));
+        return repairList;
+    }
+
+    /** 1:1 {@code tryExtinguish}: foam/CO2 extinguish, water on filled tanks causes them to explode. */
+    @Override
+    public void tryExtinguish(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, EnumExtinguishType type) {
+        if (!this.hasExploded || !this.onFire) return;
+
+        if (type == EnumExtinguishType.FOAM || type == EnumExtinguishType.CO2) {
+            this.onFire = false;
+            this.setChanged();
+            return;
+        }
+
+        if (type == EnumExtinguishType.WATER) {
+            for (FluidTank tank : tanks) {
+                if (tank.getFill() > 0) {
+                    world.explode(null, worldPosition.getX() + 0.5, worldPosition.getY() + 1.5, worldPosition.getZ() + 0.5, 5F, true, net.minecraft.world.level.Level.ExplosionInteraction.BLOCK);
+                    return;
+                }
+            }
+        }
+    }
+    /**
+     * Pushes {@code hasExploded} into the blockstate so the wrecked model is used. The state is
+     * the single source of truth for rendering; the field stays authoritative for behaviour.
+     */
+    private void syncExplodedState() {
+        if (level == null || level.isClientSide) return;
+        net.minecraft.world.level.block.state.BlockState state = getBlockState();
+        if (!state.hasProperty(com.hbm_m.block.machines.MachineRefineryBlock.EXPLODED)) return;
+        if (state.getValue(com.hbm_m.block.machines.MachineRefineryBlock.EXPLODED) == this.hasExploded) return;
+        level.setBlock(worldPosition, state.setValue(com.hbm_m.block.machines.MachineRefineryBlock.EXPLODED, this.hasExploded), 3);
+    }
+
 
     public MachineRefineryBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.REFINERY_BE.get(), pos, state,
               INVENTORY_SIZE, ENERGY_CAPACITY, ENERGY_RECEIVE_RATE);
     }
 
+    @Override public int getFloorCount() { return 2 * 2; }
+    @Override public BlockPos getFloorPosFromIndex(int index) { return this.standardFloor3x3(index); }
+
+    /** Original: running sound tail-off in ticks. */
+    private int audioTime;
+
     public static void tick(Level level, BlockPos pos, BlockState state, MachineRefineryBlockEntity be) {
-        if (level.isClientSide()) return;
+        if (level.isClientSide()) {
+            // Original: getLoopedSound("hbm:block.boiler", 0.25F, 15F, 1.0F, 20), 20 Ticks Nachlauf
+            if (be.isOn) be.audioTime = 20;
+            boolean play = be.audioTime > 0;
+            if (play) be.audioTime--;
+            com.hbm_m.client.sound.MachineLoopSoundClient.tick(be, "hbm:block.boiler", play, 0.25F, 1.0F, 15);
+            return;
+        }
+
+        be.checkTilt(TiltType.CONFIG, false);
 
         boolean changed = false;
 
-        be.chargeFromBatterySlot(SLOT_BATTERY);
-        if (be.processFluidContainers()) {
-            changed = true;
-        }
-        if (be.refine()) {
-            changed = true;
+        if (!be.hasExploded) {
+            be.chargeFromBatterySlot(SLOT_BATTERY);
+            if (be.processFluidContainers()) {
+                changed = true;
+            }
+            if (be.refine()) {
+                changed = true;
+            }
+        } else {
+            if (be.isOn) {
+                be.isOn = false;
+                changed = true;
+            }
+            if (be.onFire && be.burn()) changed = true;
         }
 
         if (changed) {
             be.setChanged();
-            be.sendUpdateToClient();
         }
 
+        be.syncIfStateChanged(be.energy, be.syncSignature());
         be.ensureNetworkInitialized();
+    }
+
+    private long syncSignature() {
+        long h = tankFingerprint(tanks[0]);
+        h = h * 31L + tankFingerprint(tanks[1]);
+        h = h * 31L + tankFingerprint(tanks[2]);
+        h = h * 31L + tankFingerprint(tanks[3]);
+        h = h * 31L + tankFingerprint(tanks[4]);
+        int flags = (isOn ? 1 : 0) | (hasExploded ? 2 : 0) | (onFire ? 4 : 0);
+        return h * 31L + flags;
+    }
+
+    private static long tankFingerprint(FluidTank tank) {
+        Fluid type = tank.getTankType();
+        return (type == null ? 0L : type.hashCode() * 31L) + tank.getFill();
     }
 
     public FluidTank[] getTanks() {
@@ -163,16 +258,31 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
     }
 
     @Override
+    public long getProviderSpeed(Fluid type, int pressure) {
+        return hasExploded ? 0L : 1_000_000_000L;
+    }
+
+    @Override
+    public long getReceiverSpeed(Fluid type, int pressure) {
+        return hasExploded ? 0L : 1_000_000_000L;
+    }
+
+    @Override
+    public boolean canConnect(Fluid fluid, Direction fromDir) {
+        return fromDir != null && fromDir != Direction.DOWN;
+    }
+
+    @Override
     public boolean isLoaded() {
         return level != null && !isRemoved() && level.isLoaded(worldPosition);
     }
 
     public boolean hasDisplayRecipe() {
-        return resolveRefineryRecipe(getTank(TANK_INPUT).getTankType()) != null;
+        return RefineryRecipes.getRefinery(getTank(TANK_INPUT).getTankType()) != null;
     }
 
     public Fluid[] getDisplayPipeFluids() {
-        RefineryRecipe recipe = resolveRefineryRecipe(getTank(TANK_INPUT).getTankType());
+        RefineryRecipe recipe = RefineryRecipes.getRefinery(getTank(TANK_INPUT).getTankType());
         if (recipe == null) {
             return new Fluid[] {
                     ModFluids.NONE.getSource(),
@@ -181,11 +291,16 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
                     ModFluids.NONE.getSource()
             };
         }
-        return recipe.outputFluids();
+        Fluid[] out = new Fluid[4];
+        for (int i = 0; i < 4; i++) out[i] = recipe.outputs[i].type();
+        return out;
     }
 
+    /** Original: pipes subscribe only to {@code tanks[0].getTankType()} - i.e., exactly the type set by the ID. */
     public boolean canAcceptInputFluid(Fluid fluid) {
-        return resolveRefineryRecipe(fluid) != null;
+        if (fluid == null) return false;
+        FluidTank input = tanks[TANK_INPUT];
+        return input.getPressure() == 0 && VanillaFluidEquivalence.sameSubstance(input.getTankType(), fluid);
     }
 
     private boolean processFluidContainers() {
@@ -219,47 +334,87 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
     }
 
     private boolean refine() {
-        RefineryRecipe recipe = resolveRefineryRecipe(getTank(TANK_INPUT).getTankType());
+        RefineryRecipe recipe = RefineryRecipes.getRefinery(getTank(TANK_INPUT).getTankType());
         if (recipe == null) {
             isOn = false;
             return clearEmptyOutputTankTypes();
         }
 
-        boolean changed = prepareOutputTypes(recipe.outputFluids());
+        Fluid[] outFluids = new Fluid[4];
+        int[] outAmounts = new int[4];
+        for (int i = 0; i < 4; i++) {
+            outFluids[i] = recipe.outputs[i].type();
+            outAmounts[i] = recipe.outputs[i].fill();
+        }
+
+        boolean changed = prepareOutputTypes(outFluids);
 
         if (this.energy < ENERGY_PER_TICK || getTank(TANK_INPUT).getFill() < INPUT_CONSUMPTION_MB) {
             isOn = false;
             return changed;
         }
 
-        if (!hasOutputSpace(recipe.outputFluids(), recipe.outputAmounts())) {
+        if (!hasOutputSpace(outFluids, outAmounts)) {
             isOn = false;
             return changed;
         }
 
         isOn = true;
+
+
         getTank(TANK_INPUT).setFill(getTank(TANK_INPUT).getFill() - INPUT_CONSUMPTION_MB);
 
         for (int i = 0; i < 4; i++) {
             FluidTank out = getTank(i + 1);
-            out.fillMb(recipe.outputFluids()[i], recipe.outputAmounts()[i]);
+            out.fillMb(outFluids[i], outAmounts[i]);
         }
 
         sulfurProgress++;
         if (sulfurProgress >= MAX_SULFUR) {
             sulfurProgress -= MAX_SULFUR;
-            changed |= emitByproduct(recipe.solidByproduct());
+            changed |= emitByproduct(recipe.solid);
         }
 
+        // Original: during operation SOOT_PER_SECOND * 5; the 70 only applies to the burning ruin.
+        if (level.getGameTime() % 20 == 0) {
+            PollutionHandler.incrementPollution(level, worldPosition, PollutionType.SOOT,
+                    PollutionHandler.SOOT_PER_SECOND * 5);
+        }
         this.energy -= ENERGY_PER_TICK;
         return true;
+    }
+
+    /** Original branch {@code else if(onFire)}: tanks burn off 10 mB each, surroundings catch fire. */
+    private boolean burn() {
+        boolean hasFuel = false;
+        for (int i = 0; i < 5; i++) {
+            if (tanks[i].getFill() > 0) {
+                tanks[i].setFill(Math.max(tanks[i].getFill() - 10, 0));
+                hasFuel = true;
+            }
+        }
+
+        if (hasFuel) {
+            int x = worldPosition.getX(), y = worldPosition.getY(), z = worldPosition.getZ();
+            java.util.List<net.minecraft.world.entity.Entity> affected = level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class,
+                    new net.minecraft.world.phys.AABB(x - 1.5, y, z - 1.5, x + 2.5, y + 8, z + 2.5));
+            for (net.minecraft.world.entity.Entity e : affected) MobHooks.setSecondsOnFire(e, 5);
+            net.minecraft.util.RandomSource rand = level.random;
+            com.hbm_m.util.ParticleUtil.spawnGasFlame(level, x + rand.nextDouble(), y + 1.5 + rand.nextDouble() * 3, z + rand.nextDouble(),
+                    rand.nextGaussian() * 0.05, 0.1, rand.nextGaussian() * 0.05);
+
+            if (level.getGameTime() % 20 == 0) {
+                PollutionHandler.incrementPollution(level, worldPosition, PollutionType.SOOT, PollutionHandler.SOOT_PER_SECOND * 70);
+            }
+        }
+        return hasFuel;
     }
 
     private boolean clearEmptyOutputTankTypes() {
         boolean changed = false;
         for (int i = 1; i < 5; i++) {
             FluidTank out = getTank(i);
-            if (out.getFill() <= 0 && !VanillaFluidEquivalence.sameSubstance(out.getTankType(), ModFluids.NONE.getSource())) {
+            if (!VanillaFluidEquivalence.sameSubstance(out.getTankType(), ModFluids.NONE.getSource()) || out.getFill() > 0) {
                 out.setTankType(ModFluids.NONE.getSource());
                 changed = true;
             }
@@ -284,7 +439,7 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
         boolean changed = false;
         for (int i = 0; i < 4; i++) {
             FluidTank out = getTank(i + 1);
-            if (out.getFill() <= 0 && !VanillaFluidEquivalence.sameSubstance(out.getTankType(), outputFluids[i])) {
+            if (!VanillaFluidEquivalence.sameSubstance(out.getTankType(), outputFluids[i])) {
                 out.setTankType(outputFluids[i]);
                 changed = true;
             }
@@ -311,72 +466,6 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
         return false;
     }
 
-    private RefineryRecipe resolveRefineryRecipe(Fluid input) {
-        if (input == null) {
-            return null;
-        }
-
-        if (VanillaFluidEquivalence.sameSubstance(input, ModFluids.HOTOIL.getSource())
-            || VanillaFluidEquivalence.sameSubstance(input, ModFluids.OIL_BASE.getSource())) {
-            return new RefineryRecipe(
-                    new Fluid[] {
-                            ModFluids.HEAVYOIL.getSource(),
-                            ModFluids.NAPHTHA.getSource(),
-                            ModFluids.LIGHTOIL.getSource(),
-                            ModFluids.PETROLEUM.getSource()
-                    },
-                new int[] {OIL_FRAC_HEAVY, OIL_FRAC_NAPH, OIL_FRAC_LIGHT, OIL_FRAC_PETRO},
-                    new ItemStack(ModItems.SULFUR.get())
-            );
-        }
-
-        if (VanillaFluidEquivalence.sameSubstance(input, ModFluids.HOTCRACKOIL.getSource())
-            || VanillaFluidEquivalence.sameSubstance(input, ModFluids.CRACKOIL.getSource())) {
-            // Original byproduct is oil_tar (CRACK), but oil_tar system is not ported yet.
-            return new RefineryRecipe(
-                new Fluid[] {
-                    ModFluids.NAPHTHA_CRACK.getSource(),
-                    ModFluids.LIGHTOIL_CRACK.getSource(),
-                    ModFluids.AROMATICS.getSource(),
-                    ModFluids.UNSATURATEDS.getSource()
-                },
-                new int[] {CRACK_FRAC_NAPH, CRACK_FRAC_LIGHT, CRACK_FRAC_AROMA, CRACK_FRAC_UNSAT},
-                ItemStack.EMPTY
-            );
-        }
-
-        if (VanillaFluidEquivalence.sameSubstance(input, ModFluids.HOTOIL_DS.getSource())
-            || VanillaFluidEquivalence.sameSubstance(input, ModFluids.OIL_DS.getSource())) {
-            // Original byproduct is oil_tar (PARAFFIN), but oil_tar system is not ported yet.
-            return new RefineryRecipe(
-                new Fluid[] {
-                    ModFluids.HEAVYOIL.getSource(),
-                    ModFluids.NAPHTHA_DS.getSource(),
-                    ModFluids.LIGHTOIL_DS.getSource(),
-                    ModFluids.UNSATURATEDS.getSource()
-                },
-                new int[] {OILDS_FRAC_HEAVY, OILDS_FRAC_NAPH, OILDS_FRAC_LIGHT, OILDS_FRAC_UNSAT},
-                ItemStack.EMPTY
-            );
-        }
-
-        if (VanillaFluidEquivalence.sameSubstance(input, ModFluids.HOTCRACKOIL_DS.getSource())
-            || VanillaFluidEquivalence.sameSubstance(input, ModFluids.CRACKOIL_DS.getSource())) {
-            // Original byproduct is oil_tar (PARAFFIN), but oil_tar system is not ported yet.
-            return new RefineryRecipe(
-                new Fluid[] {
-                    ModFluids.NAPHTHA_DS.getSource(),
-                    ModFluids.LIGHTOIL_DS.getSource(),
-                    ModFluids.AROMATICS.getSource(),
-                    ModFluids.UNSATURATEDS.getSource()
-                },
-                new int[] {CRACKDS_FRAC_NAPH, CRACKDS_FRAC_LIGHT, CRACKDS_FRAC_AROMA, CRACKDS_FRAC_UNSAT},
-                ItemStack.EMPTY
-            );
-        }
-
-        return null;
-    }
 
     private ItemStack[] getSlotsArray() {
         ItemStack[] slots = new ItemStack[INVENTORY_SIZE];
@@ -392,9 +481,15 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
         }
     }
 
+    // Persisted through writeNbtData/readNbtData, NOT saveAdditional/load:
+    // BaseHbmBlockEntity builds the CLIENT update tag from writeNbtData alone, so a
+    // subclass overriding saveAdditional saves to disk correctly yet sends the client
+    // nothing - which is why these readouts stayed blank in world.
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries);
+        tag.putBoolean("hasExploded", hasExploded);
+        tag.putBoolean("onFire", onFire);
         for (int i = 0; i < tanks.length; i++) {
             tanks[i].writeToNBT(tag, "tank_" + i);
         }
@@ -403,8 +498,10 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
+        hasExploded = tag.getBoolean("hasExploded");
+        onFire = tag.getBoolean("onFire");
         for (int i = 0; i < tanks.length; i++) {
             tanks[i].readFromNBT(tag, "tank_" + i);
         }
@@ -428,7 +525,7 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
         return switch (slot) {
             case SLOT_BATTERY -> isEnergyProviderItem(stack);
             case SLOT_CANISTER_IN, SLOT_HEAVY_IN, SLOT_NAPHTHA_IN, SLOT_LIGHT_IN, SLOT_PETROLEUM_IN ->
-                    FluidItemAccess.hasFluidHandler(stack);
+                    FluidItemAccess.isFluidContainer(stack);
             case SLOT_FLUID_ID -> stack.getItem() instanceof FluidIdentifierItem;
             default -> false;
         };
@@ -439,24 +536,10 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
         return Component.translatable("container.hbm_m.refinery");
     }
 
-    //? if forge {
     @Override
     protected void setupFluidCapability() {
-        fluidHandler = LazyOptional.of(() -> new RefineryFluidHandler(this));
+        setFluidHandler(new RefineryFluidHandler(this));
     }
-
-    @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.FLUID_HANDLER) return fluidHandler.cast();
-        return super.getCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        fluidHandler.invalidate();
-    }
-    //?}
 
     public boolean isOn() {
         return isOn;
@@ -466,5 +549,43 @@ public class MachineRefineryBlockEntity extends BaseMachineBlockEntity implement
         return sulfurProgress;
     }
 
-    private record RefineryRecipe(Fluid[] outputFluids, int[] outputAmounts, ItemStack solidByproduct) {}
+
+    // Энергопорты мультиблока: позиции фантомов структуры, ранее регистрировавшиеся блоком.
+    // Ядро (worldPosition) подписывается в BaseMachineBlockEntity.ensureNetworkInitialized().
+    @Override
+    protected BlockPos[] getExtraEnergyPorts() {
+        if (level == null || level.isClientSide) return new BlockPos[0];
+        if (!(getBlockState().getBlock() instanceof com.hbm_m.block.machines.MachineRefineryBlock block)) return new BlockPos[0];
+
+        var helper = block.getStructureHelper();
+        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+
+        java.util.List<BlockPos> ports = new java.util.ArrayList<>();
+        for (BlockPos localPos : helper.getStructureMap().keySet()) {
+            if (helper.resolvePartRole(localPos, block).canReceiveEnergy()) {
+                ports.add(helper.getRotatedPos(worldPosition, localPos, facing));
+            }
+        }
+        return ports.toArray(new BlockPos[0]);
+    }
+    /** Original {@code TileEntityMachineRefinery.writeNBT}: tanks and explosion/fire state. */
+    @Override
+    public void writeNBT(CompoundTag nbt) {
+        boolean empty = !this.hasExploded;
+        for (var tank : tanks) if (tank.getFill() > 0) empty = false;
+        if (empty) return;
+        for (int i = 0; i < tanks.length; i++) tanks[i].writeToNBT(nbt, "tank_" + i);
+        nbt.putBoolean("hasExploded", hasExploded);
+        nbt.putBoolean("onFire", onFire);
+    }
+
+    /** Original {@code ISidedInventory}: Slot {11}; nichts hinein, Schwefel heraus. */
+    @Override
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { 11 }; }
+            @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return false; }
+            @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot == 11; }
+        };
+    }
 }

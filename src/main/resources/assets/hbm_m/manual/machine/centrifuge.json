@@ -1,0 +1,13 @@
+{
+	"name": "Centrifuge",
+	"icon": [
+		"hbm:tile.machine_centrifuge",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_centrifuge"
+		]
+	]
+}

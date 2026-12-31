@@ -1,0 +1,13 @@
+{
+	"name": "Redstone-over-Radio Reader",
+	"icon": [
+		"hbm:tile.radio_torch_reader",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.radio_torch_reader"
+		]
+	]
+}

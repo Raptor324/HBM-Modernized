@@ -3,30 +3,24 @@
 		"particle": "hbm_m:block/machine/boiler_fusion"
 	},
 	"loader": "forge:composite",
+	"ambientocclusion": false,
 	"children": {
 		"boiler_fusion_model": {
-			"loader": "forge:obj",
+			"loader": "hbm_m:nmesh_obj",
 			"model": "hbm_m:models/block/machines/boiler_fusion.obj",
 			"flip_v": true,
+			"shade_quads": false,
+			"ao": false,
+			"emissive_ambient": false,
+			"smooth_shade": true,
+			"automatic_culling": false,
 			"render_type": "minecraft:cutout",
 			"textures": {
 				"default": "hbm_m:block/machine/boiler_fusion"
 			}
 		}
 	},
-	"transform": {
-		"translation": [
-			0.5,
-			0,
-			0.5
-		],
-		"rotation": [
-			0,
-			0,
-			0
-		],
-		"scale": 1.0
-	},
+	"transform": {"origin": "corner", "translation": [0.5, 0, 0.5], "rotation": [0, 90, 0], "scale": 1.0},
 	"display": {
 		"thirdperson_righthand": {
 			"rotation": [
@@ -96,23 +90,7 @@
 				0.0978
 			]
 		},
-		"gui": {
-			"rotation": [
-				30,
-				225,
-				0
-			],
-			"translation": [
-				0.0,
-				-4.75,
-				0.0
-			],
-			"scale": [
-				0.1067,
-				0.1067,
-				0.1067
-			]
-		},
+		"gui": {"rotation": [30.0, -45.0, 0.0], "translation": [0.0, -2.108, -0.062], "scale": [0.1094, 0.1094, 0.1094]},
 		"head": {
 			"rotation": [
 				0,

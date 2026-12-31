@@ -1,22 +1,82 @@
 {
-  "_comment": "POOL_SILO — части ракет из шахт (порт ItemPoolsComponent.POOL_SILO из 1.7.10)",
+  "_comment": "1:1 port of 1.7.10 item pool(s) POOL_SILO; rolls kept from the authored structure table",
   "type": "minecraft:chest",
   "pools": [
     {
-      "rolls": { "min": 4, "max": 7 },
+      "rolls": {
+        "min": 4,
+        "max": 7
+      },
       "entries": [
-        { "type": "item", "name": "hbm_m:missile_generic", "weight": 4 },
-        { "type": "item", "name": "hbm_m:missile_incendiary", "weight": 4 },
-        { "type": "item", "name": "hbm_m:missile_cluster", "weight": 2 },
-        { "type": "item", "name": "hbm_m:gas_mask_m65", "weight": 5 },
-        { "type": "item", "name": "hbm_m:battery_red_cell_6", "weight": 3 },
-        { "type": "item", "name": "hbm_m:designator", "weight": 5 },
-        { "type": "item", "name": "hbm_m:designator_manual", "weight": 4 },
-        { "type": "item", "name": "hbm_m:airstrike_heavy", "weight": 2 },
-        { "type": "item", "name": "hbm_m:bottle_nuka", "weight": 10, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 3 } } ] },
-        { "type": "item", "name": "hbm_m:launch_code_piece", "weight": 1 },
-        { "type": "item", "name": "hbm_m:coin_token", "weight": 3 },
-        { "type": "item", "name": "hbm_m:steel_ingot", "weight": 6, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 4 } } ] }
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:missile_generic",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:missile_incendiary",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:gas_mask_m65",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:battery_pack_battery_lead",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:designator",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:thruster_small",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:thruster_medium",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:fuel_tank_small",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:fuel_tank_medium",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:bomb_caller",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:bomb_caller_orange",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:bottle_nuka",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        }
       ]
     }
   ]

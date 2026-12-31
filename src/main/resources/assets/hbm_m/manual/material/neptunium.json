@@ -1,0 +1,22 @@
+{
+	"name": "Neptunium",
+	"icon": [
+		"hbm:item.ingot_neptunium",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_neptunium"
+		],
+		[
+			"hbm:item.billet_neptunium"
+		],
+		[
+			"hbm:item.nugget_neptunium"
+		],
+		[
+			"hbm:item.powder_neptunium"
+		]
+	]
+}

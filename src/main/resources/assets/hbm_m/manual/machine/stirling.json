@@ -1,0 +1,16 @@
+{
+	"name": "Stirling Engine",
+	"icon": [
+		"hbm:tile.machine_stirling",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_stirling"
+		],
+		[
+			"hbm:tile.machine_stirling_steel"
+		]
+	]
+}

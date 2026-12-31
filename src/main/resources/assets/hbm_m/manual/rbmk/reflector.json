@@ -1,0 +1,13 @@
+{
+	"name": "RBMK Tungsten Carbide Neutron Reflector",
+	"icon": [
+		"hbm:tile.rbmk_reflector",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.rbmk_reflector"
+		]
+	]
+}

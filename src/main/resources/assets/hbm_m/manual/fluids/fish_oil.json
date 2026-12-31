@@ -1,0 +1,15 @@
+{
+	"name": "Fish Oil",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		110
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			110
+		]
+	]
+}

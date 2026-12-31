@@ -1,0 +1,13 @@
+{
+	"name": "Solid Fuel",
+	"icon": [
+		"hbm:item.solid_fuel",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.solid_fuel"
+		]
+	]
+}

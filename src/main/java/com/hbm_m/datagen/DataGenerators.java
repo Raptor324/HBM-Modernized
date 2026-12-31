@@ -60,6 +60,8 @@ public class DataGenerators {
         // Создаем и регистрируем провайдер для тегов ПРЕДМЕТОВ.
         // Он зависит от провайдера блоков, поэтому мы передаем в него blockTagProvider.contentsGetter()
         generator.addProvider(event.includeServer(), new ModItemTagProvider(packOutput, lookupProvider, blockTagProvider.contentsGetter(), existingFileHelper));
+        // OreDict-Schluessel des Originals als Tags hbm_m:oredict/... (Zutaten der uebersetzten Rezepte)
+        generator.addProvider(event.includeServer(), new com.hbm_m.datagen.recipes.custom.OreDictTagProvider(packOutput, lookupProvider, blockTagProvider.contentsGetter(), existingFileHelper));
 
         DatapackBuiltinEntriesProvider datapackProvider = new DatapackBuiltinEntriesProvider(
                 packOutput, lookupProvider, getRegistrySetBuilder(), Set.of(RefStrings.MODID)
@@ -71,8 +73,8 @@ public class DataGenerators {
         generator.addProvider(event.includeServer(), new ModDamageTypeTagProvider(packOutput, newLookupProvider, existingFileHelper));
         generator.addProvider(event.includeClient(), new ModBlockStateProvider(packOutput, existingFileHelper));
         generator.addProvider(event.includeClient(), new ModItemModelProvider(packOutput, existingFileHelper));
-        generator.addProvider(event.includeClient(), new ModLanguageProvider(packOutput, "ru_ru"));
-        generator.addProvider(event.includeClient(), new ModLanguageProvider(packOutput, "en_us"));
+        generator.addProvider(event.includeClient(), new ModLanguageProviderRu(packOutput));
+        generator.addProvider(event.includeClient(), new ModLanguageProviderEn(packOutput));
     }
 
     public static RegistrySetBuilder getRegistrySetBuilder() {
@@ -83,13 +85,28 @@ public class DataGenerators {
                             try {
                                 @SuppressWarnings("unchecked")
                                 ResourceKey<DamageType> key = (ResourceKey<DamageType>) field.get(null);
-                                context.register(key, new DamageType(key.location().getPath(), 0.1F));
+                                String path = key.location().getPath();
+                                DamageType value;
+                                if (path.equals("broadcast")) {
+                                    // NEXT data/hbm/damage_type/broadcast.json: exhaustion 0.0,
+                                    // scaling never — broadcast drains no hunger.
+                                    value = new DamageType(ModDamageTypes.msgIdFor(path),
+                                            net.minecraft.world.damagesource.DamageScaling.NEVER, 0.0F);
+                                } else {
+                                    value = new DamageType(ModDamageTypes.msgIdFor(path), 0.1F);
+                                }
+                                context.register(key, value);
                             } catch (IllegalAccessException e) {
                                 throw new RuntimeException("Could not access DamageType key field: " + field.getName(), e);
                             }
                         }
                     }
-                });
+                })
+                // Worldgen: configured/placed features + biome-модификаторы всех руд
+                // (полная замена рукописным JSON в data/hbm_m/worldgen).
+                .add(Registries.CONFIGURED_FEATURE, ModWorldGenProvider::bootstrapConfigured)
+                .add(Registries.PLACED_FEATURE, ModWorldGenProvider::bootstrapPlaced)
+                .add(net.minecraftforge.registries.ForgeRegistries.Keys.BIOME_MODIFIERS, ModWorldGenProvider::bootstrapBiomeModifiers);
                 // .add(Registries.CONFIGURED_FEATURE, context -> {
                 //     RuleTest stoneReplaceables = new TagMatchTest(BlockTags.STONE_ORE_REPLACEABLES);
                 //     List<OreConfiguration.TargetBlockState> targets = List.of(OreConfiguration.target(stoneReplaceables, ModBlocks.URANIUM_ORE.get().defaultBlockState()));

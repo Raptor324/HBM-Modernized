@@ -1,0 +1,15 @@
+{
+	"name": "Nitric Acid",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		82
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			82
+		]
+	]
+}

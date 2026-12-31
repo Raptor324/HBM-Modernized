@@ -17,15 +17,38 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1:1-Aequivalent zu {@code BlockBedrockOreTE} aus dem 1.7.10-Original: optisch/physisch identisch
- * mit Bedrock (unzerstoerbar per Hand, siehe {@link #getDestroyProgress}), nur die Maschinen
- * (Mining Drill) koennen es abbauen. Die eigentlichen Erz-/Tier-/Fluid-Daten stecken in der
- * {@link OreBedrockBlockEntity}, gesetzt von {@link com.hbm_m.worldgen.BedrockOreFeature}.
+ * 1:1 equivalent of {@code BlockBedrockOreTE} from the 1.7.10 original: visually/physically identical
+ * to bedrock (unbreakable by hand, see {@link #getDestroyProgress}), only machines
+ * (Mining Drill) can mine it. The actual ore/tier/fluid data lives in
+ * {@link OreBedrockBlockEntity}, set by {@link com.hbm_m.worldgen.BedrockOreFeature}.
  */
-public class OreBedrockBlock extends BaseEntityBlock {
+public class OreBedrockBlock extends BaseEntityBlock implements com.hbm_m.interfaces.ILookOverlay {
 
     public OreBedrockBlock(Properties properties) {
         super(properties);
+    }
+
+    /**
+     * Порт {@code BlockBedrockOreTE.printHook}: имя ресурса (если задан мирогенерацией), тир
+     * бура и требуемая кислота. Данные берутся из {@link OreBedrockBlockEntity}, синхронизируются
+     * базовым {@code getUpdateTag} (полный NBT).
+     */
+    @Override
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, net.minecraft.world.level.Level level, BlockPos pos) {
+        BlockEntity te = level.getBlockEntity(pos);
+        if (!(te instanceof OreBedrockBlockEntity ore)) return;
+
+        java.util.List<net.minecraft.network.chat.Component> text = new java.util.ArrayList<>();
+        if (!ore.resource.isEmpty()) {
+            text.add(ore.resource.getHoverName());
+        }
+        text.add(net.minecraft.network.chat.Component.literal("Tier: " + ore.tier));
+        if (ore.acidType != net.minecraft.world.level.material.Fluids.EMPTY && ore.acidAmountMb > 0) {
+            text.add(net.minecraft.network.chat.Component.literal("Requires: " + ore.acidAmountMb + "mB ")
+                    .append(com.hbm_m.inventory.fluid.FluidType.forFluid(ore.acidType).getLocalizedName()));
+        }
+        com.hbm_m.interfaces.ILookOverlay.printGeneric(guiGraphics,
+                net.minecraft.network.chat.Component.translatable(getDescriptionId()), 0xffff00, 0x404000, text);
     }
 
     @Override
@@ -49,4 +72,13 @@ public class OreBedrockBlock extends BaseEntityBlock {
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(net.minecraft.world.level.Level level, BlockState state, BlockEntityType<T> type) {
         return null;
     }
+
+    //? if >1.20.1 {
+    /*public static final com.mojang.serialization.MapCodec<OreBedrockBlock> CODEC = simpleCodec(OreBedrockBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.BaseEntityBlock> codec() {
+        return CODEC;
+    }
+    *///?}
 }

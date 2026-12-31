@@ -40,11 +40,24 @@ public class GrenadeNucProjectileEntity extends ThrowableItemProjectile {
         super(ModEntities.GRENADE_NUC_PROJECTILE.get(), thrower, level);
     }
 
+    //? if < 1.21.1 {
+
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        this.entityData.define(TIMER_ACTIVATED, false);
-        this.entityData.define(DETONATION_TIME, 0);
+
+var defs = com.hbm_m.platform.EntityDataHooks.sink(this.entityData);
+    //?} else {
+    /*@Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+
+var defs = com.hbm_m.platform.EntityDataHooks.sink(builder);
+    *///?}
+
+        defs.define(TIMER_ACTIVATED, false);
+        defs.define(DETONATION_TIME, 0);
+    
     }
 
     @Override

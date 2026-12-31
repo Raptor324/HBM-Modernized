@@ -1,0 +1,89 @@
+package com.hbm_m.blockentity.network.radio;
+
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import com.hbm_m.api.redstoneoverradio.IRORInteractive;
+import com.hbm_m.api.redstoneoverradio.RORFunctionException;
+import com.hbm_m.block.machines.radio.RadioTorchBaseBlock;
+import com.hbm_m.blockentity.ModBlockEntities;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * Port of {@code TileEntityRadioTorchController} (1.7.10 Original) - listens on {@link #channel},
+ * and forwards each received message as a remote function call ({@code commandName!p1:p2:...}) into
+ * the backing block (must implement {@link IRORInteractive}).
+ * <p>
+ * <p>Just like the receiver, the {@code selfdestruct} message detonates the device - see
+ * {@link RadioTorchReceiverBlockEntity}.</p>
+ */
+public class RadioTorchControllerBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity implements IRadioTorchConfigurable {
+
+    public String channel = "";
+    public String prev = "";
+    public boolean polling = true;
+
+    public RadioTorchControllerBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.RADIO_TORCH_CONTROLLER_BE.get(), pos, state);
+    }
+
+    public static void tick(Level level, BlockPos pos, BlockState state, RadioTorchControllerBlockEntity be) {
+        if (level.isClientSide) return;
+        RTTYNetwork.tickIfNeeded(level.getGameTime());
+        if (be.channel.isEmpty()) return;
+
+        Direction facing = state.hasProperty(RadioTorchBaseBlock.FACING) ? state.getValue(RadioTorchBaseBlock.FACING) : Direction.UP;
+        // FACING points into the support block (original: getOrientation(meta).getOpposite())
+        BlockPos sourcePos = pos.relative(facing);
+        if (!(com.hbm_m.api.redstoneoverradio.IRORInfo.resolve(level, sourcePos) instanceof IRORInteractive ror)) return;
+
+        RTTYNetwork.RttyChannel chan = RTTYNetwork.listen(level, be.channel);
+        if (chan == null) return;
+
+        String rec = String.valueOf(chan.signal);
+
+        // 1:1 port: the special command detonates the receiver. Anyone who knows the channel can
+        // disable another player's facility with it - that is the whole point in the original.
+        if ("selfdestruct".equals(rec)) {
+            RTTYNetwork.selfDestruct(level, pos);
+            return;
+        }
+
+        if ((be.polling && chan.timeStamp >= level.getGameTime() - 1) || !rec.equals(be.prev)) {
+            try {
+                if (!rec.isEmpty()) ror.runRORFunction(IRORInteractive.PREFIX_FUNCTION + IRORInteractive.getCommand(rec), IRORInteractive.getParams(rec));
+            } catch (RORFunctionException ignored) {}
+            be.prev = rec;
+        }
+    }
+
+    @Override
+    public void receiveControl(CompoundTag data) {
+        if (data.contains("polling")) polling = data.getBoolean("polling");
+        if (data.contains("channel")) channel = data.getString("channel");
+        setChanged();
+        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    @Override
+    protected void writeNbtData(@NotNull CompoundTag tag, @Nullable HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries);
+        tag.putBoolean("polling", polling);
+        tag.putString("channel", channel);
+        tag.putString("prev", prev);
+    }
+
+    @Override
+    protected void readNbtData(@NotNull CompoundTag tag, @Nullable HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
+        polling = tag.getBoolean("polling");
+        channel = tag.getString("channel");
+        prev = tag.getString("prev");
+    }
+}

@@ -22,14 +22,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 /**
- * Меню для обычной (и большой) пусковой площадки.
- *
- * Это упрощённый порт старого ContainerLaunchPadLarge:
- * - 7 слотов машины (ракета, дизайнатор, батарея, топливо/окислитель in/out)
- * - 36 слотов инвентаря игрока.
- *
- * Логика сортировки/переноса предметов (shift‑клик) упрощена и не
- * повторяет в точности поведение 1.7.10, но достаточно для базового UX.
+ * 1:1 {@code ContainerLaunchPadLarge} (fuer die normale und die grosse Startrampe): Rakete, Zielgeraet, Batterie,
+ * Treibstoff/Oxidator rein/raus; Shift-Klick sortiert wie im Original nach Batterie, Rakete, unendlichem Fass,
+ * Behaelter des jeweiligen Tanks und Zielgeraet.
  */
 public class LaunchPadLargeMenu extends AbstractContainerMenu implements ILongEnergyMenu {
 
@@ -58,7 +53,11 @@ public class LaunchPadLargeMenu extends AbstractContainerMenu implements ILongEn
         this.level = inv.player.level();
         this.player = inv.player;
 
-        Container machineContainer = new HandlerContainer(blockEntity.getInventory());
+        // На клиенте тайл может отсутствовать (реплей Flashback) — подставляем пустую заглушку,
+        // чтобы конструктор дошёл до конца и пакет открытия меню не уронил клиент
+        Container machineContainer = new HandlerContainer(blockEntity != null
+                ? blockEntity.getInventory()
+                : new ModItemStackHandler.Dummy(MACHINE_SLOTS));
 
         // Слоты машины - координаты соответствуют старому GUI
         // Missile
@@ -112,7 +111,12 @@ public class LaunchPadLargeMenu extends AbstractContainerMenu implements ILongEn
         if (be instanceof LaunchPadBaseBlockEntity launchPad) {
             return launchPad;
         }
-        throw new IllegalStateException("No LaunchPadBaseBlockEntity found at " + pos + " for menu " + RefStrings.MODID + ":launch_pad_large_menu");
+        // На клиенте тайл может отсутствовать (реплей Flashback) — не крашим пакет, возвращаем null.
+        // На сервере отсутствие тайла — реальный баг, поэтому там падаем как раньше.
+        if (inv.player.level().isClientSide) {
+            return null;
+        }
+        throw new MenuBlockEntityMissingException("No LaunchPadBaseBlockEntity found at " + pos + " for menu " + RefStrings.MODID + ":launch_pad_large_menu");
     }
 
     private static MenuType<?> getMenuType() {
@@ -132,12 +136,13 @@ public class LaunchPadLargeMenu extends AbstractContainerMenu implements ILongEn
 
     @Override
     public long getEnergyStatic() {
-        return blockEntity.getEnergyStored();
+        // тайл может отсутствовать на клиенте (реплей Flashback)
+        return blockEntity != null ? blockEntity.getEnergyStored() : 0L;
     }
 
     @Override
     public long getMaxEnergyStatic() {
-        return blockEntity.getMaxEnergyStored();
+        return blockEntity != null ? blockEntity.getMaxEnergyStored() : 0L;
     }
 
     @Override
@@ -170,15 +175,16 @@ public class LaunchPadLargeMenu extends AbstractContainerMenu implements ILongEn
 
     @Override
     public boolean stillValid(Player player) {
-        if (blockEntity == null || blockEntity.getLevel() != player.level()) {
-            return false;
+        return MenuReach.stillValid(player, blockEntity);
+    }
+
+    /** Tries each machine slot that actually accepts the stack, in order. */
+    private boolean moveIntoMachineSlots(net.minecraft.world.item.ItemStack stack) {
+        for (int i = 0; i < MACHINE_SLOTS; i++) {
+            if (!this.slots.get(i).mayPlace(stack)) continue;
+            if (this.moveItemStackTo(stack, i, i + 1, false)) return true;
         }
-        BlockPos pos = blockEntity.getBlockPos();
-        return player.distanceToSqr(
-                pos.getX() + 0.5D,
-                pos.getY() + 0.5D,
-                pos.getZ() + 0.5D
-        ) <= 64.0D;
+        return false;
     }
 
     @Override
@@ -195,8 +201,10 @@ public class LaunchPadLargeMenu extends AbstractContainerMenu implements ILongEn
                     return net.minecraft.world.item.ItemStack.EMPTY;
                 }
             } else {
-                // Из инвентаря игрока в слоты машины (просто первая подходящая позиция)
-                if (!this.moveItemStackTo(stack, 0, MACHINE_SLOTS, false)) {
+                // Из инвентаря игрока в слоты машины — по одному слоту, с проверкой mayPlace:
+                // vanilla moveItemStackTo skips mayPlace when it merges onto an existing stack, so a
+                // whole-range move could drop items into the take-only fuel and oxidiser outputs.
+                if (!moveIntoMachineSlots(stack)) {
                     return net.minecraft.world.item.ItemStack.EMPTY;
                 }
             }

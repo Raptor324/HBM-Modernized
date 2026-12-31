@@ -1,0 +1,13 @@
+{
+	"name": "Redstone-over-Radio Graph",
+	"icon": [
+		"hbm:tile.rbmk_graph",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.rbmk_graph"
+		]
+	]
+}

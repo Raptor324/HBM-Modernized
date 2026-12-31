@@ -1,0 +1,15 @@
+{
+	"name": "Desulfurized Light Oil",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		138
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			138
+		]
+	]
+}

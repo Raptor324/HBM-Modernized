@@ -1,0 +1,16 @@
+{
+	"name": "Latex",
+	"icon": [
+		"hbm:item.ingot_biorubber",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_biorubber"
+		],
+		[
+			"hbm:item.ball_resin"
+		]
+	]
+}

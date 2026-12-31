@@ -160,9 +160,21 @@ public class BlackHoleEntity extends Entity {
         this.setDeltaMovement(this.getDeltaMovement().multiply(0.99D, 0.99D, 0.99D));
     }
 
+    //? if < 1.21.1 {
+
     @Override
     protected void defineSynchedData() {
-        this.entityData.define(SIZE, 0.5F);
+
+var defs = com.hbm_m.platform.EntityDataHooks.sink(this.entityData);
+    //?} else {
+    /*@Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+
+var defs = com.hbm_m.platform.EntityDataHooks.sink(builder);
+    *///?}
+
+        defs.define(SIZE, 0.5F);
+    
     }
 
     @Override

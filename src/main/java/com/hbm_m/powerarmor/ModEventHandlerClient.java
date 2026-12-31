@@ -1,11 +1,9 @@
-//? if forge {
 package com.hbm_m.powerarmor;
 
 import java.util.HashSet;
 import java.util.Set;
 
 import com.hbm_m.config.ModClothConfig;
-import com.hbm_m.interfaces.ILookOverlay;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.main.MainRegistry;
 import com.mojang.blaze3d.platform.GlStateManager;
@@ -17,8 +15,6 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -37,20 +33,30 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
+
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+
+//? if forge {
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.client.event.RenderItemInFrameEvent;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.client.gui.overlay.IGuiOverlay;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+//?} elif neoforge {
+/*import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.RenderItemInFrameEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+*///?}
 
 /**
  * Клиентский обработчик событий для HBM's Nuclear Tech Modernized
@@ -63,8 +69,17 @@ import net.minecraftforge.fml.common.Mod;
  * - Система подсказок
  * - Звуковые эффекты
  * - Рендеринг специальных эффектов
+ * - Сплеш-тексты главного меню
+ *
+ * Кросс-версионный (forge + neoforge): loader-специфичны только импорты
+ * событий, аннотация подписки, GUI-оверлеи (IGuiOverlay) и клиентский тик
+ * (на forge — TickEvent с фазами, на neoforge — ClientTickEvent.Pre/Post).
  */
+//? if forge {
 @Mod.EventBusSubscriber(modid = RefStrings.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
+//?} elif neoforge {
+/*@EventBusSubscriber(modid = RefStrings.MODID, value = Dist.CLIENT)
+*///?}
 public class ModEventHandlerClient {
 
     static {
@@ -74,9 +89,6 @@ public class ModEventHandlerClient {
     public static long flashTimestamp;
     public static final int SHAKE_DURATION = 1_500;
     public static long shakeTimestamp;
-
-    // Статические поля для оверлеев
-    public static boolean ducked = false;
 
     // Иконки частиц
     public static TextureAtlasSprite particleBase;
@@ -98,7 +110,6 @@ public class ModEventHandlerClient {
 
     // Система сплешей
     private static String modSplashText; // null = ванилла
-    private static net.minecraft.network.chat.Component currentSplash = null;
     private static int lastTitleScreenId = 0;
     // baseline = то, что было у TitleScreen после Init.Post (ванилла или другой мод, который успел раньше)
     private static SplashRenderer baselineSplash = null;
@@ -119,61 +130,15 @@ public class ModEventHandlerClient {
     private static final long PERFORMANCE_CHECK_INTERVAL = 1000; // Проверка каждую секунду
     private static boolean performanceWarningsLogged = false;
 
+    //? if forge {
     /**
      * Оверлей для ядерной вспышки
      * Рисуется поверх прицела для максимальной видимости
      * Оптимизировано - проверка видимости перед рендерингом
      */
     public static final IGuiOverlay NUCLEAR_FLASH_OVERLAY = (gui, guiGraphics, partialTick, screenWidth, screenHeight) -> {
-        // Быстрая проверка - закончилась ли вспышка
-        long currentTime = System.currentTimeMillis();
-        if (currentTime - flashTimestamp >= FLASH_DURATION) {
-            return; // Вспышка закончилась, ничего не рендерим
-        }
-
-        Minecraft mc = Minecraft.getInstance();
-        LocalPlayer player = mc.player;
-
-        // Дополнительная проверка игрока
-        if (player == null) {
-            return;
-        }
-
-        // Отключаем текстуры и включаем blending
-        RenderSystem.setShaderTexture(0, 0); // Отключаем текстуры
-        RenderSystem.enableBlend();
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-
-        // Создаем буфер для рендеринга
-        Tesselator tesselator = Tesselator.getInstance();
-        BufferBuilder buffer = tesselator.getBuilder();
-
-        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-
-        // Вычисляем яркость: первые 400 мс - полная белая вспышка, затем плавное затухание
-        float brightness;
-        long elapsed = currentTime - flashTimestamp;
-        if (elapsed < 400) {
-            brightness = 1.0F;
-        } else {
-            brightness = (flashTimestamp + FLASH_DURATION - currentTime) / (float) FLASH_DURATION;
-        }
-        brightness = Mth.clamp(brightness, 0.0F, 1.0F);
-
-        if (brightness <= 0.01F) {
-            return;
-        }
-
-        // Рисуем белый прямоугольник поверх всего экрана
-        buffer.vertex(0, screenHeight, 0).color(1.0F, 1.0F, 1.0F, brightness).endVertex();
-        buffer.vertex(screenWidth, screenHeight, 0).color(1.0F, 1.0F, 1.0F, brightness).endVertex();
-        buffer.vertex(screenWidth, 0, 0).color(1.0F, 1.0F, 1.0F, brightness).endVertex();
-        buffer.vertex(0, 0, 0).color(1.0F, 1.0F, 1.0F, brightness).endVertex();
-
-        tesselator.end();
-
-        // Восстанавливаем состояния OpenGL
-        RenderSystem.disableBlend();
+        // Rendered uniformly via onRenderGuiNuclearFlash (with FLASH_PADDING for camera shake);
+        // keep this overlay registered as a no-op on Forge to avoid double-drawing the flash.
     };
 
     /**
@@ -194,6 +159,7 @@ public class ModEventHandlerClient {
         MainRegistry.LOGGER.info("Registered HBM nuclear flash overlay.");
         // Примечание: Thermal overlay регистрируется в ClientSetup.java
     }
+    //?}
 
     /**
      * HUD-shake при ядерном взрыве (NukeTorex устанавливает shakeTimestamp).
@@ -201,21 +167,51 @@ public class ModEventHandlerClient {
      */
     @SubscribeEvent
     public static void onRenderGuiPre(RenderGuiEvent.Pre event) {
+        if (!com.hbm_m.config.ClientConfig.nukeHudShake
+                || com.hbm_m.config.ModClothConfig.get().graphicEffects.disableNukeEffects) return;
         long now = System.currentTimeMillis();
         long remaining = shakeTimestamp + SHAKE_DURATION - now;
         if (remaining <= 0) return;
         double mult = (double) remaining / (double) SHAKE_DURATION * 2.0;
         double horizontal = Mth.clamp(Math.sin(now * 0.02), -0.7, 0.7) * 15.0;
         double vertical = Mth.clamp(Math.sin(now * 0.01 + 2.0), -0.7, 0.7) * 3.0;
+        //? if <26.1 {
         event.getGuiGraphics().pose().translate(horizontal * mult, vertical * mult, 0);
+        //?} else
+        /*event.getGuiGraphics().pose().translate((float) (horizontal * mult), (float) (vertical * mult));*/
     }
 
+    //? if forge {
     /**
      * Обработка клиентского тика
      * Оптимизировано для производительности - тяжелые проверки выполняются периодически
      */
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase == TickEvent.Phase.START) {
+            clientTickStart();
+        }
+        if (event.phase == TickEvent.Phase.END) {
+            clientTickEnd();
+        }
+    }
+    //?} elif neoforge {
+    /*/^*
+     * Обработка клиентского тика (neoforge: вместо фазового TickEvent — Pre/Post).
+     * Оптимизировано для производительности - тяжелые проверки выполняются периодически
+     ^/
+    @SubscribeEvent
+    public static void onClientTickPre(ClientTickEvent.Pre event) {
+        clientTickStart();
+    }
+
+    @SubscribeEvent
+    public static void onClientTickPost(ClientTickEvent.Post event) {
+        clientTickEnd();
+    }
+    *///?}
+
+    private static void clientTickStart() {
         Minecraft mc = Minecraft.getInstance();
 
         if (mc.level == null || mc.player == null) {
@@ -224,58 +220,67 @@ public class ModEventHandlerClient {
 
         long currentTime = System.currentTimeMillis();
 
-        if (event.phase == TickEvent.Phase.START) {
-
-            // Периодическая проверка производительности (раз в секунду)
-            if (currentTime - lastPerformanceCheck > PERFORMANCE_CHECK_INTERVAL) {
-                lastPerformanceCheck = currentTime;
-                checkPerformanceWarnings(mc);
-            }
-
-            // TODO: Реализовать обработку пепельного шторма (BlockAshes.ashes)
-            // TODO: Реализовать обновление яркости (currentBrightness/lastBrightness)
-            // TODO: Реализовать проверку маски (ArmorUtil.isWearingEmptyMask)
+        // Периодическая проверка производительности (раз в секунду)
+        if (currentTime - lastPerformanceCheck > PERFORMANCE_CHECK_INTERVAL) {
+            lastPerformanceCheck = currentTime;
+            checkPerformanceWarnings(mc);
         }
 
-        if (event.phase == TickEvent.Phase.END) {
-            // Обработка ввода делается в ModConfigKeybindHandler.java
-
-            // Автоматическая деактивация VATS и тепловизора, если броня их не поддерживает
-            if (mc.player != null) {
-                if (vatsActive && ModPowerArmorItem.hasFSBArmor(mc.player)) {
-                    var chestplate = mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
-                    if (chestplate.getItem() instanceof ModPowerArmorItem armorItem) {
-                        if (!armorItem.getSpecs().hasVats) {
-                            vatsActive = false;
-                        }
-                    } else {
-                        vatsActive = false;
-                    }
-                } else if (vatsActive && !ModPowerArmorItem.hasFSBArmor(mc.player)) {
-                    vatsActive = false;
-                }
-
-                if (thermalActive && ModPowerArmorItem.hasFSBArmor(mc.player)) {
-                    var chestplate = mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
-                    if (chestplate.getItem() instanceof ModPowerArmorItem armorItem) {
-                        if (!armorItem.getSpecs().hasThermal) {
-                            thermalActive = false;
-                        }
-                    } else {
-                        thermalActive = false;
-                    }
-                } else if (thermalActive && !ModPowerArmorItem.hasFSBArmor(mc.player)) {
-                    thermalActive = false;
-                }
-            }
-
-            handleThermalSpectralFallback(mc);
-
-            // TODO: Реализовать обработку высоты шага для FSB брони
-            // TODO: Реализовать отдачу оружия
-        }
+        // TODO: Реализовать обработку пепельного шторма (BlockAshes.ashes)
+        // TODO: Реализовать обновление яркости (currentBrightness/lastBrightness)
+        // TODO: Реализовать проверку маски (ArmorUtil.isWearingEmptyMask)
     }
 
+    private static void clientTickEnd() {
+        Minecraft mc = Minecraft.getInstance();
+
+        if (mc.level == null || mc.player == null) {
+            return;
+        }
+
+        // Обработка ввода делается в ModConfigKeybindHandler.java
+
+        // Синхронизируем состояние с PowerArmorClientState и ModArmorFSB
+        vatsActive = com.hbm_m.powerarmor.PowerArmorClientState.isVATSActive();
+        thermalActive = com.hbm_m.powerarmor.PowerArmorClientState.isThermalActive();
+        if (mc.player != null) {
+            if (vatsActive && ModArmorFSB.hasFSBArmor(mc.player)) {
+                var chestplate = mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
+                if (!(chestplate.getItem() instanceof ModArmorFSB fsb) || !fsb.vats) {
+                    vatsActive = false;
+                }
+            } else {
+                vatsActive = false;
+            }
+
+            if (thermalActive && ModArmorFSB.hasFSBArmor(mc.player)) {
+                var chestplate = mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
+                if (!(chestplate.getItem() instanceof ModArmorFSB fsb) || !fsb.thermal) {
+                    thermalActive = false;
+                }
+            } else {
+                thermalActive = false;
+            }
+        }
+
+        handleThermalSpectralFallback(mc);
+
+        //? if < 1.21.1 {
+        if (mc.player != null) {
+            var tag = com.hbm_m.platform.MobHooks.getPersistentData(mc.player);
+            if (ModArmorFSB.hasFSBArmor(mc.player)
+                    && mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).getItem() instanceof ModArmorFSB fsb
+                    && fsb.stepSize > 0) {
+                tag.putBoolean("hbm_client_step_boosted", true);
+                mc.player.setMaxUpStep(Math.max(0.6F, (float) fsb.stepSize));
+            } else if (tag.getBoolean("hbm_client_step_boosted")) {
+                tag.putBoolean("hbm_client_step_boosted", false);
+                if (mc.player.maxUpStep() > 0.6F) mc.player.setMaxUpStep(0.6F);
+            }
+        }
+        //?}
+        // TODO: Реализовать отдачу оружия
+    }
 
     /**
      * Проверка производительности и вывод предупреждений
@@ -312,7 +317,7 @@ public class ModEventHandlerClient {
         }
 
         // Во всех режимах, кроме ORIGINAL_FALLBACK, вспомогательные эффекты не нужны.
-        if (ModClothConfig.get().thermalRenderMode != ModClothConfig.ThermalRenderMode.ORIGINAL_FALLBACK) {
+        if (ModClothConfig.get().graphicEffects.thermalRenderMode != ModClothConfig.ThermalRenderMode.ORIGINAL_FALLBACK) {
             clearSpectralHighlights(mc);
             clearSpectralNightVision(mc);
             return;
@@ -436,11 +441,12 @@ public class ModEventHandlerClient {
             return;
         }
 
+        com.hbm_m.client.PersistentInfoTooltips.append(stack, event.getToolTip());
+
         // TODO: Добавить сопротивление урону (DamageResistanceHandler.addInfo)
         // TODO: Добавить информацию о радиационной защите (HazmatRegistry)
         // TODO: Добавить информацию о модификациях брони (ArmorModHandler)
         // TODO: Добавить информацию о кастомных ядерных боеголовках
-        // TODO: Добавить QMAW и cannery подсказки
 
         // Пока добавим базовую подсказку для отладки
         if (event.getFlags().isAdvanced()) {
@@ -448,6 +454,12 @@ public class ModEventHandlerClient {
         }
     }
 
+    /**
+     * Сплеш-тексты главного меню: на Init.Post запоминаем ванильный (или чужой)
+     * сплеш как baseline, на Render.Pre с наивысшим приоритетом подменяем на наш
+     * с шансом 30%. На 1.21.1 TitleScreen создаёт сплеш лениво в init(), т.е. ДО
+     * Init.Post — baseline и подмена работают одинаково на обоих таргетах.
+     */
     @SubscribeEvent
     public static void onScreenInit(ScreenEvent.Init.Post event) {
         if (!(event.getScreen() instanceof TitleScreen ts)) return;
@@ -468,44 +480,45 @@ public class ModEventHandlerClient {
         }
     }
 
-    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onTitleRenderPre(ScreenEvent.Render.Pre event) {
         if (!(event.getScreen() instanceof TitleScreen ts)) return;
-    
+
         // если по шансам выбрали ваниллу - не вмешиваемся
         if (modSplashText == null) {
-            // опционально: если вдруг остался наш сплеш (редко), можно восстановить baseline
-            // restoreBaselineIfOurs(ts);
             return;
         }
-    
+
         SplashRenderer current = getSplash(ts);
-    
+
         // Вежливый режим: если другой мод поменял splash на что-то своё (не baseline и не наш),
         // то не перетираем его.
         if (COOPERATIVE_SPLASH) {
             boolean isOurs = (current != null && current == hbmmSplashRenderer);
             boolean isBaseline = (current == baselineSplash);
             boolean isEmpty = (current == null);
-    
+
             if (!(isOurs || isBaseline || isEmpty)) {
                 return;
             }
         }
-    
+
         // кэшируем объект SplashRenderer: создаём только если изменился текст
         if (hbmmSplashRenderer == null || !modSplashText.equals(hbmmSplashTextCached)) {
+            //? if <26.1 {
             hbmmSplashRenderer = new SplashRenderer(modSplashText);
+            //?} else
+            /*hbmmSplashRenderer = new SplashRenderer(net.minecraft.network.chat.Component.literal(modSplashText));*/
             hbmmSplashTextCached = modSplashText;
         }
-    
+
         setSplash(ts, hbmmSplashRenderer);
     }
 
     private static java.lang.reflect.Field resolveSplashField() {
         if (splashFieldResolved) return splashField;
         splashFieldResolved = true;
-    
+
         try {
             for (java.lang.reflect.Field f : TitleScreen.class.getDeclaredFields()) {
                 if (f.getType() == SplashRenderer.class) {
@@ -517,7 +530,7 @@ public class ModEventHandlerClient {
         } catch (Throwable t) {
             MainRegistry.LOGGER.warn("Failed to resolve TitleScreen splash field", t);
         }
-    
+
         return null;
     }
 
@@ -541,24 +554,23 @@ public class ModEventHandlerClient {
         }
     }
 
-
     /**
      * Получает случайный веселый сплеш-текст или null для ванильного сплеша
      * Кастомные сплеши появляются с шансом 30%
      */
     private static net.minecraft.network.chat.Component pickSplash() {
         double r = Math.random();
-    
+
         // 70% vanilla
         if (r < 0.70) {
             return null;
         }
-    
+
         // +0.2% rare (absolute)
         if (r < 0.702) {
             return net.minecraft.network.chat.Component.literal("Redditors aren't people!");
         }
-    
+
         // 29.8% normal mod splashes
         int rand = (int) (Math.random() * 26);
         String text = switch (rand) {
@@ -608,7 +620,7 @@ public class ModEventHandlerClient {
     // @SubscribeEvent
     // public static void onRenderPlayerPre(RenderPlayerEvent.Pre event) {
     //     // TODO: Реализовать невидимость (MainRegistry.proxy.isVanished)
-    //     // TODO: Реализовать плащи (RenderAccessoryUtility.getCloakFromPlayer)
+    //     // Capes (RenderAccessoryUtility.getCloakFromPlayer) are rendered via HbmPlayerCapes + ArmorAccessoryLayer.
     //     // TODO: Реализовать анимацию оружия (IHoldableWeapon)
     // }
 
@@ -675,7 +687,10 @@ public class ModEventHandlerClient {
      */
     @SubscribeEvent
     public static void onRenderItemInFrame(RenderItemInFrameEvent event) {
+        //? if <26.1 {
         ItemStack item = event.getItemStack();
+        //?} else
+        /*ItemStack item = ItemStack.EMPTY; // 26.x: nur noch der Render-State (ItemStackRenderState), Stub ohnehin ohne Wirkung*/
         Minecraft mc = Minecraft.getInstance();
 
         // TODO: Реализовать проверку для flame_pony и paper предметов
@@ -725,7 +740,7 @@ public class ModEventHandlerClient {
         if (!thermalActive) {
             return;
         }
-        if (ModClothConfig.get().thermalRenderMode != ModClothConfig.ThermalRenderMode.ORIGINAL_FALLBACK) {
+        if (ModClothConfig.get().graphicEffects.thermalRenderMode != ModClothConfig.ThermalRenderMode.ORIGINAL_FALLBACK) {
             return;
         }
 
@@ -788,6 +803,8 @@ public class ModEventHandlerClient {
      */
     @SubscribeEvent
     public static void onRenderGuiNuclearFlash(RenderGuiEvent.Post event) {
+        if (!com.hbm_m.config.ClientConfig.nukeHudFlash
+                || com.hbm_m.config.ModClothConfig.get().graphicEffects.disableNukeEffects) return;
         long currentTime = System.currentTimeMillis();
         if (currentTime - flashTimestamp >= FLASH_DURATION) return;
 
@@ -797,8 +814,10 @@ public class ModEventHandlerClient {
         if (brightness <= 0.01F) return;
 
         GuiGraphics guiGraphics = event.getGuiGraphics();
-        int w = event.getWindow().getGuiScaledWidth();
-        int h = event.getWindow().getGuiScaledHeight();
+        // guiWidth/guiHeight вместо event.getWindow() — у RenderGuiEvent на neoforge
+        // нет getWindow(); значения совпадают (габариты GUI-масштаба).
+        int w = guiGraphics.guiWidth();
+        int h = guiGraphics.guiHeight();
         int alpha = (int) (brightness * 255) << 24;
         int color = 0x00FFFFFF | alpha;
         guiGraphics.fill(-FLASH_PADDING, -FLASH_PADDING, w + FLASH_PADDING, h + FLASH_PADDING, color);
@@ -845,7 +864,7 @@ public class ModEventHandlerClient {
                 if (soundEvent != null) {
                     RandomSource random = level.getRandom();
                     float pitch = 0.9F + random.nextFloat() * 0.2F;
-                    level.playSound(player, player.getX(), player.getY(), player.getZ(), 
+                    level.playSound(player, player.getX(), player.getY(), player.getZ(),
                         soundEvent, SoundSource.PLAYERS, 0.2F, pitch);
                 }
             }
@@ -876,20 +895,21 @@ public class ModEventHandlerClient {
 
     public static boolean isThermalActive() {
         return thermalActive;
-    }  
+    }
 
+    //? if forge {
     /**
      * Рендерит оверлей тепловизора
      */
     public static void onRenderThermalOverlay(ForgeGui gui, GuiGraphics guiGraphics, float partialTick, int screenWidth, int screenHeight) {
         renderThermalOverlayHud(guiGraphics, partialTick, screenWidth, screenHeight);
     }
+    //?}
 
     /**
      * Loader-agnostic HUD hook для тепловизора.
      *
      * Forge: вызывается из {@link #onRenderThermalOverlay(ForgeGui, GuiGraphics, float, int, int)}.
-     * Fabric: вызывается из {@code ClientSetup.initClient()} через HudRenderCallback.
      */
     public static void renderThermalOverlayHud(GuiGraphics guiGraphics, float partialTick, int screenWidth, int screenHeight) {
         Minecraft mc = Minecraft.getInstance();
@@ -907,14 +927,9 @@ public class ModEventHandlerClient {
         }
 
         var chestplate = player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
-        if (!(chestplate.getItem() instanceof ModPowerArmorItem armorItem)) {
-            thermalActive = false;
-            return;
-        }
-
-        var specs = armorItem.getSpecs();
-        // Проверяем, поддерживает ли броня тепловизор
-        if (!specs.hasThermal) {
+        if (!ModArmorFSB.hasFSBArmor(player)
+                || !(chestplate.getItem() instanceof ModArmorFSB fsb)
+                || !fsb.thermal) {
             // Если броня не поддерживает тепловизор, деактивируем его
             thermalActive = false;
             return;
@@ -923,29 +938,16 @@ public class ModEventHandlerClient {
         guiGraphics.drawString(mc.font, "THERMAL VISION", 10, 10, 0x00FF00);
     }
 
-    /**
-     * Прицельный HUD для блоков {@link ILookOverlay}
-     */
-    @SubscribeEvent(priority = EventPriority.NORMAL)
-    public static void onRenderGuiPreBlockLookOverlays(RenderGuiEvent.Pre event) {
-        com.hbm_m.client.overlay.BlockLookOverlayHud.render(event.getGuiGraphics());
-    }
+    // Прицельный HUD блоков ILookOverlay переехал в ClientModEvents.onBlockLookOverlay
+    // (единая точка вызова для forge и neoforge — здесь оставался бы двойной рендер на 1.20.1).
 
     // TODO: Добавить методы для HUD оверлеев
     // TODO: Добавить методы для визуальных эффектов
     // TODO: Добавить методы для обработки ввода
     // Текстуры для предметов в рамках
-    //? if fabric && < 1.21.1 {
-    /*private static final ResourceLocation POSTER = new ResourceLocation(RefStrings.MODID, "textures/models/misc/poster.png");
-    *///?} else {
         private static final ResourceLocation POSTER = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/models/misc/poster.png");
-    //?}
 
-    //? if fabric && < 1.21.1 {
-    /*private static final ResourceLocation POSTER_CAT = new ResourceLocation(RefStrings.MODID, "textures/models/misc/poster_cat.png");
-    *///?} else {
         private static final ResourceLocation POSTER_CAT = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/models/misc/poster_cat.png");
-    //?}
 
 
     // ===== TODO ЗАГЛУШКИ ДЛЯ НЕРЕАЛИЗОВАННЫХ ФУНКЦИЙ =====
@@ -953,24 +955,10 @@ public class ModEventHandlerClient {
     // которая еще не портирована на 1.20.1
 
     /**
-     * TODO: Dodd RBMK диагностика
-     * Оригинальный код: onOverlayRender - DODD RBMK DIAGNOSTIC HOOK
-     * Требует: расширение {@link ILookOverlay}, RBMK система
-     * Сложность: Высокая - требует полной RBMK системы
-     */
-
-    /**
      * TODO: Рельсовая система (IRailNTM)
      * Оригинальный код: onOverlayRender - RailContext, IRailNTM
      * Требует: Полную рельсовую систему для поездов
      * Сложность: Очень высокая - комплексная физика движения
-     */
-
-    /**
-     * TODO: QMAW система (Quick Manual And Wiki)
-     * Оригинальный код: drawTooltip, clientTick - QMAWLoader, CanneryBase
-     * Требует: QMAW интерфейс, cannery систему
-     * Сложность: Средняя - требует контентной системы
      */
 
     /**
@@ -1009,7 +997,7 @@ public class ModEventHandlerClient {
      * TODO: RenderOverhead система
      * Оригинальный код: onRenderWorldLastEvent - RenderOverhead
      * Требует: Систему оверлейного рендеринга для маркеров и эффектов
-     * Сложность: Высокая - комплексный рендеринг
+     * Сложность: Высокая - комплексная физика движения
      */
 
     /**
@@ -1029,4 +1017,3 @@ public class ModEventHandlerClient {
     // TODO: Добавить вспомогательные методы
 
 }
-//?}

@@ -1,0 +1,13 @@
+{
+	"name": "Oil Refinery",
+	"icon": [
+		"hbm:tile.machine_refinery",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_refinery"
+		]
+	]
+}

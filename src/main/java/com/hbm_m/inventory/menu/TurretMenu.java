@@ -10,12 +10,12 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import com.hbm_m.platform.ModItemStackHandler;
 
-/** Generisches Menu fuer alle Turret-Varianten - siehe {@link TurretBaseBlockEntity}. */
+/** Generic menu for all turret variants - see {@link TurretBaseBlockEntity}. */
 @SuppressWarnings("UnstableApiUsage")
 public class TurretMenu extends AbstractContainerMenu implements ILongEnergyMenu {
 
@@ -25,23 +25,49 @@ public class TurretMenu extends AbstractContainerMenu implements ILongEnergyMenu
     private long clientEnergy;
     private long clientMaxEnergy;
 
-    private static final int PLAYER_INV_START = 10;
-    private static final int PLAYER_INV_END = 46;
+    /** Menu slots matching original ContainerTurretBase: 0 AI chip (98/27), 1-9 ammo, 10 battery.
+     *  BE inventory remains: 0-8 ammo, 9 battery, 10 chip. */
+    private static final int CHIP_MENU_SLOT = 0;
+    private static final int PLAYER_INV_START = 11;
+    private static final int PLAYER_INV_END = 47;
+    private static final int AMMO_MENU_START = 1;
     private static final int AMMO_SLOT_COUNT = 9;
     private static final int BATTERY_SLOT = 9;
+    private static final int BATTERY_MENU_SLOT = 10;
 
     public TurretMenu(int id, Inventory inv, FriendlyByteBuf extraData) {
-        this(id, inv, (TurretBaseBlockEntity) inv.player.level().getBlockEntity(extraData.readBlockPos()));
+        this(id, inv, getBlockEntity(inv, extraData));
+    }
+
+    private static TurretBaseBlockEntity getBlockEntity(Inventory inv, FriendlyByteBuf extraData) {
+        BlockEntity blockEntity = inv.player.level().getBlockEntity(extraData.readBlockPos());
+        if (blockEntity instanceof TurretBaseBlockEntity turret) return turret;
+        // На клиенте тайл может отсутствовать (реплей Flashback) — возвращаем null.
+        // На сервере отсутствие тайла — реальный баг, поэтому там падаем как раньше.
+        if (inv.player.level().isClientSide) return null;
+        throw new MenuBlockEntityMissingException("BlockEntity is not a TurretBaseBlockEntity");
     }
 
     public TurretMenu(int id, Inventory inv, BlockEntity entity) {
         super(ModMenuTypes.TURRET_MENU.get(), id);
 
-        this.blockEntity = (TurretBaseBlockEntity) entity;
+        this.blockEntity = entity instanceof TurretBaseBlockEntity turret ? turret : null;
         this.player = inv.player;
 
-        var handler = this.blockEntity.getInventory();
-        var container = new ModItemStackHandlerContainer(handler, this.blockEntity::setChanged);
+        // тайл может отсутствовать на клиенте (реплей Flashback) — подставляем пустую заглушку
+        var handler = this.blockEntity != null
+                ? this.blockEntity.getInventory()
+                : new ModItemStackHandler.Dummy(TurretBaseBlockEntity.CHIP_SLOT + 1);
+        var container = new ModItemStackHandlerContainer(handler,
+                this.blockEntity != null ? this.blockEntity::setChanged : () -> {});
+
+        // Original ContainerTurretBase: zuerst KI-Chip (98/27), dann 3x3 Munition, dann Batterie
+        this.addSlot(new Slot(container, TurretBaseBlockEntity.CHIP_SLOT, 98, 27) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return stack.is(com.hbm_m.item.ModItems.TURRET_CHIP.get());
+            }
+        });
 
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 3; col++) {
@@ -58,6 +84,22 @@ public class TurretMenu extends AbstractContainerMenu implements ILongEnergyMenu
 
         addPlayerInventory(inv);
         addPlayerHotbar(inv);
+
+        // Original openInventory(): "hbm:block.openC"
+        if (this.blockEntity != null && !inv.player.level().isClientSide) playTurretSound("hbm:block.openC");
+    }
+
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        // Original closeInventory(): "hbm:block.closeC"
+        if (this.blockEntity != null && !player.level().isClientSide) playTurretSound("hbm:block.closeC");
+    }
+
+    private void playTurretSound(String sound) {
+        var pos = blockEntity.getBlockPos();
+        blockEntity.getLevel().playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                com.hbm_m.sound.HbmSoundsNT.get(sound), net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
     }
 
     @Override
@@ -130,13 +172,19 @@ public class TurretMenu extends AbstractContainerMenu implements ILongEnergyMenu
                 }
                 slot.onQuickCraft(slotStack, itemstack);
             } else if (pIndex >= PLAYER_INV_START && pIndex < PLAYER_INV_END) {
-                if (blockEntity.isAcceptedAmmoPublic(slotStack)) {
-                    if (!this.moveItemStackTo(slotStack, 0, AMMO_SLOT_COUNT, false)) {
+                // Original: turret_chip goes into the AI slot
+                if (slotStack.is(com.hbm_m.item.ModItems.TURRET_CHIP.get())) {
+                    if (!this.moveItemStackTo(slotStack, CHIP_MENU_SLOT, CHIP_MENU_SLOT + 1, false)) {
+                        return ItemStack.EMPTY;
+                    }
+                // тайл может отсутствовать на клиенте (реплей Flashback)
+                } else if (blockEntity != null && blockEntity.isAcceptedAmmoPublic(slotStack)) {
+                    if (!this.moveItemStackTo(slotStack, AMMO_MENU_START, AMMO_MENU_START + AMMO_SLOT_COUNT, false)) {
                         return ItemStack.EMPTY;
                     }
                 } else {
                     boolean isEnergySource = ItemEnergyAccess.isEnergySource(slotStack);
-                    if (isEnergySource && !this.moveItemStackTo(slotStack, BATTERY_SLOT, BATTERY_SLOT + 1, false)) {
+                    if (isEnergySource && !this.moveItemStackTo(slotStack, BATTERY_MENU_SLOT, BATTERY_MENU_SLOT + 1, false)) {
                         return ItemStack.EMPTY;
                     } else if (!isEnergySource) {
                         return ItemStack.EMPTY;
@@ -161,20 +209,24 @@ public class TurretMenu extends AbstractContainerMenu implements ILongEnergyMenu
 
     @Override
     public boolean stillValid(Player pPlayer) {
-        return stillValid(ContainerLevelAccess.create(blockEntity.getLevel(), blockEntity.getBlockPos()), pPlayer, blockEntity.getBlockState().getBlock());
+        // тайл может отсутствовать на клиенте (реплей Flashback)
+        if (blockEntity == null) {
+            return false;
+        }
+        return MenuReach.stillValid(pPlayer, blockEntity, blockEntity.getBlockState().getBlock());
     }
 
     private void addPlayerInventory(Inventory i) {
         for (int y = 0; y < 3; ++y) {
             for (int x = 0; x < 9; ++x) {
-                this.addSlot(new Slot(i, x + y * 9 + 9, 8 + x * 18, 122 + y * 18));
+                this.addSlot(new Slot(i, x + y * 9 + 9, 8 + x * 18, 140 + y * 18));
             }
         }
     }
 
     private void addPlayerHotbar(Inventory i) {
         for (int x = 0; x < 9; ++x) {
-            this.addSlot(new Slot(i, x, 8 + x * 18, 180));
+            this.addSlot(new Slot(i, x, 8 + x * 18, 198));
         }
     }
 }

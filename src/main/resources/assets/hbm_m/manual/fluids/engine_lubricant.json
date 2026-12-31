@@ -1,0 +1,15 @@
+{
+	"name": "Engine Lubricant",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		18
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			18
+		]
+	]
+}

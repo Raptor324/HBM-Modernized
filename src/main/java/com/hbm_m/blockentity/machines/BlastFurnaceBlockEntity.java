@@ -1,21 +1,28 @@
 package com.hbm_m.blockentity.machines;
 
+import com.hbm_m.platform.PlatformHooks;
+
 import java.util.EnumMap;
 import java.util.Map;
-import java.util.Optional;
 
 import com.hbm_m.platform.ModItemStackHandler;
+import com.hbm_m.recipe.index.CachedRecipeResolver;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import com.hbm_m.block.ModBlocks;
-// Блок-энтити для Плавильной Печи, которая переплавляет два входных предмета в один выходной с использованием топлива.
 import com.hbm_m.block.machines.BlastFurnaceBlock;
+import com.hbm_m.blockentity.BaseHbmBlockEntity;
+import com.hbm_m.handler.pollution.PollutionHandler;
+import com.hbm_m.inventory.fluid.trait.PollutionType;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.inventory.menu.BlastFurnaceMenu;
 import com.hbm_m.item.ModItems;
-import com.hbm_m.item.tags_and_tiers.ModPowders;
+import com.hbm_m.item.material.MaterialShape;
+import com.hbm_m.item.material.ModMaterialItems;
+import com.hbm_m.item.material.ModMaterials;
 import com.hbm_m.recipe.BlastFurnaceRecipe;
+import com.hbm_m.platform.recipe.RecipeInputWrapper;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -37,25 +44,20 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import com.hbm_m.platform.StackNbt;
 //? if forge {
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.items.IItemHandler;
 //?}
+import net.minecraftforge.items.IItemHandler;
 
-//? if fabric {
-/*import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
-import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
-import net.fabricmc.fabric.api.transfer.v1.storage.base.CombinedStorage;
-import net.fabricmc.fabric.api.transfer.v1.storage.base.FilteringStorage;
-
-import java.util.ArrayList;
-import java.util.List;
-*///?}
 
 @SuppressWarnings("UnstableApiUsage")
-public class BlastFurnaceBlockEntity extends BlockEntity implements MenuProvider {
+public class BlastFurnaceBlockEntity extends BaseHbmBlockEntity implements MenuProvider, com.hbm_m.api.fluids.IFluidStandardSenderMK2 {
+
+    /** Original {@code TileEntityMachinePolluting(4, 50)}: three smoke tanks of 50 mB each, output to all neighbors. */
+    private final com.hbm_m.blockentity.SmokeTankSet smokeTanks = new com.hbm_m.blockentity.SmokeTankSet(50);
 
     private static final int FUEL_SLOT = 0;
     private static final int INPUT_SLOT_TOP = 1;
@@ -78,14 +80,12 @@ public class BlastFurnaceBlockEntity extends BlockEntity implements MenuProvider
             if (slot == OUTPUT_SLOT) {
                 return false;
             }
-            if (slot == FUEL_SLOT) {
-                return isFuel(stack);
-            }
+            // Original isItemValidForSlot: anything except the output slot
             return true;
         }
     };
 
-    /** Общий (loader-agnostic) доступ к инвентарю для меню/рендера. */
+    /** РћР±С‰РёР№ (loader-agnostic) РґРѕСЃС‚СѓРї Рє РёРЅРІРµРЅС‚Р°СЂСЋ РґР»СЏ РјРµРЅСЋ/СЂРµРЅРґРµСЂР°. */
     public ModItemStackHandler getInventory() {
         return itemHandler;
     }
@@ -93,11 +93,11 @@ public class BlastFurnaceBlockEntity extends BlockEntity implements MenuProvider
     //? if forge {
     private final Map<Direction, LazyOptional<IItemHandler>> sidedItemHandlers = new EnumMap<>(Direction.class);
     private LazyOptional<IItemHandler> lazyItemHandler = LazyOptional.empty();
-    //?}
-
-    //? if fabric {
-    /*private final Map<Direction, Storage<ItemVariant>> sidedStorages = new EnumMap<>(Direction.class);
+    //?} elif neoforge {
+    /*private final Map<Direction, com.hbm_m.platform.LazyCap<net.minecraftforge.items.IItemHandler>> sidedItemHandlers = new EnumMap<>(Direction.class);
+    private com.hbm_m.platform.LazyCap<net.minecraftforge.items.IItemHandler> lazyItemHandler = com.hbm_m.platform.LazyCap.empty();
     *///?}
+
 
     private final ContainerData data;
     private int progress;
@@ -178,48 +178,35 @@ public class BlastFurnaceBlockEntity extends BlockEntity implements MenuProvider
         lazyItemHandler.invalidate();
         sidedItemHandlers.values().forEach(LazyOptional::invalidate);
     }
-    //?}
-
-    //? if fabric {
+    //?} elif neoforge {
     /*@Override
-    public void setLevel(Level level) {
-        super.setLevel(level);
-        buildSidedStorages();
-    }
-
-    @Nullable
-    public Storage<ItemVariant> getItemStorage(@Nullable Direction side) {
-        if (side == null) return itemHandler.getStorage();
-        return sidedStorages.getOrDefault(side, null);
-    }
-
-    private void buildSidedStorages() {
-        sidedStorages.clear();
-        for (Direction dir : Direction.values()) {
-            sidedStorages.put(dir, buildStorageForSide(dir));
+    public void onLoad() {
+        super.onLoad();
+        lazyItemHandler = com.hbm_m.platform.LazyCap.of(() -> itemHandler);
+        sidedItemHandlers.clear();
+        for (Direction direction : Direction.values()) {
+            final Direction dir = direction;
+            sidedItemHandlers.put(dir, com.hbm_m.platform.LazyCap.of(() -> new DirectionalItemHandler(dir)));
         }
     }
 
-    @SuppressWarnings("UnstableApiUsage")
-    private Storage<ItemVariant> buildStorageForSide(Direction direction) {
-        List<Storage<ItemVariant>> parts = new ArrayList<>();
-        for (int s = 0; s < itemHandler.getSlots(); s++) {
-            final int slot = s;
-            parts.add(new FilteringStorage<>(itemHandler.getSlotStorage(slot)) {
-                @Override
-                protected boolean canInsert(ItemVariant resource) {
-                    return canInsertFromDirection(slot, direction)
-                            && itemHandler.isItemValid(slot, resource.toStack());
-                }
-                @Override
-                protected boolean canExtract(ItemVariant resource) {
-                    return canExtractFromDirection(slot);
-                }
-            });
+    @Override
+    public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
+        if (cap == com.hbm_m.platform.HbmCap.ITEM_HANDLER) {
+            if (side == null) return lazyItemHandler.cast();
+            return sidedItemHandlers.getOrDefault(side, lazyItemHandler).cast();
         }
-        return new CombinedStorage<>(parts);
+        return super.getHbmCapability(cap, side);
+    }
+
+    @Override
+    public void invalidateHbmCaps() {
+        super.invalidateHbmCaps();
+        lazyItemHandler.invalidate();
+        sidedItemHandlers.values().forEach(com.hbm_m.platform.LazyCap::invalidate);
     }
     *///?}
+
 
     public void drops() {
         SimpleContainer inventory = new SimpleContainer(itemHandler.getSlots());
@@ -240,26 +227,30 @@ public class BlastFurnaceBlockEntity extends BlockEntity implements MenuProvider
         return new BlastFurnaceMenu(containerId, playerInventory, this, this.data);
     }
 
+    
+    // (устраняет вложенный stonecutter-баг в load())
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        tag.put("inventory", itemHandler.serializeNBT());
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        tag.put("inventory", itemHandler.serialize( registries));
         tag.putInt("blast_furnace.progress", progress);
         tag.putInt("blast_furnace.fuel", fuel);
         tag.putInt("blast_furnace.side_upper", sideUpper);
         tag.putInt("blast_furnace.side_lower", sideLower);
         tag.putInt("blast_furnace.side_fuel", sideFuel);
-        super.saveAdditional(tag);
+        smokeTanks.writeToNBT(tag);
+        super.writeNbtData(tag, registries);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
-        itemHandler.deserializeNBT(tag.getCompound("inventory"));
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
+        itemHandler.deserialize(tag.getCompound("inventory"), registries);
         progress = tag.getInt("blast_furnace.progress");
         fuel = tag.getInt("blast_furnace.fuel");
         sideUpper = tag.getInt("blast_furnace.side_upper");
         sideLower = tag.getInt("blast_furnace.side_lower");
         sideFuel = tag.getInt("blast_furnace.side_fuel");
+        smokeTanks.readFromNBT(tag);
     }
 
     public void tick(Level level, BlockPos pos, BlockState state) {
@@ -268,19 +259,39 @@ public class BlastFurnaceBlockEntity extends BlockEntity implements MenuProvider
         }
 
         boolean dirty = false;
-        boolean wasBurning = isBurning();
+        boolean extension = hasExtension();
 
-        if (fuel < MAX_FUEL && tryConsumeFuelItem()) {
+        // Original: smoke to all six neighbors, with extension additionally upward above the extension
+        for (Direction dir : Direction.values()) {
+            for (com.hbm_m.inventory.fluid.tank.FluidTank tank : smokeTanks.tanks()) {
+                if (tank.getFill() > 0) tryProvide(tank, level, pos.relative(dir), dir);
+            }
+        }
+        if (extension) {
+            for (com.hbm_m.inventory.fluid.tank.FluidTank tank : smokeTanks.tanks()) {
+                if (tank.getFill() > 0) tryProvide(tank, level, pos.above(2), Direction.UP);
+            }
+        }
+
+        if (tryConsumeFuelItem()) {
             dirty = true;
         }
 
         boolean canProcess = hasRecipe() && fuel > 0;
         if (canProcess) {
-            fuel = Math.max(0, fuel - 1);
-            progress += getProgressPerTick();
+            fuel -= 1;
+            progress += extension ? 3 : 1;
             if (progress >= PROCESS_TIME) {
-                craftItem();
                 progress -= PROCESS_TIME;
+                craftItem();
+            }
+
+            if (fuel < 0) fuel = 0;
+
+            // Original: SOOT_PER_SECOND * (attachment ? 3 : 1), into the smoke tank first
+            if (level.getGameTime() % 20 == 0) {
+                smokeTanks.pollute(level, worldPosition, PollutionType.SOOT,
+                        PollutionHandler.SOOT_PER_SECOND * (extension ? 3 : 1));
             }
             dirty = true;
         } else if (progress != 0) {
@@ -288,18 +299,16 @@ public class BlastFurnaceBlockEntity extends BlockEntity implements MenuProvider
             dirty = true;
         }
 
-        if (wasBurning != isBurning()) {
-            level.setBlock(pos, state.setValue(BlastFurnaceBlock.LIT, isBurning()), 3);
+        // Original: MachineDiFurnace.updateBlockState(progress > 0), except when continuing seamlessly
+        boolean trigger = !(hasRecipe() && fuel > 0 && this.progress == 0);
+        if (trigger && state.getValue(BlastFurnaceBlock.LIT) != (this.progress > 0)) {
+            level.setBlock(pos, state.setValue(BlastFurnaceBlock.LIT, this.progress > 0), 3);
             dirty = true;
         }
 
         if (dirty) {
             setChanged();
         }
-    }
-
-    private int getProgressPerTick() {
-        return hasExtension() ? 3 : 1;
     }
 
     private boolean hasExtension() {
@@ -316,15 +325,14 @@ public class BlastFurnaceBlockEntity extends BlockEntity implements MenuProvider
             return false;
         }
         int value = getFuelValue(stack);
-        if (value <= 0) {
+        // NTM Space getItemPower(stack, canBreathe): without oxygen, only the lava bucket provides fuel value (breatheAir(0)
+        // only checks) - without the Space addon, always breathable
+        if (value > 0 && stack.getItem() != Items.LAVA_BUCKET && !breatheAir(0)) value = 0;
+        // Original: only refuel if the entire fuel value still fits
+        if (value <= 0 || fuel > MAX_FUEL - value) {
             return false;
         }
-
-        int newFuelLevel = Math.min(MAX_FUEL, fuel + value);
-        if (newFuelLevel == fuel) {
-            return false;
-        }
-        fuel = newFuelLevel;
+        fuel += value;
 
         Item remaining = stack.getItem().getCraftingRemainingItem();
         ItemStack remainder = remaining != null ? new ItemStack(remaining) : ItemStack.EMPTY;
@@ -336,11 +344,13 @@ public class BlastFurnaceBlockEntity extends BlockEntity implements MenuProvider
     }
 
     private boolean hasRecipe() {
-        Optional<BlastFurnaceRecipe> recipe = getCurrentRecipe();
-        if (recipe.isEmpty() || level == null) {
+        BlastFurnaceRecipe recipe = getCurrentRecipe();
+        if (recipe == null || level == null) {
             return false;
         }
-        ItemStack result = recipe.get().getResultItem(level.registryAccess());
+        // canAcceptResult depends on output-slot state outside the scan signature —
+        // re-evaluated per tick against the cached recipe (CachedRecipeResolver CONTRACT 1).
+        ItemStack result = recipe.getResultItem(level.registryAccess());
         return !result.isEmpty() && canAcceptResult(result);
     }
 
@@ -353,26 +363,41 @@ public class BlastFurnaceBlockEntity extends BlockEntity implements MenuProvider
 
     private static boolean canItemStacksStack(ItemStack a, ItemStack b) {
         if (a.isEmpty() || !a.is(b.getItem())) return false;
-        return ItemStack.isSameItemSameTags(a, b);
+        return StackNbt.sameItemSameTags(a, b);
     }
 
-    private Optional<BlastFurnaceRecipe> getCurrentRecipe() {
+    /** Кэшированный скан рецептов: подпись — оба входных слота, сканер — только матч по списку. */
+    private final CachedRecipeResolver<BlastFurnaceRecipe> recipeResolver = new CachedRecipeResolver<>();
+
+    @Nullable
+    private BlastFurnaceRecipe getCurrentRecipe() {
         if (level == null) {
-            return Optional.empty();
+            return null;
         }
-        SimpleContainer inventory = new SimpleContainer(itemHandler.getSlots());
-        for (int i = 0; i < itemHandler.getSlots(); i++) {
-            inventory.setItem(i, itemHandler.getStackInSlot(i));
-        }
-        return level.getRecipeManager().getRecipeFor(BlastFurnaceRecipe.Type.INSTANCE, inventory, level);
+        long signature = CachedRecipeResolver.sign(1,
+                StackNbt.fingerprint(itemHandler.getStackInSlot(INPUT_SLOT_TOP)),
+                StackNbt.fingerprint(itemHandler.getStackInSlot(INPUT_SLOT_BOTTOM)));
+        return recipeResolver.resolve(level, BlastFurnaceRecipe.Type.INSTANCE, signature, (lvl, all) -> {
+            SimpleContainer inventory = new SimpleContainer(itemHandler.getSlots());
+            for (int i = 0; i < itemHandler.getSlots(); i++) {
+                inventory.setItem(i, itemHandler.getStackInSlot(i));
+            }
+            RecipeInputWrapper wrapper = new RecipeInputWrapper(inventory);
+            for (BlastFurnaceRecipe recipe : all) {
+                if (!recipe.isNT() && recipe.matchesRecipe(wrapper, lvl)) {
+                    return recipe;
+                }
+            }
+            return null;
+        });
     }
 
     private void craftItem() {
-        Optional<BlastFurnaceRecipe> recipe = getCurrentRecipe();
-        if (recipe.isEmpty() || level == null) {
+        BlastFurnaceRecipe recipe = getCurrentRecipe();
+        if (recipe == null || level == null) {
             return;
         }
-        ItemStack result = recipe.get().getResultItem(level.registryAccess()).copy();
+        ItemStack result = recipe.getResultItem(level.registryAccess()).copy();
 
         itemHandler.extractItem(INPUT_SLOT_TOP, 1, false);
         itemHandler.extractItem(INPUT_SLOT_BOTTOM, 1, false);
@@ -394,38 +419,36 @@ public class BlastFurnaceBlockEntity extends BlockEntity implements MenuProvider
         return getFuelValue(stack) > 0;
     }
 
+    /** Original {@code TileEntityDiFurnace.getItemPower} (original meta items = one ID per variant). */
     private static int getFuelValue(ItemStack stack) {
         Item item = stack.getItem();
-        if (item == Items.LAVA_BUCKET) {
-            return 12_800;
-        }
-        if (item == Items.COAL || item == Items.CHARCOAL) {
-            return 200;
-        }
-        if (item == Items.COAL_BLOCK) {
-            return 2_000;
-        }
-        if (item == Items.BLAZE_ROD) {
-            return 1_000;
-        }
-        if (item == Items.DRIED_KELP) {
-            return 15;
-        }
-        if (item == Items.DRIED_KELP_BLOCK) {
-            return 150;
-        }
-        if (item == Items.BLAZE_POWDER) {
-            return 300;
-        }
-        if (item == ModItems.LIGNITE.get()) {
-            return 150;
-        }
-        // Coal powder (original: powder_coal 200)
-        if (item == ModItems.getPowders(ModPowders.COAL).get()) {
-            return 200;
-        }
-        return 0;
+        if (item == Items.COAL || item == Items.CHARCOAL) return 200; // Items.coal incl. charcoal (meta 1)
+        if (item == Items.COAL_BLOCK) return 2000;
+        if (item == ModBlocks.BLOCK_COKE_COAL.get().asItem() || item == ModBlocks.BLOCK_COKE_LIGNITE.get().asItem()
+                || item == ModBlocks.BLOCK_COKE_PETROLEUM.get().asItem()) return 4000;
+        if (item == Items.LAVA_BUCKET) return 12800;
+        if (item == Items.BLAZE_ROD) return 1000;
+        if (item == Items.BLAZE_POWDER) return 300;
+        if (item == Items.DRIED_KELP) return 15;
+        if (item == Items.DRIED_KELP_BLOCK) return 150;
+        if (item == ModItems.LIGNITE.get()) return 150;
+        String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString();
+        if (id.equals("hbm_m:lignite_powder")) return 150;
+        if (item == ModMaterialItems.item(ModMaterials.COAL, MaterialShape.POWDER)) return 200;
+        if (item == ModItems.COAL_BRIQUETTE.get() || item == ModItems.LIGNITE_BRIQUETTE.get()
+                || item == ModItems.SAWDUST_BRIQUETTE.get() || item == ModItems.PEAT_BRIQUETTE.get()) return 200;
+        if (item == ModItems.COAL_COKE.get() || item == ModItems.LIGNITE_COKE.get() || item == ModItems.COKE_PETROLEUM.get()) return 400;
+        if (item == ModItems.SOLID_FUEL.get()) return 400;
+        // E4 (fork, addon only): powder_coke 400
+        return com.hbm_m.api.space.SpaceApi.fork().blastFurnaceFuel(stack);
     }
+
+    // -- Rauch (Original TileEntityMachinePolluting) --
+
+    @Override public com.hbm_m.inventory.fluid.tank.FluidTank[] getSendingTanks() { return smokeTanks.tanks(); }
+    /** Original {@code getAllTanks}: empty - the smoke tanks are output-only. */
+    @Override public com.hbm_m.inventory.fluid.tank.FluidTank[] getAllTanks() { return new com.hbm_m.inventory.fluid.tank.FluidTank[0]; }
+    @Override public boolean isLoaded() { return level != null && !isRemoved() && level.isLoaded(worldPosition); }
 
     public void cycleSide(int slot) {
         switch (slot) {
@@ -481,19 +504,6 @@ public class BlastFurnaceBlockEntity extends BlockEntity implements MenuProvider
         return slot == OUTPUT_SLOT;
     }
 
-    @Nullable
-    @Override
-    public Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    @Override
-    public CompoundTag getUpdateTag() {
-        return saveWithoutMetadata();
-    }
-
-    // ─────────────────── DirectionalItemHandler (Forge only) ─────────────────
-
     //? if forge {
     private class DirectionalItemHandler implements IItemHandler {
         private final Direction direction;
@@ -524,5 +534,50 @@ public class BlastFurnaceBlockEntity extends BlockEntity implements MenuProvider
             return itemHandler.isItemValid(slot, stack) && canInsertFromDirection(slot, direction);
         }
     }
-    //?}
+    //?} elif neoforge {
+    /*private final class DirectionalItemHandler implements net.minecraftforge.items.IItemHandler {
+        private final net.minecraft.core.Direction direction;
+
+        private DirectionalItemHandler(net.minecraft.core.Direction direction) { this.direction = direction; }
+
+        @Override public int getSlots() { return itemHandler.getSlots(); }
+
+        @Override public ItemStack getStackInSlot(int slot) { return itemHandler.getStackInSlot(slot); }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            if (!canInsertFromDirection(slot, direction) || !itemHandler.isItemValid(slot, stack)) return stack;
+            return itemHandler.insertItem(slot, stack, simulate);
+        }
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            if (!canExtractFromDirection(slot)) return ItemStack.EMPTY;
+            return itemHandler.extractItem(slot, amount, simulate);
+        }
+
+        @Override public int getSlotLimit(int slot) { return itemHandler.getSlotLimit(slot); }
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return itemHandler.isItemValid(slot, stack) && canInsertFromDirection(slot, direction);
+        }
+    }
+
+    private final java.util.EnumMap<net.minecraft.core.Direction, DirectionalItemHandler> neoSidedHandlers =
+            new java.util.EnumMap<>(net.minecraft.core.Direction.class);
+    *///?}
+
+    @Override
+    public @Nullable Object getItemHandler(@Nullable net.minecraft.core.Direction side) {
+        //? if forge {
+        if (side == null) return this.itemHandler;
+        return this.sidedItemHandlers.getOrDefault(side, this.lazyItemHandler).resolve().orElse(null);
+        //?} elif neoforge {
+        /*if (side == null) return this.itemHandler;
+        return neoSidedHandlers.computeIfAbsent(side, DirectionalItemHandler::new);
+        *///?} else {
+        /*return this.itemHandler;
+        *///?}
+    }
 }

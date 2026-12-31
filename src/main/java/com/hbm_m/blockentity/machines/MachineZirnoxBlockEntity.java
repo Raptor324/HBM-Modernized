@@ -15,7 +15,6 @@ import com.hbm_m.inventory.fluid.tank.FluidTank;
 import com.hbm_m.inventory.menu.MachineZirnoxMenu;
 import com.hbm_m.item.ModItems;
 import com.hbm_m.item.industrial.ZirnoxRodItem;
-import com.hbm_m.item.liquids.FluidBarrelItem;
 import com.hbm_m.item.tags_and_tiers.ModTags;
 
 import dev.architectury.fluid.FluidStack;
@@ -38,16 +37,13 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.AABB;
 
-//? if forge {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
 
 @SuppressWarnings("UnstableApiUsage")
-public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2, IMultiblockSidedIO {
+public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2, IMultiblockSidedIO,
+        com.hbm_m.api.redstoneoverradio.IRORValueProvider, com.hbm_m.api.redstoneoverradio.IRORInteractive {
 
     public static final int INVENTORY_SIZE   = 28;
     public static final int ROD_SLOT_COUNT   = 24;
@@ -58,9 +54,10 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
 
     public static final long MAX_HEAT      = 100_000;
     public static final long MAX_PRESSURE  = 100_000;
-    public static final int  STEAM_MAX     = 32_000;
+    /** Original: steam 8000, carbonDioxide 16000, water 32000. */
+    public static final int  STEAM_MAX     = 8_000;
     public static final int  CO2_MAX       = 16_000;
-    public static final int  WATER_MAX     = 64_000;
+    public static final int  WATER_MAX     = 32_000;
 
     private static final int[] NEIGHBOR_MASK_0  = {1, 7};
     private static final int[] NEIGHBOR_MASK_1  = {0, 2, 8};
@@ -95,23 +92,21 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
     public boolean isOn            = false;
     public boolean redstonePowered = false;
     private int output = 0;
+    /** Original: "This is just for RoR to choose which slot to pull info from". */
+    private int rorSlot = 0;
 
     private Set<Direction> allowedFluidSides = EnumSet.noneOf(Direction.class);
     private boolean fluidSidesFromMultiblockStructure = false;
-
-    //? if forge {
-    private final LazyOptional<IFluidHandler> lazyFluidHandler;
-    //?}
 
     public MachineZirnoxBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.ZIRNOX_BE.get(), pos, state, INVENTORY_SIZE, 0L, 0L);
         this.waterTank = new FluidTank(Fluids.WATER, WATER_MAX);
         this.co2Tank = new FluidTank(ModFluids.CARBONDIOXIDE.getSource(), CO2_MAX);
         this.steamTank = new FluidTank(ModFluids.SUPERHOTSTEAM.getSource(), STEAM_MAX);
-        //? if forge {
-        this.lazyFluidHandler = LazyOptional.of(() -> new UnifiedFluidHandler(this));
-        //?}
     }
+
+    @Override public int getFloorCount() { return 3 * 3; }
+    @Override public BlockPos getFloorPosFromIndex(int index) { return this.standardFloor5x5(index); }
 
     public static void tick(Level level, BlockPos pos, BlockState state, MachineZirnoxBlockEntity be) {
         if (!level.isClientSide) {
@@ -120,6 +115,7 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
     }
 
     private void update(Level level, BlockPos pos) {
+        this.checkTilt(TiltType.CONFIG, true);
         int  oldCo2      = co2Tank.getFill();
         int  oldWater    = waterTank.getFill();
         int  oldSteam    = steamTank.getFill();
@@ -135,6 +131,8 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
             for (int slot = 0; slot < ROD_SLOT_COUNT; slot++) {
                 ItemStack stack = inventory.getStackInSlot(slot);
                 if (!stack.isEmpty() && stack.getItem() instanceof ZirnoxRodItem) decay(slot);
+                else if (stack.is(ModItems.METEORITE_SWORD_BRED.get()))
+                    inventory.setStackInSlot(slot, new ItemStack(ModItems.METEORITE_SWORD_IRRADIATED.get()));
             }
         }
 
@@ -144,27 +142,37 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
         if (heat > 0 && heat < MAX_HEAT) {
             if (waterTank.getFill() > 0 && co2Tank.getFill() > 0 && steamTank.getFill() < STEAM_MAX) {
                 generateSteam();
-                long cooling = Math.max(1L, (heat * pressure) / 1_000_000L);
-                heat = Math.max(0L, heat - cooling);
+                // Original: heat -= (int) (heat * pressure / 1000000F)
+                heat -= (int) ((float) heat * (float) pressure / 1000000F);
             } else {
-                heat = Math.max(0L, heat - 10L);
+                heat -= 10;
+            }
+
+            if (level != null && level.getGameTime() % 100 == 0) {
+                com.hbm_m.satellite.RayScanEvents.reportEvent(level, worldPosition, com.hbm_m.satellite.RayScanEvents.INFO_NUCLEAR, 200);
             }
         }
 
-        // Push steam out / pull water in via pipes
-        for (Direction dir : Direction.values()) {
+        // Push steam out / pull water in via pipes (Original: no ports when tipped)
+        // trySubscribe (registration only, idempotent) stays behind the probeDue(20) gate —
+        // pipe connections don't change per-tick, event/miss self-heals within 1 s.
+        // tryProvide runs EVERY tick: its second branch is a DIRECT push to the adjacent
+        // receiver, and gating it would divide steam throughput. The fill check skips the
+        // probe while the steam tank is empty.
+        boolean subscribeDue = probeDue(20);
+        if (!this.tilted) for (Direction dir : Direction.values()) {
             if (fluidSidesFromMultiblockStructure) {
                 if (!allowedFluidSides.contains(dir)) continue;
             } else if (!allowedFluidSides.isEmpty() && !allowedFluidSides.contains(dir)) {
                 continue;
             }
             BlockPos pipePos = pos.relative(dir);
-            BlockEntity pipeBe = level.getBlockEntity(pipePos);
-            if (!(pipeBe instanceof com.hbm_m.api.fluids.IFluidConnectorMK2)) continue;
-
             if (steamTank.getFill() > 0) {
                 tryProvide(steamTank, level, pipePos, dir);
             }
+            if (!subscribeDue) continue;
+            BlockEntity pipeBe = level.getBlockEntity(pipePos);
+            if (!(pipeBe instanceof com.hbm_m.api.fluids.IFluidConnectorMK2)) continue;
             if (waterTank.getFill() < waterTank.getMaxFill()) {
                 trySubscribe(Fluids.WATER, level, pipePos, dir);
             }
@@ -247,8 +255,8 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
     // ── NBT ───────────────────────────────────────────────────────────────
 
     @Override
-    public void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries);
         CompoundTag wt = new CompoundTag(); waterTank.writeToNBT(wt, "water"); tag.put("WaterTank", wt);
         CompoundTag ct = new CompoundTag(); co2Tank.writeToNBT(ct, "co2"); tag.put("Co2Tank", ct);
         CompoundTag st = new CompoundTag(); steamTank.writeToNBT(st, "steam"); tag.put("SteamTank", st);
@@ -257,11 +265,19 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
         tag.putBoolean("isOn", isOn);
         tag.putBoolean("redstonePowered", redstonePowered);
         tag.putInt("output", output);
+        tag.putInt("rorSlot", rorSlot);
+        // The multiblock's controller side configuration is applied only when the structure is
+        // placed or rebuilt, never on chunk load: without persisting it, a restart re-opened the
+        // face the structure had deliberately closed.
+        int fluidSideMask = 0;
+        for (Direction dir : allowedFluidSides) fluidSideMask |= (1 << dir.get3DDataValue());
+        tag.putInt("AllowedFluidSides", fluidSideMask);
+        tag.putBoolean("FluidSidesFromMbStructure", fluidSidesFromMultiblockStructure);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
         if (tag.contains("WaterTank")) waterTank.readFromNBT(tag.getCompound("WaterTank"), "water");
         if (tag.contains("Co2Tank")) co2Tank.readFromNBT(tag.getCompound("Co2Tank"), "co2");
         if (tag.contains("SteamTank")) steamTank.readFromNBT(tag.getCompound("SteamTank"), "steam");
@@ -273,6 +289,16 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
         isOn           = tag.getBoolean("isOn");
         redstonePowered= tag.getBoolean("redstonePowered");
         output         = tag.getInt("output");
+        rorSlot        = tag.getInt("rorSlot");
+        if (rorSlot < 0 || rorSlot >= ROD_SLOT_COUNT) rorSlot = 0;
+        if (tag.contains("AllowedFluidSides")) {
+            int fluidSideMask = tag.getInt("AllowedFluidSides");
+            allowedFluidSides.clear();
+            for (Direction dir : Direction.values()) {
+                if ((fluidSideMask & (1 << dir.get3DDataValue())) != 0) allowedFluidSides.add(dir);
+            }
+        }
+        fluidSidesFromMultiblockStructure = tag.getBoolean("FluidSidesFromMbStructure");
     }
 
     // ── Redstone ──────────────────────────────────────────────────────────
@@ -293,21 +319,17 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
         return Math.max(0L, byTank + byHeat);
     }
 
+    /** 1:1 {@code generateSteam}: water and steam are capped independently of each other (as in the original). */
     private void generateSteam() {
-        if (heat <= 10_256L) return;
+        if (this.heat > 10256) {
+            float mult = 7.5F; // was 5 originally
+            int cycle = (int) ((((float) heat - 10256F) / (float) MAX_HEAT) * Math.min(((float) co2Tank.getFill() / 14000F), 1F) * 25F * mult);
+            this.output = cycle;
 
-        double efficiency = Math.min((double) co2Tank.getFill() / 14_000.0D, 1.0D);
-        int cycle = (int) ((((double) heat - 10_256.0D) / (double) MAX_HEAT) * efficiency * 25.0D * 5.0D);
-        if (cycle <= 0) return;
-
-        int space = STEAM_MAX - steamTank.getFill();
-        int water = waterTank.getFill();
-        int transfer = Math.min(cycle, Math.min(water, space));
-        if (transfer <= 0) return;
-
-        output = transfer;
-        waterTank.drainMb(transfer);
-        steamTank.fillMb(ModFluids.SUPERHOTSTEAM.getSource(), transfer);
+            waterTank.setFill(waterTank.getFill() - cycle);
+            // setFill clamps itself to 0..tankSize - like the two clamps in the original
+            steamTank.setFill(Math.min(steamTank.getFill() + cycle, steamTank.getMaxFill()));
+        }
     }
 
     private void processFluidInputs() {
@@ -341,41 +363,67 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
                 if (destroyed.hasProperty(property)) destroyed = copyPropertyUnsafe(destroyed, current, property);
             }
             level.setBlock(worldPosition, destroyed, 3);
-            spawnDebrisBurst((ServerLevel) level);
-            ExplosionNukeGeneric.incrementRad(level,
-                worldPosition.getX() + 0.5D, worldPosition.getY() + 1.0D, worldPosition.getZ() + 0.5D, 35F);
-            level.explode(null,
-                worldPosition.getX() + 0.5D, worldPosition.getY() + 1.0D, worldPosition.getZ() + 0.5D,
-                8.0F, Level.ExplosionInteraction.BLOCK);
+            level.playSound(null, worldPosition.getX(), worldPosition.getY() + 2, worldPosition.getZ(),
+                com.hbm_m.sound.HbmSoundsNT.get("hbm:block.rbmk_explosion"), net.minecraft.sounds.SoundSource.BLOCKS, 10.0F, 1.0F);
+            // Original: worldObj.createExplosion(null, x, y + 3, z, 12.0F, true) — isFlaming=true.
+            level.explode(null, worldPosition.getX(), worldPosition.getY() + 3, worldPosition.getZ(),
+                12.0F, true, Level.ExplosionInteraction.BLOCK);
+            zirnoxDebris();
+            ExplosionNukeGeneric.waste(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), 35);
+            // Everyone within 100 blocks gets credited, exactly as the original does - there is
+            // no single player to blame for a runaway reactor.
+            com.hbm_m.advancement.ModAdvancements.grantNearby(level,
+                worldPosition.getX() + 0.5D, worldPosition.getY() + 0.5D, worldPosition.getZ() + 0.5D,
+                100D, com.hbm_m.advancement.ModAdvancements.ZIRNOX_BOOM);
+            // Original: radMark for radiation elementals
+            if (com.hbm_m.config.MobConfig.enableElementals()) {
+                for (net.minecraft.world.entity.player.Player p : level.getEntitiesOfClass(net.minecraft.world.entity.player.Player.class,
+                        new net.minecraft.world.phys.AABB(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5,
+                                worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5).inflate(100, 100, 100))) {
+                    if (p instanceof net.minecraft.server.level.ServerPlayer sp) com.hbm_m.handler.BossSpawnHandler.markForRadBeasts(sp);
+                }
+            }
         }
     }
 
-    private void spawnDebrisBurst(ServerLevel level) {
-        double x = worldPosition.getX() + 0.5D;
-        double y = worldPosition.getY() + 2.0D;
-        double z = worldPosition.getZ() + 0.5D;
+    /** 1:1 {@code spawnDebris}: starts 4 above the core, concrete steeper, heat exchangers flat and sideways. */
+    private void spawnDebris(com.hbm_m.entity.projectile.ZirnoxDebrisEntity.DebrisType type) {
+        var debris = com.hbm_m.entity.projectile.ZirnoxDebrisEntity.create(level, worldPosition.getX() + 0.5D, worldPosition.getY() + 4D, worldPosition.getZ() + 0.5D, type);
+        double mx = level.random.nextGaussian() * 0.75D;
+        double mz = level.random.nextGaussian() * 0.75D;
+        double my = 0.01D + level.random.nextDouble() * 1.25D;
 
-        level.sendParticles(ParticleTypes.EXPLOSION,   x, y, z, 10,  1.2D, 0.8D, 1.2D, 0.02D);
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, x, y, z, 80,  2.5D, 1.2D, 2.5D, 0.03D);
-        level.sendParticles(ParticleTypes.FLAME,       x, y, z, 60,  2.0D, 1.0D, 2.0D, 0.05D);
-        level.sendParticles(ParticleTypes.ASH,         x, y, z, 100, 2.5D, 1.5D, 2.5D, 0.01D);
+        if (type == com.hbm_m.entity.projectile.ZirnoxDebrisEntity.DebrisType.CONCRETE) {
+            mx *= 0.25D;
+            my += level.random.nextDouble();
+            mz *= 0.25D;
+        }
 
-        com.hbm_m.entity.projectile.ZirnoxDebrisEntity.DebrisType[] types = {
-            com.hbm_m.entity.projectile.ZirnoxDebrisEntity.DebrisType.BLANK,
-            com.hbm_m.entity.projectile.ZirnoxDebrisEntity.DebrisType.ELEMENT,
-            com.hbm_m.entity.projectile.ZirnoxDebrisEntity.DebrisType.SHRAPNEL,
-            com.hbm_m.entity.projectile.ZirnoxDebrisEntity.DebrisType.CONCRETE,
-            com.hbm_m.entity.projectile.ZirnoxDebrisEntity.DebrisType.EXCHANGER
-        };
-        int[] counts = {4, 3, 5, 2, 2};
-        for (int t = 0; t < types.length; t++) {
-            for (int i = 0; i < counts[t]; i++) {
-                var debris = com.hbm_m.entity.projectile.ZirnoxDebrisEntity.create(level, x, y, z, types[t]);
-                double speed = 0.3D + level.random.nextDouble() * 0.5D;
-                double angle = level.random.nextDouble() * Math.PI * 2;
-                debris.setDeltaMovement(Math.cos(angle) * speed, 0.4D + level.random.nextDouble() * 0.6D, Math.sin(angle) * speed);
-                level.addFreshEntity(debris);
-            }
+        if (type == com.hbm_m.entity.projectile.ZirnoxDebrisEntity.DebrisType.EXCHANGER) {
+            mx += 0.5D;
+            my *= 0.1D;
+            mz += 0.5D;
+        }
+
+        debris.setDeltaMovement(mx, my, mz);
+        level.addFreshEntity(debris);
+    }
+
+    /** 1:1 {@code zirnoxDebris}. */
+    private void zirnoxDebris() {
+        for (int i = 0; i < 2; i++) {
+            spawnDebris(com.hbm_m.entity.projectile.ZirnoxDebrisEntity.DebrisType.EXCHANGER);
+        }
+
+        for (int i = 0; i < 20; i++) {
+            spawnDebris(com.hbm_m.entity.projectile.ZirnoxDebrisEntity.DebrisType.CONCRETE);
+            spawnDebris(com.hbm_m.entity.projectile.ZirnoxDebrisEntity.DebrisType.BLANK);
+        }
+
+        for (int i = 0; i < 10; i++) {
+            spawnDebris(com.hbm_m.entity.projectile.ZirnoxDebrisEntity.DebrisType.ELEMENT);
+            spawnDebris(com.hbm_m.entity.projectile.ZirnoxDebrisEntity.DebrisType.GRAPHITE);
+            spawnDebris(com.hbm_m.entity.projectile.ZirnoxDebrisEntity.DebrisType.SHRAPNEL);
         }
     }
 
@@ -412,17 +460,17 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
 
     private RodSpec getRodSpec(ItemStack stack) {
         if (stack.isEmpty()) return null;
-        if (stack.is(ModItems.ROD_ZIRNOX_NATURAL_URANIUM_FUEL.get()))   return new RodSpec(250_000, 30,  false, new ItemStack(ModItems.ROD_ZIRNOX_URANIUM_FUEL_DEPLETED.get()));
-        if (stack.is(ModItems.ROD_ZIRNOX_URANIUM_FUEL.get()))           return new RodSpec(200_000, 50,  false, new ItemStack(ModItems.ROD_ZIRNOX_URANIUM_FUEL_DEPLETED.get()));
-        if (stack.is(ModItems.ROD_ZIRNOX_TH232.get()))                  return new RodSpec(20_000,  0,   true,  new ItemStack(ModItems.ROD_ZIRNOX_THORIUM_FUEL.get()));
-        if (stack.is(ModItems.ROD_ZIRNOX_THORIUM_FUEL.get()))           return new RodSpec(200_000, 40,  false, new ItemStack(ModItems.ROD_ZIRNOX_THORIUM_FUEL_DEPLETED.get()));
-        if (stack.is(ModItems.ROD_ZIRNOX_MOX_FUEL.get()))               return new RodSpec(165_000, 75,  false, new ItemStack(ModItems.ROD_ZIRNOX_MOX_FUEL_DEPLETED.get()));
-        if (stack.is(ModItems.ROD_ZIRNOX_PLUTONIUM_FUEL.get()))         return new RodSpec(175_000, 65,  false, new ItemStack(ModItems.ROD_ZIRNOX_PLUTONIUM_FUEL_DEPLETED.get()));
-        if (stack.is(ModItems.ROD_ZIRNOX_U233_FUEL.get()))              return new RodSpec(150_000, 100, false, new ItemStack(ModItems.ROD_ZIRNOX_U233_FUEL_DEPLETED.get()));
-        if (stack.is(ModItems.ROD_ZIRNOX_U235_FUEL.get()))              return new RodSpec(165_000, 85,  false, new ItemStack(ModItems.ROD_ZIRNOX_U235_FUEL_DEPLETED.get()));
-        if (stack.is(ModItems.ROD_ZIRNOX_LES_FUEL.get()))               return new RodSpec(150_000, 150, false, new ItemStack(ModItems.ROD_ZIRNOX_LES_FUEL_DEPLETED.get()));
-        if (stack.is(ModItems.ROD_ZIRNOX_LITHIUM.get()))                return new RodSpec(20_000,  0,   true,  new ItemStack(ModItems.ROD_ZIRNOX_TRITIUM.get()));
-        if (stack.is(ModItems.ROD_ZIRNOX_ZFB_MOX.get()))               return new RodSpec(50_000,  35,  false, new ItemStack(ModItems.ROD_ZIRNOX_ZFB_MOX_DEPLETED.get()));
+        if (stack.is(ModItems.ROD_ZIRNOX_NATURAL_URANIUM_FUEL.get()))   return new RodSpec("NATURAL_URANIUM_FUEL", 250_000, 30,  false, new ItemStack(ModItems.ROD_ZIRNOX_NATURAL_URANIUM_FUEL_DEPLETED.get()));
+        if (stack.is(ModItems.ROD_ZIRNOX_URANIUM_FUEL.get()))           return new RodSpec("URANIUM_FUEL", 200_000, 50,  false, new ItemStack(ModItems.ROD_ZIRNOX_URANIUM_FUEL_DEPLETED.get()));
+        if (stack.is(ModItems.ROD_ZIRNOX_TH232.get()))                  return new RodSpec("TH232", 20_000,  0,   true,  new ItemStack(ModItems.ROD_ZIRNOX_THORIUM_FUEL.get()));
+        if (stack.is(ModItems.ROD_ZIRNOX_THORIUM_FUEL.get()))           return new RodSpec("THORIUM_FUEL", 200_000, 40,  false, new ItemStack(ModItems.ROD_ZIRNOX_THORIUM_FUEL_DEPLETED.get()));
+        if (stack.is(ModItems.ROD_ZIRNOX_MOX_FUEL.get()))               return new RodSpec("MOX_FUEL", 165_000, 75,  false, new ItemStack(ModItems.ROD_ZIRNOX_MOX_FUEL_DEPLETED.get()));
+        if (stack.is(ModItems.ROD_ZIRNOX_PLUTONIUM_FUEL.get()))         return new RodSpec("PLUTONIUM_FUEL", 175_000, 65,  false, new ItemStack(ModItems.ROD_ZIRNOX_PLUTONIUM_FUEL_DEPLETED.get()));
+        if (stack.is(ModItems.ROD_ZIRNOX_U233_FUEL.get()))              return new RodSpec("U233_FUEL", 150_000, 100, false, new ItemStack(ModItems.ROD_ZIRNOX_U233_FUEL_DEPLETED.get()));
+        if (stack.is(ModItems.ROD_ZIRNOX_U235_FUEL.get()))              return new RodSpec("U235_FUEL", 165_000, 85,  false, new ItemStack(ModItems.ROD_ZIRNOX_U235_FUEL_DEPLETED.get()));
+        if (stack.is(ModItems.ROD_ZIRNOX_LES_FUEL.get()))               return new RodSpec("LES_FUEL", 150_000, 150, false, new ItemStack(ModItems.ROD_ZIRNOX_LES_FUEL_DEPLETED.get()));
+        if (stack.is(ModItems.ROD_ZIRNOX_LITHIUM.get()))                return new RodSpec("LITHIUM", 20_000,  0,   true,  new ItemStack(ModItems.ROD_ZIRNOX_TRITIUM.get()));
+        if (stack.is(ModItems.ROD_ZIRNOX_ZFB_MOX.get()))               return new RodSpec("ZFB_MOX", 50_000,  35,  false, new ItemStack(ModItems.ROD_ZIRNOX_ZFB_MOX_DEPLETED.get()));
         return null;
     }
 
@@ -442,28 +490,33 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
 
     // ── Item-slot validation ──────────────────────────────────────────────
 
+    /** Original {@code isItemValidForSlot}: only Zirnox rods in the 24 rod slots (containers manually in GUI only). */
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
-        if (slot >= 0 && slot < ROD_SLOT_COUNT)
-            return stack.is(ModTags.Items.ZIRNOX_RODS);
-        if (slot == SLOT_CO2_IN)
-            return holdsFluid(stack, ModFluids.CARBONDIOXIDE.getSource());
-        if (slot == SLOT_WATER_IN)
-            return holdsFluid(stack, ModFluids.WATER.getSource()) || stack.is(Items.WATER_BUCKET);
-        return false;
+        return slot >= 0 && slot < ROD_SLOT_COUNT && stack.getItem() instanceof ZirnoxRodItem;
     }
 
     private static boolean holdsFluid(ItemStack stack, Fluid targetFluid) {
         if (stack.isEmpty()) return false;
         if (stack.is(Items.WATER_BUCKET))
             return VanillaFluidEquivalence.sameSubstance(targetFluid, Fluids.WATER);
-        if (!stack.is(ModItems.FLUID_BARREL.get())) return false;
-        FluidStack fluid = FluidBarrelItem.getFluid(stack);
-        return !fluid.isEmpty() && VanillaFluidEquivalence.sameSubstance(fluid.getFluid(), targetFluid);
+        // Original: anything FluidContainerRegistry recognizes as a container of this fluid
+        return com.hbm_m.inventory.FluidContainerRegistry.getFluidContent(stack, targetFluid) > 0;
     }
 
     // ── Misc ──────────────────────────────────────────────────────────────
+
+    /**
+     * Мультиблок 5×5×5 с ядром в центре основания; OBJ-модель простирается на
+     * ±2.5 по X/Z и 0..5 по Y от ядра. Дефолтный 1-блочный AABB ошибочно
+     * культил бы рендер, когда ядро за кадром.
+     */
+    @Override
+    public AABB getRenderBoundingBox() {
+        return new AABB(worldPosition.getX() - 2, worldPosition.getY(), worldPosition.getZ() - 2,
+                worldPosition.getX() + 3, worldPosition.getY() + 5, worldPosition.getZ() + 3);
+    }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static BlockState copyPropertyUnsafe(BlockState target, BlockState source,
@@ -471,10 +524,11 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
         return target.setValue(property, source.getValue(property));
     }
 
-    private record RodSpec(int maxLife, int heat, boolean breeding, ItemStack depletedOrProduct) {}
+    /** {@code typeName} = original {@code EnumZirnoxType} constant name (ROR VAL:slottype). */
+    private record RodSpec(String typeName, int maxLife, int heat, boolean breeding, ItemStack depletedOrProduct) {}
 
     @Override
-    protected Component getDefaultName() { return Component.translatable("block.hbm_m.zirnox"); }
+    protected Component getDefaultName() { return Component.translatable("container.zirnox"); }
     @Override
     public Component getDisplayName()    { return getDefaultName(); }
 
@@ -485,7 +539,7 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
 
     @Override
     public void setAllowedFluidSidesFromMultiblockStructure(Set<Direction> sides) {
-        this.allowedFluidSides = EnumSet.copyOf(sides);
+        this.allowedFluidSides = safeCopyDirectionSet(sides);
         this.fluidSidesFromMultiblockStructure = true;
         setChanged();
         sendUpdateToClient();
@@ -493,10 +547,26 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
 
     @Override
     public void setAllowedFluidSides(Set<Direction> sides) {
-        this.allowedFluidSides = EnumSet.copyOf(sides);
+        this.allowedFluidSides = safeCopyDirectionSet(sides);
         this.fluidSidesFromMultiblockStructure = false;
         setChanged();
         sendUpdateToClient();
+        //? if neoforge {
+        /*invalidateCapabilities(); // NeoForge-Capability-Cache: Seiten/Rolle geaendert
+        *///?}
+    }
+
+    /**
+     * Безопасная defensive-копия Set<Direction> в EnumSet. EnumSet.copyOf(Collection)
+     * бросает IllegalArgumentException на пустой коллекции; здесь всегда возвращаем
+     * валидный EnumSet (пустой ли, нет) и принимаем null как пустое множество.
+     */
+    private static EnumSet<Direction> safeCopyDirectionSet(Set<Direction> sides) {
+        EnumSet<Direction> out = EnumSet.noneOf(Direction.class);
+        if (sides != null && !sides.isEmpty()) {
+            out.addAll(sides);
+        }
+        return out;
     }
 
     @Override
@@ -504,28 +574,21 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
         return this.allowedFluidSides;
     }
 
-    // ── Forge fluid capabilities ──────────────────────────────────────────
-    //? if forge {
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.FLUID_HANDLER) {
-            if (side != null) {
-                if (fluidSidesFromMultiblockStructure && !allowedFluidSides.contains(side)) {
-                    return LazyOptional.empty();
-                }
-                if (!fluidSidesFromMultiblockStructure && !allowedFluidSides.isEmpty() && !allowedFluidSides.contains(side)) {
-                    return LazyOptional.empty();
-                }
-            }
-            return lazyFluidHandler.cast();
-        }
-        return super.getCapability(cap, side);
+    protected void setupFluidCapability() {
+        setFluidHandler(new UnifiedFluidHandler(this));
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        lazyFluidHandler.invalidate();
+    protected boolean isFluidSideAllowed(@Nullable Direction side) {
+        if (side == null) return true;
+        if (fluidSidesFromMultiblockStructure && !allowedFluidSides.contains(side)) {
+            return false;
+        }
+        if (!fluidSidesFromMultiblockStructure && !allowedFluidSides.isEmpty() && !allowedFluidSides.contains(side)) {
+            return false;
+        }
+        return true;
     }
 
     private static class UnifiedFluidHandler implements IFluidHandler {
@@ -566,7 +629,7 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
 
         @Override
         public int fill(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
-            if (resource.isEmpty()) return 0;
+            if (be.tilted || resource.isEmpty()) return 0;
             if (VanillaFluidEquivalence.sameSubstance(resource.getFluid(), Fluids.WATER)) {
                 int space = be.waterTank.getMaxFill() - be.waterTank.getFill();
                 int toFill = Math.min(space, resource.getAmount());
@@ -586,7 +649,7 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
 
         @Override
         public @NotNull net.minecraftforge.fluids.FluidStack drain(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
-            if (resource.isEmpty() || be.steamTank.getFill() <= 0) {
+            if (be.tilted || resource.isEmpty() || be.steamTank.getFill() <= 0) {
                 return net.minecraftforge.fluids.FluidStack.EMPTY;
             }
             if (!VanillaFluidEquivalence.sameSubstance(resource.getFluid(), be.steamTank.getTankType())) {
@@ -601,7 +664,7 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
 
         @Override
         public @NotNull net.minecraftforge.fluids.FluidStack drain(int maxDrain, FluidAction action) {
-            if (maxDrain <= 0 || be.steamTank.getFill() <= 0) {
+            if (be.tilted || maxDrain <= 0 || be.steamTank.getFill() <= 0) {
                 return net.minecraftforge.fluids.FluidStack.EMPTY;
             }
             int toDrain = Math.min(maxDrain, be.steamTank.getFill());
@@ -611,5 +674,90 @@ public class MachineZirnoxBlockEntity extends BaseMachineBlockEntity implements 
             return drained;
         }
     }
-    //?}
+
+    /** Original {@code ISidedInventory}: slots 0-23; only Zirnox rods in, only depleted ones (no longer Zirnox rods) out. */
+    @Override
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(Direction side) { return com.hbm_m.blockentity.SidedItemAccess.range(0, 23); }
+            @Override public boolean canInsert(int slot, ItemStack stack, Direction side) { return isItemValidForSlot(slot, stack); }
+            @Override public boolean canExtract(int slot, ItemStack stack, Direction side) { return slot < 24 && !(stack.getItem() instanceof ZirnoxRodItem); }
+        };
+    }
+
+    // ── Redstone-over-Radio (1:1 TileEntityReactorZirnox) ──
+
+    @Override
+    public String[] getFunctionInfo() {
+        return new String[] {
+                PREFIX_VALUE + "heat",
+                PREFIX_VALUE + "pressure",
+                PREFIX_VALUE + "water",
+                PREFIX_VALUE + "steam",
+                PREFIX_VALUE + "co2",
+                PREFIX_VALUE + "state",
+                PREFIX_VALUE + "slottype",
+                PREFIX_VALUE + "slotdep",
+                PREFIX_VALUE + "slotmaxdep",
+                PREFIX_FUNCTION + "setslot" + NAME_SEPARATOR + "id (0 to 23)",
+                PREFIX_FUNCTION + "setstate" + NAME_SEPARATOR + "active (0 or 1)",
+                PREFIX_FUNCTION + "ventco2"
+        };
+    }
+
+    @Override
+    public String provideRORValue(String name) {
+        if ((PREFIX_VALUE + "heat").equals(name))     return "" + (int) Math.round(heat * 1.0E-5D * 780.0D + 20.0D);
+        if ((PREFIX_VALUE + "pressure").equals(name)) return "" + (int) Math.round(pressure * 1.0E-5D * 30.0D);
+        if ((PREFIX_VALUE + "water").equals(name))    return "" + waterTank.getFill();
+        if ((PREFIX_VALUE + "steam").equals(name))    return "" + steamTank.getFill();
+        if ((PREFIX_VALUE + "co2").equals(name))      return "" + co2Tank.getFill();
+        if ((PREFIX_VALUE + "state").equals(name))    return "" + (isOn ? 1 : 0);
+
+        // Original gates all three readers on hasFuelRod (non-breeding rod in the selected slot).
+        int slot = this.rorSlot;
+        if (slot < 0 || slot >= ROD_SLOT_COUNT) slot = 0;
+        if ((PREFIX_VALUE + "slottype").equals(name)) {
+            RodSpec spec = getRodSpec(inventory.getStackInSlot(slot));
+            if (spec != null && !spec.breeding()) return spec.typeName();
+            return "";
+        }
+        if ((PREFIX_VALUE + "slotmaxdep").equals(name)) {
+            RodSpec spec = getRodSpec(inventory.getStackInSlot(slot));
+            if (spec != null && !spec.breeding()) return "" + spec.maxLife();
+        }
+        if ((PREFIX_VALUE + "slotdep").equals(name)) {
+            RodSpec spec = getRodSpec(inventory.getStackInSlot(slot));
+            if (spec != null && !spec.breeding()) return "" + ZirnoxRodItem.getLifeTime(inventory.getStackInSlot(slot));
+        }
+        return null;
+    }
+
+    @Override
+    public String runRORFunction(String name, String[] params) {
+        if ((PREFIX_FUNCTION + "setslot").equals(name) && params.length > 0) {
+            if (redstonePowered) return null;
+            try {
+                int val = Integer.parseInt(params[0]);
+                if (val >= 0 && val < ROD_SLOT_COUNT) this.rorSlot = val;
+            } catch (NumberFormatException e) {}
+            return null;
+        }
+        if ((PREFIX_FUNCTION + "setstate").equals(name) && params.length > 0) {
+            if (redstonePowered) return null;
+            try {
+                int val = Integer.parseInt(params[0]);
+                this.isOn = (val == 1);
+                this.setChanged();
+            } catch (NumberFormatException e) {}
+            return null;
+        }
+        if ((PREFIX_FUNCTION + "ventco2").equals(name)) {
+            // Original: carbonDioxide.setFill(Math.max(fill - 1000, 0))
+            co2Tank.drainMb(Math.min(1_000, co2Tank.getFill()));
+            this.setChanged();
+            return null;
+        }
+        return null;
+    }
 }

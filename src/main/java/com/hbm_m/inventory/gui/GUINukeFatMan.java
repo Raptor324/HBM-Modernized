@@ -1,4 +1,5 @@
 package com.hbm_m.inventory.gui;
+import com.hbm_m.client.GuiCompat;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,19 +16,17 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
-
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 /**
  * GUI for Fat Man bomb
  * Uses texture fat_man_schematic.png, lens overlays, ready indicator, and info panel with description tooltip.
  */
+@OnlyIn(Dist.CLIENT)
 public class GUINukeFatMan extends GuiInfoScreen<NukeFatManMenu> {
 
     private static final ResourceLocation TEXTURE =
-            //? if fabric && < 1.21.1 {
-            /*new ResourceLocation(RefStrings.MODID, "textures/gui/weapon/fat_man_schematic.png");
-            *///?} else {
                         ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/weapon/fat_man_schematic.png");
-            //?}
 
 
     private final NukeFatManBlockEntity be;
@@ -41,7 +40,7 @@ public class GUINukeFatMan extends GuiInfoScreen<NukeFatManMenu> {
 
     @Override
     public void render(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(guiGraphics);
+        GuiCompat.renderBackground(this, guiGraphics, mouseX, mouseY, partialTick);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         
         this.renderTooltip(guiGraphics, mouseX, mouseY);
@@ -51,6 +50,7 @@ public class GUINukeFatMan extends GuiInfoScreen<NukeFatManMenu> {
         List<Component> text = new ArrayList<>();
         text.add(Component.translatable("gui.hbm_m.nuke_fat_man.requires").withStyle(ChatFormatting.DARK_BLUE));
         text.add(Component.translatable("gui.hbm_m.nuke_fat_man.line_lenses").withStyle(ChatFormatting.GRAY));
+        text.add(Component.translatable("gui.hbm_m.nuke_fat_man.line_lenses2").withStyle(ChatFormatting.GRAY));
         text.add(Component.translatable("gui.hbm_m.nuke_fat_man.line_core").withStyle(ChatFormatting.GRAY));
         text.add(Component.translatable("gui.hbm_m.nuke_fat_man.line_igniter").withStyle(ChatFormatting.GRAY));
         this.drawCustomInfoStat(guiGraphics, mouseX, mouseY, -16, 16, 16, 16,
@@ -60,7 +60,8 @@ public class GUINukeFatMan extends GuiInfoScreen<NukeFatManMenu> {
     @Override
     protected void renderBg(@NotNull GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
         guiGraphics.blit(TEXTURE, this.leftPos, this.topPos, 0, 0, imageWidth, imageHeight);
-
+        // тайл может отсутствовать в реплее Flashback
+        if (be != null) {
         if (be.isReady()) {
             guiGraphics.blit(TEXTURE, this.leftPos + 134, this.topPos + 35, 176, 48, 16, 16);
         }
@@ -74,6 +75,7 @@ public class GUINukeFatMan extends GuiInfoScreen<NukeFatManMenu> {
                     case 3 -> guiGraphics.blit(TEXTURE, this.leftPos + 106, this.topPos + 43, 200, 24, 24, 24);
                 }
             }
+        }
         }
 
         this.drawInfoPanel(guiGraphics, -16, 16, PanelType.LARGE_BLUE_INFO);

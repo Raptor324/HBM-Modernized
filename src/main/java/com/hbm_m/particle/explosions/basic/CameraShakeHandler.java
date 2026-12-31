@@ -1,7 +1,22 @@
 package com.hbm_m.particle.explosions.basic;
 
+import com.hbm_m.lib.RefStrings;
+
 import net.minecraft.client.Minecraft;
-import dev.architectury.event.events.client.ClientTickEvent;
+import com.hbm_m.client.ClientTickDispatcher;
+
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+//? if forge {
+import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.client.event.RenderGuiEvent;
+import net.minecraftforge.fml.common.Mod;
+//?} elif neoforge {
+/*import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+*///?}
 
 /**
  *  ОБРАБОТЧИК ТРЯСКИ КАМЕРЫ И GUI
@@ -11,10 +26,8 @@ import dev.architectury.event.events.client.ClientTickEvent;
  */
 public class CameraShakeHandler {
 
-    // ┌─────────────────────────────────────────────────────────────┐
-    // │ ПАРАМЕТРЫ ТРЯСКИ                                            │
-    // └─────────────────────────────────────────────────────────────┘
 
+    // ПАРАМЕТРЫ ТРЯСКИ
     private static float shakeIntensity = 0.0F;
     private static int shakeDuration = 0;
 
@@ -28,7 +41,6 @@ public class CameraShakeHandler {
     private static float targetOffsetY = 0.0F;
     private static float targetOffsetRoll = 0.0F;
 
-    //  УВЕЛИЧЕНА АМПЛИТУДА: было 5.0F, стало 12.0F
     private static final float VISUAL_MULTIPLIER = 12.0F;
 
     //  МНОЖИТЕЛЬ ДЛЯ GUI (меньше чем для камеры, чтобы не было слишком сильно)
@@ -48,7 +60,7 @@ public class CameraShakeHandler {
     public static void initClient() {
         if (INITIALIZED) return;
         INITIALIZED = true;
-        ClientTickEvent.CLIENT_PRE.register(client -> {
+        ClientTickDispatcher.registerPre(client -> {
             if (Minecraft.getInstance().level != null) {
                 tick();
             }
@@ -129,19 +141,36 @@ public class CameraShakeHandler {
 
     // --- Loader-specific hooks ---
     //
-    // Forge provides direct camera+GUI hooks via events (ViewportEvent / RenderGuiEvent).
-    // On Fabric these hooks are not available here; we keep the core shake state/tick
-    // loader-agnostic so it can be driven by client tick, and optionally integrated
-    // via mixins or platform hooks later.
+    // Forge/NeoForge: direct camera + GUI hooks via ViewportEvent / RenderGuiEvent.
 
-    //? if forge {
-    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(
-            modid = com.hbm_m.lib.RefStrings.MODID,
-            value = net.minecraftforge.api.distmarker.Dist.CLIENT
-    )
-    public static final class ForgeHooks {
-        @net.minecraftforge.eventbus.api.SubscribeEvent
-        public static void onCameraSetup(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event) {
+        @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
+//? if forge {
+    @Mod.EventBusSubscriber(modid = RefStrings.MODID, value = Dist.CLIENT)
+    //?} elif neoforge {
+    /*@EventBusSubscriber(modid = RefStrings.MODID, value = Dist.CLIENT)
+    *///?}
+    public static final class ShakeHooks {
+
+        /** Ob {@link #onRenderGuiPre} in diesem Frame einen Pose-Push gemacht hat, den Post wieder abraeumen muss. */
+        private static boolean guiPushed = false;
+
+        /**
+         * Vollbild-Overlays (Kuerbis, Gasmaske, Hazmat) liegen im selben PoseStack wie das HUD; verschoben wuerden
+         * ihre Raender freie Bildstreifen zeigen (Issue #252). Dann wackelt nur die Kamera.
+         */
+        private static boolean hasFullscreenOverlay() {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || !mc.options.getCameraType().isFirstPerson()) return false;
+            net.minecraft.world.item.ItemStack head = mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
+            return head.is(net.minecraft.world.item.Items.CARVED_PUMPKIN)
+                    || head.getItem() instanceof com.hbm_m.item.gasmask.ArmorGasMaskItem
+                    || head.getItem() instanceof com.hbm_m.item.hazmat.HazmatArmorItem
+                    || !com.hbm_m.client.compat.curios.CuriosClientCompat.getFaceMask(mc.player).isEmpty();
+        }
+
+        /** Применяет смещения yaw/pitch/roll камеры при активной тряске. */
+        @SubscribeEvent
+        public static void onCameraSetup(ViewportEvent.ComputeCameraAngles event) {
             if (shakeIntensity > 0.0F || Math.abs(shakeOffsetX) > 0.01F) {
                 event.setYaw(event.getYaw() + shakeOffsetX);
                 event.setPitch(event.getPitch() + shakeOffsetY);
@@ -149,10 +178,13 @@ public class CameraShakeHandler {
             }
         }
 
-        @net.minecraftforge.eventbus.api.SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
-        public static void onRenderGuiPre(net.minecraftforge.client.event.RenderGuiEvent.Pre event) {
-            if (shakeIntensity > 0.0F || Math.abs(shakeOffsetX) > 0.01F) {
-                com.mojang.blaze3d.vertex.PoseStack poseStack = event.getGuiGraphics().pose();
+        /** HIGHEST: push PoseStack и сдвиг/наклон GUI до отрисовки элементов. */
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
+        public static void onRenderGuiPre(RenderGuiEvent.Pre event) {
+            guiPushed = false;
+            if ((shakeIntensity > 0.0F || Math.abs(shakeOffsetX) > 0.01F) && !hasFullscreenOverlay()) {
+                guiPushed = true;
+                var poseStack = event.getGuiGraphics().pose();
                 poseStack.pushPose();
 
                 float guiOffsetX = shakeOffsetX * GUI_MULTIPLIER;
@@ -170,13 +202,14 @@ public class CameraShakeHandler {
             }
         }
 
-        @net.minecraftforge.eventbus.api.SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
-        public static void onRenderGuiPost(net.minecraftforge.client.event.RenderGuiEvent.Post event) {
-            if (shakeIntensity > 0.0F || Math.abs(shakeOffsetX) > 0.01F) {
-                com.mojang.blaze3d.vertex.PoseStack poseStack = event.getGuiGraphics().pose();
+        /** LOWEST: pop PoseStack после отрисовки всех элементов GUI. */
+        @SubscribeEvent(priority = EventPriority.LOWEST)
+        public static void onRenderGuiPost(RenderGuiEvent.Post event) {
+            if (guiPushed) {
+                guiPushed = false;
+                var poseStack = event.getGuiGraphics().pose();
                 poseStack.popPose();
             }
         }
     }
-    //?}
 }

@@ -1,0 +1,15 @@
+{
+	"name": "Mustard Gas",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		102
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			102
+		]
+	]
+}

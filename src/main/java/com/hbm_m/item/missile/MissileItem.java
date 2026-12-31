@@ -1,5 +1,6 @@
 package com.hbm_m.item.missile;
 
+import com.hbm_m.item.ITooltipProvider;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -17,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
  * Логика максимально повторяет старый ItemMissile из 1.7.10,
  * но адаптирована под систему переводов 1.20.1.
  */
-public class MissileItem extends Item {
+public class MissileItem extends Item implements ITooltipProvider {
 
     public final MissileFormFactor formFactor;
     public final MissileTier tier;
@@ -30,7 +31,7 @@ public class MissileItem extends Item {
     }
 
     public MissileItem(MissileFormFactor form, MissileTier tier, MissileFuel fuel) {
-        super(new Item.Properties());
+        super(new Item.Properties().stacksTo(1)); // Original ItemMissile: Stapelgroesse 1
         this.formFactor = form;
         this.tier = tier;
         this.fuel = fuel;
@@ -48,9 +49,9 @@ public class MissileItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHbmTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         // Tier localized: missile.tier.tier0, missile.tier.tier1, ...
-        String tierKey = "item.hbm_m.missile.tier." + this.tier.name().toLowerCase();
+        String tierKey = "item.hbm_m.missile.tier." + this.tier.name().toLowerCase(java.util.Locale.ROOT);
         tooltip.add(Component.translatable(tierKey).withStyle(ChatFormatting.ITALIC));
 
         if (!this.launchable) {
@@ -65,15 +66,14 @@ public class MissileItem extends Item {
                         .append(String.valueOf(this.fuelCap))
                         .append("mB"));
             }
-            if (this.fuel != MissileFuel.SOLID) {
-                tooltip.add(Component.translatable("item.hbm_m.missile.desc.fluidNotRequiredWip")
-                        .withStyle(ChatFormatting.YELLOW));
-            }
+            // Original: super.addInformation (ItemCustomLore) - .desc-Zeilen, z.B. missile_volcano
+            com.hbm_m.item.ItemCustomLore.addLore(this.getDescriptionId(), tooltip);
         }
     }
 
     //? if forge {
     @Override
+@SuppressWarnings("removal")
     public void initializeClient(Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
         consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions() {
             @Override
@@ -82,7 +82,18 @@ public class MissileItem extends Item {
             }
         });
     }
-    //?}
+    //?} elif neoforge {
+    /*@Override
+@SuppressWarnings("removal")
+    public void initializeClient(Consumer<net.neoforged.neoforge.client.extensions.common.IClientItemExtensions> consumer) {
+        consumer.accept(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
+            @Override
+            public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return com.hbm_m.client.render.item.ItemRenderMissileGeneric.INSTANCE;
+            }
+        });
+    }
+    *///?}
 
     public enum MissileFormFactor {
         ABM(MissileFuel.SOLID),

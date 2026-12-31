@@ -53,6 +53,14 @@ public final class NuclearExplosionAPI {
             return null;
         }
 
+        // A bomb on a Sable ship reports plot-grid coordinates; the crater entity gets kicked into
+        // world space by Sable anyway, but the particle packet and sound went out at the plot
+        // position and never reached a player.
+        Vec3 world = com.hbm_m.compat.sable.SableCompat.toWorld(level, x, y, z);
+        x = world.x;
+        y = world.y;
+        z = world.z;
+
         int scaled = Math.round(cfg.baseStrength * cmd.amplifier());
         if (scaled <= 0) {
             scaled = 25;
@@ -69,6 +77,7 @@ public final class NuclearExplosionAPI {
 
         entity.fallout = cfg.falloutEnabled;
         entity.setFalloutAdd(cfg.extraFalloutRadius);
+        entity.setFalloutFactor(cfg.falloutFactor);
 
         entity.destroyTerrain = cmd.crater();
         entity.applyEntityDamage = cmd.damage();
@@ -77,7 +86,10 @@ public final class NuclearExplosionAPI {
 
         if (cmd.particles()) {
             float scale = (float) entity.length;
-            if (cfg.mushroomType == 1) {
+            if (cfg.mushroomScale > 0.0F) {
+                NukeTorexCreator.statFacScaled(level, x, y, z, scale, cfg.mushroomType,
+                        cfg.mushroomScale, cfg.mushroomLifeTicks);
+            } else if (cfg.mushroomType == 1) {
                 NukeTorexCreator.statFacBale(level, x, y, z, scale);
             } else {
                 NukeTorexCreator.statFacStandard(level, x, y, z, scale);
@@ -122,6 +134,30 @@ public final class NuclearExplosionAPI {
         } catch (Exception e) {
             return DEFAULT_FAT_MAN_RADIUS;
         }
+    }
+
+    /**
+     * Запуск большой ядерной бомбы с явным радиусом (Gadget/Boy/Mike/Tsar).
+     */
+    public static EntityNukeExplosionMK5 startLargeNuke(Level level, double x, double y, double z, int radius) {
+        NuclearExplosionConfig cfg = NuclearExplosionConfig.builder(Math.max(1, radius))
+                .fallout(true)
+                .radiation(true)
+                .mushroomType(0)
+                .build();
+        return start(level, x, y, z, cfg);
+    }
+
+    /**
+     * Запуск большого взрыва БЕЗ радиации и осадков (мина N2).
+     */
+    public static EntityNukeExplosionMK5 startLargeNukeNoRad(Level level, double x, double y, double z, int radius) {
+        NuclearExplosionConfig cfg = NuclearExplosionConfig.builder(Math.max(1, radius))
+                .fallout(false)
+                .radiation(false)
+                .mushroomType(0)
+                .build();
+        return start(level, x, y, z, cfg);
     }
 
 }

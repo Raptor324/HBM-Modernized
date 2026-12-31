@@ -11,20 +11,29 @@ import java.util.UUID;
 import com.google.common.collect.Multimap;
 import com.hbm_m.armormod.item.ItemArmorMod;
 import com.hbm_m.armormod.item.ItemModBattery;
-import com.hbm_m.armormod.item.ItemModRadProtection;
+import com.hbm_m.armormod.item.ItemModCladding;
 import com.hbm_m.hazard.HazardSystem;
+import com.hbm_m.lib.RefStrings;
 import com.hbm_m.platform.PlatformHooks;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.Container;
+import com.hbm_m.platform.StackNbt;
+//? if >= 1.21.1 {
+/*import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+*///?}
 
 public class ArmorModificationHelper {
 
@@ -40,6 +49,22 @@ public class ArmorModificationHelper {
     public static final int battery = 8;
 
     public static final int MOD_SLOTS = 9;
+
+    /** Original {@code ArmorModHandler.UUIDs}, Index = armorType (0 Helm ... 3 Stiefel). */
+    public static final UUID[] UUIDs = new UUID[] {
+            UUID.fromString("8d6e5c77-133e-4056-9c80-a9e42a1a0b65"),
+            UUID.fromString("b1b7ee0e-1d14-4400-8037-f7f2e02f21ca"),
+            UUID.fromString("30b50d2a-4858-4e5b-88d4-3e3612224238"),
+            UUID.fromString("426ee0d0-7587-4697-aaef-4772ab202e78")
+    };
+
+    /** Original {@code ArmorModHandler.fixedUUIDs}. */
+    public static final UUID[] fixedUUIDs = new UUID[] {
+            UUID.fromString("e572caf4-3e65-4152-bc79-c4d4048cbd29"),
+            UUID.fromString("bed30902-8a6a-4769-9f65-2a9b67469fff"),
+            UUID.fromString("baebf7b3-1eda-4a14-b233-068e2493e9a2"),
+            UUID.fromString("28016c1b-d992-4324-9409-a9f9f0ffb85c")
+    };
 
     public static final String MOD_COMPOUND_KEY = "hbm_armor_mods";
     public static final String MOD_SLOT_KEY_PREFIX = "mod_slot_";
@@ -77,32 +102,9 @@ public class ArmorModificationHelper {
             return false;
         }
 
-        ArmorItem armorItem = (ArmorItem) armor.getItem();
-        int armorSlot = armorItem.getType().getSlot().getIndex();
-        int modType = modItem.type;
-
-        // Проверяем совместимость по типу брони и модификации
-        switch (modType) {
-            case helmet_only -> {
-                return armorSlot == 3; // HEAD
-            }
-            case plate_only -> {
-                return armorSlot == 2; // CHEST
-            }
-            case legs_only -> {
-                return armorSlot == 1; // LEGS
-            }
-            case boots_only -> {
-                return armorSlot == 0; // FEET
-            }
-            case servos, cladding, kevlar, extra, battery -> {
-                // Эти модификации могут применяться к любой броне
-                return true;
-            }
-            default -> {
-                return false;
-            }
-        }
+        // Original ArmorModHandler.isApplicable: armorType gegen die vier Flags der Mod.
+        int type = ItemArmorMod.armorType(armor);
+        return (type == 0 && modItem.helmet) || (type == 1 && modItem.chestplate) || (type == 2 && modItem.leggings) || (type == 3 && modItem.boots);
     }
 
     /**
@@ -119,17 +121,27 @@ public class ArmorModificationHelper {
             return;
         }
 
-        CompoundTag armorTag = armor.getOrCreateTag();
-        CompoundTag modsTag = armorTag.getCompound(MOD_COMPOUND_KEY);
+        CompoundTag modsTag = StackNbt.getCompound(armor, MOD_COMPOUND_KEY);
 
         // Сохраняем ItemStack модификации в NBT
-        CompoundTag modTag = new CompoundTag();
-        mod.save(modTag);
+        CompoundTag modTag = StackNbt.save(mod, new CompoundTag(), PlatformHooks.bestEffortProvider());
 
         int slot = modItem.type;
         modsTag.put(MOD_SLOT_KEY_PREFIX + slot, modTag);
-        armorTag.put(MOD_COMPOUND_KEY, modsTag);
+        StackNbt.put(armor, MOD_COMPOUND_KEY, modsTag);
+        rebuildAttributeModifiers(armor);
         onPoweredArmorModsChanged(armor);
+    }
+
+    /** Lightweight NBT-only update for an already-installed mod (e.g. jetpack fuel tick) without rebuilding attributes/caps. */
+    public static void updateModStack(ItemStack armor, ItemStack mod) {
+        if (armor.isEmpty() || mod.isEmpty() || !(mod.getItem() instanceof ItemArmorMod modItem)) {
+            return;
+        }
+        CompoundTag modsTag = StackNbt.getCompound(armor, MOD_COMPOUND_KEY);
+        CompoundTag modTag = StackNbt.save(mod, new CompoundTag(), PlatformHooks.bestEffortProvider());
+        modsTag.put(MOD_SLOT_KEY_PREFIX + modItem.type, modTag);
+        StackNbt.put(armor, MOD_COMPOUND_KEY, modsTag);
     }
 
     /**
@@ -142,7 +154,7 @@ public class ArmorModificationHelper {
             return;
         }
 
-        CompoundTag armorTag = PlatformHooks.getItemTag(armor);
+        CompoundTag armorTag = StackNbt.copy(armor);
         if (armorTag == null || !armorTag.contains(MOD_COMPOUND_KEY)) {
             return;
         }
@@ -150,12 +162,15 @@ public class ArmorModificationHelper {
         CompoundTag modsTag = armorTag.getCompound(MOD_COMPOUND_KEY);
         modsTag.remove(MOD_SLOT_KEY_PREFIX + slot);
 
-        // Если модификаций не осталось, удаляем весь compound
+        // On 1.21.1 getItemTag returns a COPY (data.copyTag()), so the edit has to be written back
+        // through PlatformHooks the way applyMod does. Without the write, removing a mod was a
+        // silent no-op: the player got both the mod item and the armour with the mod still on it.
         if (modsTag.isEmpty()) {
-            armorTag.remove(MOD_COMPOUND_KEY);
+            StackNbt.removeKey(armor, MOD_COMPOUND_KEY);
         } else {
-            armorTag.put(MOD_COMPOUND_KEY, modsTag);
+            StackNbt.put(armor, MOD_COMPOUND_KEY, modsTag);
         }
+        rebuildAttributeModifiers(armor);
         onPoweredArmorModsChanged(armor);
     }
 
@@ -169,7 +184,7 @@ public class ArmorModificationHelper {
             return false;
         }
 
-        CompoundTag armorTag = PlatformHooks.getItemTag(armor);
+        CompoundTag armorTag = StackNbt.read(armor);
         return armorTag != null && armorTag.contains(MOD_COMPOUND_KEY, Tag.TAG_COMPOUND);
     }
 
@@ -198,11 +213,91 @@ public class ArmorModificationHelper {
         }
         //? if forge {
         armorStack.invalidateCaps();
-        //?}
+        //?} elif neoforge {
+        /*// NeoForge fragt Item-Capabilities bei jedem Zugriff neu ab (ModCapabilities.registerEnergyItem) - nichts zu invalidieren.
+        *///?}
         long newMaxCapacity = powered.getMaxCharge(armorStack);
         long currentCharge = powered.getCharge(armorStack);
         if (currentCharge > newMaxCapacity) {
             powered.setCharge(armorStack, newMaxCapacity);
+        }
+    }
+
+    private static final String[] MOD_SLOT_KEYS = {
+            MOD_SLOT_KEY_PREFIX + 0, MOD_SLOT_KEY_PREFIX + 1, MOD_SLOT_KEY_PREFIX + 2,
+            MOD_SLOT_KEY_PREFIX + 3, MOD_SLOT_KEY_PREFIX + 4, MOD_SLOT_KEY_PREFIX + 5,
+            MOD_SLOT_KEY_PREFIX + 6, MOD_SLOT_KEY_PREFIX + 7, MOD_SLOT_KEY_PREFIX + 8
+    };
+
+    private static final Map<String, net.minecraft.world.item.Item> MOD_ITEM_ID_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static net.minecraft.world.item.Item resolveCachedItem(String idStr) {
+        net.minecraft.world.item.Item cached = MOD_ITEM_ID_CACHE.get(idStr);
+        if (cached != null) {
+            return cached;
+        }
+        ResourceLocation rl = ResourceLocation.tryParse(idStr);
+        if (rl == null) {
+            return net.minecraft.world.item.Items.AIR;
+        }
+        net.minecraft.world.item.Item resolved = BuiltInRegistries.ITEM.getOptional(rl)
+                .orElse(net.minecraft.world.item.Items.AIR);
+        // Only cache valid registered items so arbitrary/invalid NBT strings cannot grow the map unboundedly.
+        if (resolved != net.minecraft.world.item.Items.AIR) {
+            MOD_ITEM_ID_CACHE.put(idStr, resolved);
+        }
+        return resolved;
+    }
+
+    /** Fast guard to skip non-armor stacks and stacks without NBT/CUSTOM_DATA before allocating lambdas or reading tags. */
+    public static boolean canHaveMods(ItemStack armor) {
+        return !armor.isEmpty() && armor.getItem() instanceof ArmorItem && StackNbt.has(armor);
+    }
+
+    /**
+     * Hot-path visitor over installed armor modifications (e.g., render layers).
+     * Zero-copy on 1.20.1/1.21.1; on MC 26.3 {@code StackNbt.read} copies {@code CUSTOM_DATA} only when
+     * {@link #canHaveMods(ItemStack)} holds. Peeks the {@code "id"} field before calling {@link StackNbt#parse}.
+     */
+    public static <R> void forEachInstalledMod(
+            ItemStack armor,
+            java.util.function.Function<net.minecraft.world.item.Item, R> rendererLookup,
+            java.util.function.Predicate<R> needsStack,
+            java.util.function.BiConsumer<R, ItemStack> consumer) {
+        if (!canHaveMods(armor)) {
+            return;
+        }
+        CompoundTag armorTag = StackNbt.read(armor);
+        if (armorTag == null || !armorTag.contains(MOD_COMPOUND_KEY, Tag.TAG_COMPOUND)) {
+            return;
+        }
+        CompoundTag modsTag = armorTag.getCompound(MOD_COMPOUND_KEY);
+        for (int i = 0; i < MOD_SLOTS; i++) {
+            String key = MOD_SLOT_KEYS[i];
+            if (!modsTag.contains(key, Tag.TAG_COMPOUND)) {
+                continue;
+            }
+            CompoundTag modTag = modsTag.getCompound(key);
+            String idStr = modTag.getString("id");
+            if (idStr.isEmpty()) {
+                continue;
+            }
+            net.minecraft.world.item.Item item = resolveCachedItem(idStr);
+            if (item == net.minecraft.world.item.Items.AIR) {
+                continue;
+            }
+            R renderer = rendererLookup.apply(item);
+            if (renderer == null) {
+                continue;
+            }
+            ItemStack modStack = needsStack.test(renderer)
+                    ? StackNbt.parse(modTag.copy(), PlatformHooks.bestEffortProvider())
+                    : ItemStack.EMPTY;
+            if (modStack == null) {
+                modStack = ItemStack.EMPTY;
+            }
+            consumer.accept(renderer, modStack);
         }
     }
 
@@ -212,23 +307,32 @@ public class ArmorModificationHelper {
      * @return Массив ItemStack модификаций
      */
     public static ItemStack[] pryMods(ItemStack armor) {
+        // Пустые слоты всегда EMPTY, а не null: вызыватели не обязаны проверять на null.
         ItemStack[] slots = new ItemStack[MOD_SLOTS];
+        for (int i = 0; i < MOD_SLOTS; i++) {
+            slots[i] = ItemStack.EMPTY;
+        }
 
-        if (!hasMods(armor)) {
+        if (armor.isEmpty()) {
             return slots;
         }
 
-        CompoundTag armorTag = PlatformHooks.getItemTag(armor);
-        if (armorTag == null) {
+        CompoundTag armorTag = StackNbt.read(armor);
+        if (armorTag == null || !armorTag.contains(MOD_COMPOUND_KEY, Tag.TAG_COMPOUND)) {
             return slots;
         }
 
         CompoundTag modsTag = armorTag.getCompound(MOD_COMPOUND_KEY);
 
         for (int i = 0; i < MOD_SLOTS; i++) {
-            String key = MOD_SLOT_KEY_PREFIX + i;
-            if (modsTag.contains(key)) {
-                slots[i] = ItemStack.of(modsTag.getCompound(key));
+            String key = MOD_SLOT_KEYS[i];
+            if (modsTag.contains(key, Tag.TAG_COMPOUND)) {
+                // Copy sub-compound so 1.20.1 ItemStack.of(...) never aliases the parent armor's live NBT.
+                ItemStack parsed = StackNbt.parse(modsTag.getCompound(key).copy(), PlatformHooks.bestEffortProvider());
+                slots[i] = parsed == null ? ItemStack.EMPTY : parsed;
+            } else {
+                // Пустые слоты — EMPTY, а не null: вызыватели (GasMaskLayer и др.) не обязаны проверять на null.
+                slots[i] = ItemStack.EMPTY;
             }
         }
 
@@ -242,20 +346,22 @@ public class ArmorModificationHelper {
      * @return ItemStack модификации или пустой стек
      */
     public static ItemStack pryMod(ItemStack armor, int slot) {
-        if (!hasMods(armor)) {
+        if (armor.isEmpty()) {
             return ItemStack.EMPTY;
         }
 
-        CompoundTag armorTag = PlatformHooks.getItemTag(armor);
-        if (armorTag == null) {
+        CompoundTag armorTag = StackNbt.read(armor);
+        if (armorTag == null || !armorTag.contains(MOD_COMPOUND_KEY, Tag.TAG_COMPOUND)) {
             return ItemStack.EMPTY;
         }
 
         CompoundTag modsTag = armorTag.getCompound(MOD_COMPOUND_KEY);
-        String key = MOD_SLOT_KEY_PREFIX + slot;
+        String key = slot >= 0 && slot < MOD_SLOT_KEYS.length ? MOD_SLOT_KEYS[slot] : MOD_SLOT_KEY_PREFIX + slot;
 
-        if (modsTag.contains(key)) {
-            return ItemStack.of(modsTag.getCompound(key));
+        if (modsTag.contains(key, Tag.TAG_COMPOUND)) {
+            // Copy sub-compound so 1.20.1 ItemStack.of(...) never aliases the parent armor's live NBT.
+            ItemStack parsed = StackNbt.parse(modsTag.getCompound(key).copy(), PlatformHooks.bestEffortProvider());
+            return parsed == null ? ItemStack.EMPTY : parsed;
         }
 
         return ItemStack.EMPTY;
@@ -267,16 +373,16 @@ public class ArmorModificationHelper {
             tableInventory.setItem(i, ItemStack.EMPTY);
         }
 
-        CompoundTag armorTagForMods = PlatformHooks.getItemTag(armorStack);
+        CompoundTag armorTagForMods = StackNbt.copy(armorStack);
         if (armorTagForMods == null || !armorTagForMods.contains(MOD_COMPOUND_KEY)) {
             return;
         }
 
         CompoundTag mods = armorTagForMods.getCompound(MOD_COMPOUND_KEY);
-        for (int i = 0; i < 9; i++) { // 9 слотов модов
-            String key = MOD_SLOT_KEY_PREFIX + i;
+        for (int i = 0; i < MOD_SLOTS; i++) { // 9 слотов модов
+            String key = MOD_SLOT_KEYS[i];
             if (mods.contains(key)) {
-                ItemStack modStack = ItemStack.of(mods.getCompound(key));
+                ItemStack modStack = StackNbt.parse(mods.getCompound(key), PlatformHooks.bestEffortProvider());
                 tableInventory.setItem(i, modStack);
             }
         }
@@ -291,88 +397,140 @@ public class ArmorModificationHelper {
             return;
         }
 
-        // final Multimap<Attribute, AttributeModifier> oldAttributeModifiers = armorStack.getAttributeModifiers(armorItem.getEquipmentSlot());
-        CompoundTag mainTag = armorStack.getOrCreateTag();
-        CompoundTag modsCompound = new CompoundTag();
-
-        // ШАГ 1: СОХРАНЕНИЕ КОНФИГУРАЦИИ МОДОВ В НАШ ТЕГ
-        // Слот стола — источник правды, если в нём лежит мод; иначе сохраняем уже записанный в NBT брони
-        // (applyMod пишет в NBT сразу; стол на сервере может отставать на один тик).
-        for (int i = 0; i < 9; i++) {
-            ItemStack modStack = tableInventory.getItem(i);
-            if (modStack.isEmpty()) {
-                modStack = pryMod(armorStack, i);
+        // ШАГ 1: СОХРАНЕНИЕ КОНФИГУРАЦИИ МОДОВ В NBT (CUSTOM_DATA на 1.21.1).
+        // Этот тег — источник правды о том, какие моды установлены (читается pryMod/loadMods).
+        StackNbt.edit(armorStack, mainTag -> {
+            CompoundTag modsCompound = new CompoundTag();
+            for (int i = 0; i < 9; i++) {
+                ItemStack modStack = tableInventory.getItem(i);
+                if (modStack.isEmpty()) {
+                    modStack = pryMod(armorStack, i);
+                }
+                if (!modStack.isEmpty()) {
+                    modsCompound.put(MOD_SLOT_KEY_PREFIX + i, StackNbt.save(modStack, new CompoundTag(), player != null ? player.level().registryAccess() : PlatformHooks.bestEffortProvider()));
+                }
             }
-            if (!modStack.isEmpty()) {
-                modsCompound.put(MOD_SLOT_KEY_PREFIX + i, modStack.save(new CompoundTag()));
+            if (modsCompound.isEmpty()) {
+                mainTag.remove(MOD_COMPOUND_KEY);
+            } else {
+                mainTag.put(MOD_COMPOUND_KEY, modsCompound);
             }
+        });
+
+        // ШАГ 2: ПЕРЕСБОРКА АТРИБУТОВ по только что записанному NBT.
+        rebuildAttributeModifiers(armorStack);
+
+        // ШАГ 3: ОБРЕЗАНИЕ ЗАРЯДА / capability (силовая броня)
+        onPoweredArmorModsChanged(armorStack);
+    }
+
+    /**
+     * Rebuilds the armour's attribute modifiers from the mods stored in its NBT. Called on every
+     * apply/remove so the effect is there no matter how the armour leaves the table (cursor pickup,
+     * shift-click or closing the GUI) - before, only closing the GUI rebuilt them.
+     */
+    public static void rebuildAttributeModifiers(ItemStack armorStack) {
+        if (!(armorStack.getItem() instanceof ArmorItem armorItem)) {
+            return;
         }
-        if (modsCompound.isEmpty()) {
-            mainTag.remove(MOD_COMPOUND_KEY);
-        } else {
-            mainTag.put(MOD_COMPOUND_KEY, modsCompound);
-        }
+        // 1.20.1: атрибуты живут в NBT-теге "AttributeModifiers" прямо на стаке.
+        // 1.21.1: атрибуты живут в DataComponents.ATTRIBUTE_MODIFIERS (immutable record).
+        //? if < 1.21.1 {
+        StackNbt.edit(armorStack, mainTag -> {
+            ListTag preservedModifiers = new ListTag();
 
+            // 2a: Сохраняем немаркированные (ванильные) модификаторы.
+            if (mainTag.contains("AttributeModifiers", Tag.TAG_LIST)) {
+                ListTag currentModifiers = mainTag.getList("AttributeModifiers", Tag.TAG_COMPOUND);
+                for (Tag tag : currentModifiers) {
+                    if (tag instanceof CompoundTag compoundTag) {
+                        if (!compoundTag.getBoolean(MODIFIER_MARKER_KEY)) {
+                            preservedModifiers.add(tag.copy());
+                        }
+                    }
+                }
+            } else {
+                // Нет тега — добавляем ванильные по умолчанию для этого слота.
+                Multimap<Attribute, AttributeModifier> defaultModifiers = armorItem.getDefaultAttributeModifiers(armorItem.getEquipmentSlot());
+                for (Map.Entry<Attribute, AttributeModifier> entry : defaultModifiers.entries()) {
+                    CompoundTag modifierTag = entry.getValue().save();
+                    var key = BuiltInRegistries.ATTRIBUTE.getKey(entry.getKey());
+                    if (key == null) continue;
+                    modifierTag.putString("AttributeName", key.toString());
+                    modifierTag.putString("Slot", armorItem.getEquipmentSlot().getName());
+                    preservedModifiers.add(modifierTag);
+                }
+            }
 
-        // ШАГ 2: БЕЗОПАСНАЯ ПЕРЕСБОРКА СПИСКА АТРИБУТОВ
-
-        ListTag preservedModifiers = new ListTag();
-
-        // 2a: Фильтруем существующие атрибуты. Сохраняем все, что не помечено нашим маркером.
-        if (mainTag.contains("AttributeModifiers", 9)) { // 9 = ListTag.TAG_LIST
-            ListTag currentModifiers = mainTag.getList("AttributeModifiers", 10); // 10 = CompoundTag.TAG_COMPOUND
-            for (Tag tag : currentModifiers) {
-                if (tag instanceof CompoundTag compoundTag) {
-                    // Если у атрибута НЕТ нашего маркера, он от ванили или другого мода. Сохраняем его.
-                    if (!compoundTag.getBoolean(MODIFIER_MARKER_KEY)) {
-                        preservedModifiers.add(tag.copy());
+            // 2b: Добавляем атрибуты от наших модов с маркером.
+            for (ItemStack modStack : pryMods(armorStack)) {
+                if (modStack.getItem() instanceof ItemArmorMod mod) {
+                    if (isApplicable(armorStack, modStack)) {
+                        Multimap<Attribute, AttributeModifier> modModifiers = mod.getModifiers(armorStack);
+                        if (modModifiers != null) {
+                            for (Map.Entry<Attribute, AttributeModifier> entry : modModifiers.entries()) {
+                                CompoundTag modifierTag = entry.getValue().save();
+                                var key = BuiltInRegistries.ATTRIBUTE.getKey(entry.getKey());
+                                if (key == null) continue;
+                                modifierTag.putString("AttributeName", key.toString());
+                                modifierTag.putString("Slot", armorItem.getEquipmentSlot().getName());
+                                modifierTag.putBoolean(MODIFIER_MARKER_KEY, true);
+                                preservedModifiers.add(modifierTag);
+                            }
+                        }
                     }
                 }
             }
-        } else {
-            // Если тега "AttributeModifiers" нет, добавляем ванильные по умолчанию. Они не будут иметь маркера.
-            Multimap<Attribute, AttributeModifier> defaultModifiers = armorItem.getDefaultAttributeModifiers(armorItem.getEquipmentSlot());
-            for (Map.Entry<Attribute, AttributeModifier> entry : defaultModifiers.entries()) {
-                CompoundTag modifierTag = entry.getValue().save();
-                var key = BuiltInRegistries.ATTRIBUTE.getKey(entry.getKey());
-                if (key == null) continue;
-                modifierTag.putString("AttributeName", key.toString());
-                modifierTag.putString("Slot", armorItem.getEquipmentSlot().getName());
-                preservedModifiers.add(modifierTag);
+
+            mainTag.put("AttributeModifiers", preservedModifiers);
+        });
+        //?} else {
+        /*// 1.21.1: атрибуты живут в DataComponents.ATTRIBUTE_MODIFIERS (immutable ItemAttributeModifiers).
+        // Стратегия: начать с текущего компонента, удалить все ранее добавленные HBM-мод-модификаторы
+        // (по id-префиксу "am_", который PlatformHooks.attributeModifier ставит на 1.21.1),
+        // затем добавить свежие от установленных модов.
+        ItemAttributeModifiers current = armorStack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+        // A plain ArmorItem carries no ATTRIBUTE_MODIFIERS component - its armour and toughness come
+        // from the item defaults, and vanilla only falls back to those while the component's list is
+        // empty. Writing the component below therefore replaced the piece's own armour with just the
+        // mod modifiers, so installing any mod dropped the armour to 0. The 1.20.1 branch above
+        // re-adds the defaults in exactly this case; this one never did.
+        ItemAttributeModifiers baseDefaults = armorItem.getDefaultAttributeModifiers(armorStack);
+        if (current.modifiers().isEmpty()) {
+            current = baseDefaults;
+        }
+        ItemAttributeModifiers.Builder builder = ItemAttributeModifiers.builder();
+        for (ItemAttributeModifiers.Entry entry : current.modifiers()) {
+            if (!isHbmModAttribute(entry) || baseDefaults.modifiers().contains(entry)) {
+                builder.add(entry.attribute(), entry.modifier(), entry.slot());
             }
         }
-
-        // 2b: Добавляем атрибуты от наших модов, устанавливая им маркер.
-        for (int i = 0; i < 9; i++) {
-            ItemStack modStack = tableInventory.getItem(i);
-            if (modStack.isEmpty()) {
-                modStack = pryMod(armorStack, i);
-            }
+        EquipmentSlotGroup slotGroup = EquipmentSlotGroup.bySlot(armorItem.getEquipmentSlot());
+        for (ItemStack modStack : pryMods(armorStack)) {
             if (modStack.getItem() instanceof ItemArmorMod mod) {
                 if (isApplicable(armorStack, modStack)) {
-                    Multimap<Attribute, AttributeModifier> modModifiers = mod.getModifiers(armorStack);
+                    Multimap<Holder<Attribute>, AttributeModifier> modModifiers = mod.getModifiers(armorStack);
                     if (modModifiers != null) {
-                        for (Map.Entry<Attribute, AttributeModifier> entry : modModifiers.entries()) {
-                            CompoundTag modifierTag = entry.getValue().save();
-                            var key = BuiltInRegistries.ATTRIBUTE.getKey(entry.getKey());
-                            if (key == null) continue;
-                            modifierTag.putString("AttributeName", key.toString());
-                            modifierTag.putString("Slot", armorItem.getEquipmentSlot().getName());
-                            // ВАЖНО: Добавляем наш маркер, чтобы идентифицировать этот атрибут в будущем.
-                            modifierTag.putBoolean(MODIFIER_MARKER_KEY, true);
-                            preservedModifiers.add(modifierTag);
+                        for (Map.Entry<Holder<Attribute>, AttributeModifier> entry : modModifiers.entries()) {
+                            builder.add(entry.getKey(), entry.getValue(), slotGroup);
                         }
                     }
                 }
             }
         }
-
-        // Заменяем старый список новым, отфильтрованным и дополненным.
-        mainTag.put("AttributeModifiers", preservedModifiers);
-
-        // ШАГ 3: ОБРЕЗАНИЕ ЗАРЯДА / capability (силовая броня)
-        onPoweredArmorModsChanged(armorStack);
+        armorStack.set(DataComponents.ATTRIBUTE_MODIFIERS, builder.build());
+        *///?}
     }
+
+    //? if >= 1.21.1 {
+    /*/// true если запись атрибута — наш HBM-mod модификатор (id имеет префикс "am_",
+    /// который PlatformHooks.attributeModifier ставит при конструировании на 1.21.1).
+    /// Используется для дедупликации при перезаписи таблицы модов.
+    private static boolean isHbmModAttribute(ItemAttributeModifiers.Entry entry) {
+        ResourceLocation id = entry.modifier().id();
+        return id != null && id.getNamespace().equals(RefStrings.MODID) && id.getPath().startsWith("am_");
+    }
+    *///?}
 
     /** Записывает моды из стола в NBT брони (вызывать перед изъятием брони или закрытием GUI). */
     public static void flushTableToArmor(ItemStack armorStack, Container tableInventory, Player player) {
@@ -386,7 +544,7 @@ public class ArmorModificationHelper {
      * @return Список ItemStack'ов модов или пустой список, если модов нет.
      */
     public static List<ItemStack> getModsFromArmor(ItemStack armorStack) {
-        CompoundTag armorTagForList = PlatformHooks.getItemTag(armorStack);
+        CompoundTag armorTagForList = StackNbt.copy(armorStack);
         if (armorTagForList == null || !armorTagForList.contains(MOD_COMPOUND_KEY, 10)) {
             return Collections.emptyList();
         }
@@ -400,7 +558,7 @@ public class ArmorModificationHelper {
         for (int i = 0; i < 9; i++) { // Проверяем все 9 слотов
             String key = MOD_SLOT_KEY_PREFIX + i;
             if (modsCompound.contains(key)) {
-                ItemStack modStack = ItemStack.of(modsCompound.getCompound(key));
+                ItemStack modStack = StackNbt.parse(modsCompound.getCompound(key), PlatformHooks.bestEffortProvider());
                 if (!modStack.isEmpty()) {
                     modsList.add(modStack);
                 }
@@ -422,8 +580,8 @@ public class ArmorModificationHelper {
         // 2. Добавляем защиту от каждого установленного мода
         List<ItemStack> mods = getModsFromArmor(armorStack);
         for (ItemStack modStack : mods) {
-            if (modStack.getItem() instanceof ItemModRadProtection radMod) {
-                totalProtection += radMod.getProtectionValue();
+            if (modStack.getItem() instanceof ItemModCladding radMod) {
+                totalProtection += (float) radMod.rad;
             }
         }
         

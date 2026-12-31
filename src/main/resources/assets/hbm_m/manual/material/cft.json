@@ -1,0 +1,13 @@
+{
+	"name": "Fullerite",
+	"icon": [
+		"hbm:item.ingot_cft",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_cft"
+		]
+	]
+}

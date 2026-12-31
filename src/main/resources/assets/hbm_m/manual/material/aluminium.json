@@ -1,0 +1,19 @@
+{
+	"name": "Aluminium",
+	"icon": [
+		"hbm:item.ingot_aluminium",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_aluminium"
+		],
+		[
+			"hbm:item.plate_aluminium"
+		],
+		[
+			"hbm:item.powder_aluminium"
+		]
+	]
+}

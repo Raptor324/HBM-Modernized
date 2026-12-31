@@ -1,0 +1,13 @@
+{
+	"name": "Particle Source",
+	"icon": [
+		"hbm:tile.pa_source",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.pa_source"
+		]
+	]
+}

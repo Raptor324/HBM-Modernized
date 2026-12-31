@@ -21,8 +21,20 @@ public class ClusterRocketEntity extends Projectile {
         super(type, level);
     }
 
+    //? if < 1.21.1 {
+
     @Override
     protected void defineSynchedData() {
+
+var defs = com.hbm_m.platform.EntityDataHooks.sink(this.entityData);
+    //?} else {
+    /*@Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+
+var defs = com.hbm_m.platform.EntityDataHooks.sink(builder);
+    *///?}
+
+    
     }
 
     @Override
@@ -40,8 +52,13 @@ public class ClusterRocketEntity extends Projectile {
         this.xRotO = this.getXRot();
     }
 
+    //? if < 1.21.1 {
     @Override
     public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
+    //?} else {
+    /*@Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+    *///?}
         this.setPos(x, y, z);
         this.setYRot(yRot);
         this.setXRot(xRot);
@@ -109,15 +126,21 @@ public class ClusterRocketEntity extends Projectile {
     @Override
     protected void onHit(HitResult result) {
         super.onHit(result);
-        if (!this.level().isClientSide && result.getType() == HitResult.Type.BLOCK) {
-            this.level().explode(this, this.getX(), this.getY(), this.getZ(),
-                    EXPLOSION_POWER, Level.ExplosionInteraction.BLOCK);
+        if (!this.level().isClientSide && (result.getType() == HitResult.Type.BLOCK || result.getType() == HitResult.Type.ENTITY)) {
+            com.hbm_m.explosion.vanillant.ExplosionVNT vnt = new com.hbm_m.explosion.vanillant.ExplosionVNT(
+                    this.level(), this.getX(), this.getY(), this.getZ(), EXPLOSION_POWER, this);
+            vnt.setBlockAllocator(new com.hbm_m.explosion.vanillant.standard.BlockAllocatorStandard());
+            vnt.setBlockProcessor(new com.hbm_m.explosion.vanillant.standard.BlockProcessorStandard());
+            vnt.setEntityProcessor(new com.hbm_m.explosion.vanillant.standard.EntityProcessorCrossSmooth(1, 50.0F));
+            vnt.setPlayerProcessor(new com.hbm_m.explosion.vanillant.standard.PlayerProcessorStandard());
+            vnt.setSFX(new com.hbm_m.explosion.vanillant.standard.ExplosionEffectWeapon(10, 2.5F, 1.0F));
+            vnt.explode();
             this.discard();
         }
     }
 
     @Override
     protected boolean canHitEntity(net.minecraft.world.entity.Entity entity) {
-        return false;
+        return super.canHitEntity(entity);
     }
 }

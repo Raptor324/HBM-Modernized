@@ -1,0 +1,13 @@
+{
+	"name": "Steel Furnace",
+	"icon": [
+		"hbm:tile.furnace_steel",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.furnace_steel"
+		]
+	]
+}

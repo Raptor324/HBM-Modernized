@@ -1,12 +1,14 @@
 package com.hbm_m.compat.jei;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import com.hbm_m.item.ModItems;
-import com.hbm_m.item.industrial.ItemBlueprintFolder;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.recipe.AssemblerRecipe;
 import com.hbm_m.recipe.AssemblerRecipe.AssemblerInputSlot;
+import com.hbm_m.recipe.AssemblerRecipe.WeightedStack;
 
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
@@ -15,15 +17,83 @@ import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 /**
  * JEI port of {@code AssemblyMachineRecipeHandler} (extends {@code NEIGenericRecipeHandler}).
  */
+@OnlyIn(Dist.CLIENT)
 public class AssemblerJeiCategory extends JeiGenericRecipeCategory<AssemblerRecipe> {
 
     public static final RecipeType<AssemblerRecipe> RECIPE_TYPE =
             RecipeType.create(RefStrings.MODID, "assembler", AssemblerRecipe.class);
+
+    /**
+     * Original NEI hides recipes of secret blueprint pools by default
+     * ({@code ClientConfig.NEI_HIDE_SECRETS == true} in {@code NEIGenericRecipeHandler}).
+     */
+    public static boolean isSecretPool(AssemblerRecipe recipe) {
+        String pool = recipe.getBlueprintPool();
+        return pool != null && pool.startsWith("secret.");
+    }
+
+    // Port and datapack recipes can also live outside the assembler/ path.
+    public static boolean isVisible(AssemblerRecipe recipe) {
+        if (isSecretPool(recipe)) return false;
+        // Original NEIGenericRecipeHandler hides recipes with ModItems.excludeNEI ingredients
+        // (NEIGenericRecipeHandler.java:216-218/246-249; list: item_secret + meteorite swords).
+        return !usesExcludedItem(recipe);
+    }
+
+    /**
+     * Port of {@code ModItems.excludeNEI} (ModItems.registerItem): {@code item_secret} (five individual
+     * items in the port) and the eleven meteorite swords of the sword chain — the base sword is
+     * NOT included, as in the original.
+     */
+    private static volatile Set<Item> excludeNeiCache;
+
+    private static Set<Item> excludeNei() {
+        Set<Item> set = excludeNeiCache;
+        if (set == null) {
+            set = Set.copyOf(List.of(
+                    ModItems.ITEM_SECRET_CANISTER.get(),
+                    ModItems.ITEM_SECRET_CONTROLLER.get(),
+                    ModItems.ITEM_SECRET_SELENIUM_STEEL.get(),
+                    ModItems.ITEM_SECRET_ABERRATOR.get(),
+                    ModItems.ITEM_SECRET_FOLLY.get(),
+                    ModItems.METEORITE_SWORD_SEARED.get(),
+                    ModItems.METEORITE_SWORD_REFORGED.get(),
+                    ModItems.METEORITE_SWORD_HARDENED.get(),
+                    ModItems.METEORITE_SWORD_ALLOYED.get(),
+                    ModItems.METEORITE_SWORD_MACHINED.get(),
+                    ModItems.METEORITE_SWORD_TREATED.get(),
+                    ModItems.METEORITE_SWORD_ETCHED.get(),
+                    ModItems.METEORITE_SWORD_BRED.get(),
+                    ModItems.METEORITE_SWORD_IRRADIATED.get(),
+                    ModItems.METEORITE_SWORD_FUSED.get(),
+                    ModItems.METEORITE_SWORD_BALEFUL.get()));
+            excludeNeiCache = set;
+        }
+        return set;
+    }
+
+    /** Original: inputItem and outputItem stacks checked against {@code ModItems.excludeNEI}. */
+    private static boolean usesExcludedItem(AssemblerRecipe recipe) {
+        for (AssemblerInputSlot slot : getInputSlots(recipe)) {
+            for (ItemStack stack : slot.ingredient().getItems()) {
+                if (excludeNei().contains(stack.getItem())) return true;
+            }
+        }
+        if (recipe.hasFixedOutput() && excludeNei().contains(recipe.getResultItemSafe().getItem())) return true;
+        for (List<WeightedStack> group : recipe.getChanceOutputs()) {
+            for (WeightedStack w : group) {
+                if (excludeNei().contains(w.stack().getItem())) return true;
+            }
+        }
+        return false;
+    }
 
     public AssemblerJeiCategory(IGuiHelper guiHelper) {
         super(guiHelper, new ItemStack[]{
@@ -51,12 +121,27 @@ public class AssemblerJeiCategory extends JeiGenericRecipeCategory<AssemblerReci
 
     @Override
     protected int getInputCount(AssemblerRecipe recipe) {
-        return getInputSlots(recipe).size();
+        return getInputSlots(recipe).size() + recipe.getFluidInputs().size();
     }
 
     @Override
     protected int getOutputCount(AssemblerRecipe recipe) {
-        return 1;
+        // As in the original: outputItem.length (1 element — fixed OR ChanceOutputMulti) + outputFluid.length.
+        int count = (recipe.hasFixedOutput() ? 1 : 0) + recipe.getChanceOutputs().size();
+        return count + recipe.getFluidOutputs().size();
+    }
+
+    /** Recipe fluid (inputFluids/outputFluids of the original) as a JEI slot. */
+    private static void addFluidSlot(IRecipeSlotBuilder slot, dev.architectury.fluid.FluidStack fluid) {
+        //? if forge {
+        slot.setFluidRenderer(4_000, false, 16, 16)
+                .setCustomRenderer(JeiTypes.FLUID, new HbmFluidJeiRenderer(16, 16))
+                .addIngredient(JeiTypes.FLUID, new net.minecraftforge.fluids.FluidStack(fluid.getFluid(), (int) fluid.getAmount(), fluid.getTag()));
+        //?} elif neoforge {
+        /*slot.setFluidRenderer(4_000, false, 16, 16)
+                .setCustomRenderer(JeiTypes.FLUID, new HbmFluidJeiRenderer(16, 16))
+                .addIngredient(JeiTypes.FLUID, new net.minecraftforge.fluids.FluidStack(fluid.getFluid(), (int) fluid.getAmount()));
+        *///?}
     }
 
     @Override
@@ -82,7 +167,7 @@ public class AssemblerJeiCategory extends JeiGenericRecipeCategory<AssemblerReci
     }
 
     private static int getOffset(AssemblerRecipe recipe) {
-        int length = getInputSlots(recipe).size();
+        int length = getInputSlots(recipe).size() + recipe.getFluidInputs().size();
         if (length > 12) return 27;
         if (length > 9) return 18;
         return 0;
@@ -91,7 +176,7 @@ public class AssemblerJeiCategory extends JeiGenericRecipeCategory<AssemblerReci
     @Override
     protected void addInputSlots(IRecipeLayoutBuilder builder, AssemblerRecipe recipe, int inputXOffset) {
         List<AssemblerInputSlot> inputs = getInputSlots(recipe);
-        int[][] positions = JeiNeiLayout.getGenericInputSlotPositions(inputs.size());
+        int[][] positions = JeiNeiLayout.getGenericInputSlotPositions(getInputCount(recipe));
 
         for (int i = 0; i < inputs.size() && i < positions.length; i++) {
             AssemblerInputSlot slot = inputs.get(i);
@@ -99,13 +184,41 @@ public class AssemblerJeiCategory extends JeiGenericRecipeCategory<AssemblerReci
                     positions[i][0] + inputXOffset, positions[i][1]);
             JeiIngredientSlots.addCountedIngredient(jeiSlot, slot.ingredient(), slot.count());
         }
+        int idx = inputs.size();
+        for (dev.architectury.fluid.FluidStack fluid : recipe.getFluidInputs()) {
+            if (idx >= positions.length) break;
+            addFluidSlot(addItemSlot(builder, RecipeIngredientRole.INPUT, positions[idx][0] + inputXOffset, positions[idx][1]), fluid);
+            idx++;
+        }
     }
 
     @Override
     protected void addOutputSlots(IRecipeLayoutBuilder builder, AssemblerRecipe recipe, int outputXOffset) {
-        int[][] positions = JeiNeiLayout.getGenericOutputSlotPositions(1);
-        addItemSlot(builder, RecipeIngredientRole.OUTPUT, positions[0][0] + outputXOffset, positions[0][1])
-                .addItemStack(recipe.getResultItem(null));
+        int[][] positions = JeiNeiLayout.getGenericOutputSlotPositions(getOutputCount(recipe));
+        int idx = 0;
+        if (recipe.hasFixedOutput()) {
+            addItemSlot(builder, RecipeIngredientRole.OUTPUT, positions[idx][0] + outputXOffset, positions[idx][1])
+                    .addItemStack(recipe.getResultItemSafe());
+            idx++;
+        }
+        // Random output (original ChanceOutputMulti.getAllPossibilities): all variants cycled
+        // in one slot — same display as in RockMillJeiCategory.
+        for (List<WeightedStack> group : recipe.getChanceOutputs()) {
+            List<ItemStack> variants = new ArrayList<>();
+            for (WeightedStack w : group) {
+                if (!w.stack().isEmpty()) variants.add(w.stack());
+            }
+            if (variants.isEmpty()) continue;
+            if (idx >= positions.length) break;
+            addItemSlot(builder, RecipeIngredientRole.OUTPUT, positions[idx][0] + outputXOffset, positions[idx][1])
+                    .addItemStacks(variants);
+            idx++;
+        }
+        for (dev.architectury.fluid.FluidStack fluid : recipe.getFluidOutputs()) {
+            if (idx >= positions.length) break;
+            addFluidSlot(addItemSlot(builder, RecipeIngredientRole.OUTPUT, positions[idx][0] + outputXOffset, positions[idx][1]), fluid);
+            idx++;
+        }
     }
 
     @Override
@@ -114,8 +227,7 @@ public class AssemblerJeiCategory extends JeiGenericRecipeCategory<AssemblerReci
             return;
         }
 
-        ItemStack folder = new ItemStack(ModItems.BLUEPRINT_FOLDER.get());
-        ItemBlueprintFolder.writeBlueprintPool(folder, recipe.getBlueprintPool());
+        ItemStack folder = com.hbm_m.item.industrial.ItemBlueprints.make(recipe.getBlueprintPool());
         addUnframedSlot(builder, RecipeIngredientRole.RENDER_ONLY, 75 + machineXOffset, 10)
                 .addItemStack(folder);
     }

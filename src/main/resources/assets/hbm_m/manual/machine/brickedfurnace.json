@@ -1,0 +1,13 @@
+{
+	"name": "Bricked Furnace",
+	"icon": [
+		"hbm:tile.machine_furnace_brick_off",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_furnace_brick_off"
+		]
+	]
+}

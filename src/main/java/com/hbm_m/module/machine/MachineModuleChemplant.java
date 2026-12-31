@@ -6,6 +6,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.hbm_m.inventory.fluid.tank.FluidTank;
 import com.hbm_m.recipe.ChemicalPlantRecipe;
+import com.hbm_m.platform.recipe.RecipeHooks;
 
 import dev.architectury.fluid.FluidStack;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -16,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
+import com.hbm_m.platform.ModItemStackHandler;
 public class MachineModuleChemplant extends MachineModuleBase<ChemicalPlantRecipe> {
 
     private final FluidTank[] inputTanks;
@@ -27,7 +29,15 @@ public class MachineModuleChemplant extends MachineModuleBase<ChemicalPlantRecip
                                   int[] solidIn, int[] solidOut,
                                   FluidTank[] fluidIn, FluidTank[] fluidOut,
                                   Level level) {
-        super(0, energy, inv, level);
+        this(0, energy, inv, solidIn, solidOut, fluidIn, fluidOut, level);
+    }
+
+    /** Mit Modulindex - die Chemiefabrik haelt vier dieser Module (Original: {@code new ModuleMachineChemplant(i, ...)}). */
+    public MachineModuleChemplant(int index, com.hbm_m.interfaces.IEnergyReceiver energy, com.hbm_m.platform.ModItemStackHandler inv,
+                                  int[] solidIn, int[] solidOut,
+                                  FluidTank[] fluidIn, FluidTank[] fluidOut,
+                                  Level level) {
+        super(index, energy, inv, level);
         this.inputSlots = solidIn;
         this.outputSlots = solidOut;
         this.inputTanks = fluidIn;
@@ -53,13 +63,25 @@ public class MachineModuleChemplant extends MachineModuleBase<ChemicalPlantRecip
             return true;
         }
 
+        boolean wasProcessing = this.didProcess;
         super.update(speed, powerMul, extraCondition, blueprint);
+        // didProcess drives the client-side anim/sound (see
+        // MachineChemicalPlantBlockEntity#isChemplantEffectsActive), so BOTH edges must
+        // reach the client: true->false (machine stalled) and false->true (machine resumed).
+        // Strictly edge-triggered: steady state syncs nothing extra.
+        if (wasProcessing != this.didProcess) {
+            this.needsSync = true;
+        }
         return needsSync;
     }
 
     @Override
     protected boolean requiresFullEnergyBufferToStart() {
-        return true;
+        // As the original 1.7.10 chemical plant: ModuleMachineBase.canProcess only checks
+        // power >= recipe.power for the current tick, never the whole cycle. Requiring the full
+        // cycle up front stalls the plant outright whenever energyPerTick * duration exceeds its
+        // buffer. MachineModuleChemFactoryLane, the same machine family, already returns false.
+        return false;
     }
 
     @Override
@@ -79,6 +101,7 @@ public class MachineModuleChemplant extends MachineModuleBase<ChemicalPlantRecip
      * чтобы блок-синх не уходил клиенту со старыми типами до следующего {@link #update}.
      */
     public void syncTankConfigurationToRecipe(Level level) {
+        setLevel(level);
         if (selectedRecipeId == null) {
             lastTankSetupRecipeId = null;
             return;
@@ -115,7 +138,7 @@ public class MachineModuleChemplant extends MachineModuleBase<ChemicalPlantRecip
     @Override
     protected boolean matchesCurrentRecipe(ChemicalPlantRecipe recipe) {
         if (selectedRecipeId == null) return false;
-        return recipe != null && selectedRecipeId.equals(recipe.getId());
+        return recipe != null && selectedRecipeId.equals(RecipeHooks.recipeId(level.getRecipeManager(), getRecipeType(), recipe));
     }
 
     @Override
@@ -146,12 +169,14 @@ public class MachineModuleChemplant extends MachineModuleBase<ChemicalPlantRecip
 
     public void setupTanks(@Nullable ChemicalPlantRecipe recipe) {
         if (recipe == null) return;
-        List<ChemicalPlantRecipe.FluidIngredient> fluidInputs = recipe.getFluidInputs();
+        // Жидкостные входы теперь List<FluidStack> (Architectury) — единый формат с выходами.
+        List<FluidStack> fluidInputs = recipe.getFluidInputs();
         for (int i = 0; i < inputTanks.length; i++) {
-            if (i < fluidInputs.size()) {
-                Fluid fluid = BuiltInRegistries.FLUID.get(fluidInputs.get(i).fluidId());
+            if (i < fluidInputs.size() && !fluidInputs.get(i).isEmpty()) {
+                Fluid fluid = fluidInputs.get(i).getFluid();
                 if (fluid != null && fluid != Fluids.EMPTY) {
-                    inputTanks[i].conform(fluid);
+                    // Original conform(stack): Sorte und Druck (528-Druckvarianten)
+                    inputTanks[i].conform(fluid, recipe.getFluidInputPressure(i));
                 } else {
                     inputTanks[i].resetTank();
                 }
@@ -179,16 +204,17 @@ public class MachineModuleChemplant extends MachineModuleBase<ChemicalPlantRecip
             if (!req.ingredient().test(slotStack) || slotStack.getCount() < req.count()) return false;
         }
 
-        List<ChemicalPlantRecipe.FluidIngredient> fluidInputs = recipe.getFluidInputs();
+        List<FluidStack> fluidInputs = recipe.getFluidInputs();
         for (int i = 0; i < fluidInputs.size(); i++) {
             if (i >= inputTanks.length) return false;
-            ChemicalPlantRecipe.FluidIngredient req = fluidInputs.get(i);
-            Fluid fluid = BuiltInRegistries.FLUID.get(req.fluidId());
-            if (fluid == null) return false;
+            FluidStack req = fluidInputs.get(i);
+            if (req == null || req.isEmpty()) return false;
+            Fluid fluid = req.getFluid();
+            if (fluid == null || fluid == Fluids.EMPTY) return false;
             FluidTank tank = inputTanks[i];
             if (tank.isEmpty()
                     || !com.hbm_m.api.fluids.VanillaFluidEquivalence.sameSubstance(tank.getStoredFluid(), fluid)
-                    || tank.getFluidAmountMb() < req.amount()) {
+                    || tank.getFluidAmountMb() < (int) req.getAmount()) {
                 return false;
             }
         }
@@ -217,9 +243,11 @@ public class MachineModuleChemplant extends MachineModuleBase<ChemicalPlantRecip
             itemHandler.getStackInSlot(slot).shrink(itemInputs.get(i).count());
         }
 
-        List<ChemicalPlantRecipe.FluidIngredient> fluidInputs = recipe.getFluidInputs();
+        List<FluidStack> fluidInputs = recipe.getFluidInputs();
         for (int i = 0; i < fluidInputs.size(); i++) {
-            inputTanks[i].drainMb(fluidInputs.get(i).amount());
+            FluidStack req = fluidInputs.get(i);
+            if (req == null || req.isEmpty()) continue;
+            inputTanks[i].drainMb((int) req.getAmount());
         }
 
         List<ItemStack> itemOutputs = recipe.getItemOutputs();

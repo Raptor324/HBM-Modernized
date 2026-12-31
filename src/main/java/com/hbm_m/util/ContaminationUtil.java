@@ -14,6 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.animal.MushroomCow;
 import net.minecraft.world.entity.animal.Ocelot;
 import net.minecraft.world.entity.monster.Skeleton;
@@ -33,19 +34,106 @@ public final class ContaminationUtil {
         IMMUNE_ENTITIES.add(MushroomCow.class);
         IMMUNE_ENTITIES.add(Zombie.class);
         IMMUNE_ENTITIES.add(Skeleton.class);
+        IMMUNE_ENTITIES.add(com.hbm_m.entity.mob.EntityQuackos.class);
         IMMUNE_ENTITIES.add(Ocelot.class);
+        IMMUNE_ENTITIES.add(Cat.class);
         IMMUNE_ENTITIES.add(IRadiationImmune.class);
     }
 
     private ContaminationUtil() {
     }
 
+    // ── Neutron activation ──────────────────────────────────────────────────
+    //
+    // 1:1 with CE's ContaminationUtil. An ordinary item left sitting in a neutron flux (the RBMK
+    // outgasser's channel, when it holds something with no activation recipe) becomes induced-
+    // radioactive: a float is written into the stack's NBT under this key and the carrier is then
+    // dosed by it, on top of whatever the item is normally worth. Storage drums decay it back down.
+    //
+    // The port had none of this, so an unrecognised item in an outgasser simply absorbed the flux
+    // and stayed inert - the mechanic that makes leaving your pickaxe in a running reactor a bad
+    // idea did not exist.
+
+    public static final String NTM_NEUTRON_NBT_KEY = "ntmNeutron";
+
+    /** Items that are radioactive in their own right never take induced activation on top. */
+    public static boolean isRadItem(net.minecraft.world.item.ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        return com.hbm_m.hazard.HazardSystem.getHazardLevelFromStack(
+                stack, com.hbm_m.hazard.HazardRegistry.RADIATION) > 0;
+    }
+
+    /**
+     * Adds {@code rad} to the stack's stored activation after decaying what was already there by
+     * {@code decay}, and prunes the tag once the value falls below the noise floor.
+     *
+     * <p>Only single-item stacks can be activated - CE's guard, and a necessary one: the value is
+     * per-item, so activating a stack of 64 and then splitting it would multiply the dose.</p>
+     *
+     * @return true when the stack's NBT actually changed
+     */
+    public static boolean neutronActivateItem(net.minecraft.world.item.ItemStack stack, float rad, float decay) {
+        if (stack == null || stack.isEmpty() || stack.getCount() != 1 || isRadItem(stack)) return false;
+
+        // NBT ueber PlatformHooks: 1.21 hat kein com.hbm_m.platform.StackNbt.read(ItemStack)/setTag() mehr.
+        net.minecraft.nbt.CompoundTag tag = com.hbm_m.platform.StackNbt.read(stack);
+        float prevActivation = tag != null && tag.contains(NTM_NEUTRON_NBT_KEY)
+                ? tag.getFloat(NTM_NEUTRON_NBT_KEY) : 0F;
+
+        float newActivation = prevActivation * decay + (rad / stack.getCount());
+
+        if (newActivation < 0.0001F) {
+            if (prevActivation > 0 && tag != null) {
+                com.hbm_m.platform.StackNbt.removeKey(stack, NTM_NEUTRON_NBT_KEY);
+                return true;
+            }
+            return false;
+        }
+
+        if (Math.abs(newActivation - prevActivation) > 1e-6F) {
+            com.hbm_m.platform.StackNbt.edit(stack,
+                    t -> t.putFloat(NTM_NEUTRON_NBT_KEY, newActivation));
+            return true;
+        }
+        return false;
+    }
+
+    /** The whole stack's induced dose (the stored per-item value times the count). */
+    public static float getNeutronRads(net.minecraft.world.item.ItemStack stack) {
+        if (stack == null || stack.isEmpty() || isRadItem(stack)) return 0F;
+        net.minecraft.nbt.CompoundTag tag = com.hbm_m.platform.StackNbt.read(stack);
+        if (tag == null || !tag.contains(NTM_NEUTRON_NBT_KEY)) return 0F;
+        return tag.getFloat(NTM_NEUTRON_NBT_KEY) * stack.getCount();
+    }
+
+    public static boolean isContaminated(net.minecraft.world.item.ItemStack stack) {
+        net.minecraft.nbt.CompoundTag tag = stack == null ? null : com.hbm_m.platform.StackNbt.read(stack);
+        return tag != null && tag.contains(NTM_NEUTRON_NBT_KEY);
+    }
+
+    /** Decays every activated stack in a player's inventory except the one they are holding. */
+    public static boolean neutronActivateInventory(Player player, float rad, float decay) {
+        boolean changed = false;
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.items.size(); i++) {
+            if (i == inv.selected) continue;
+            if (neutronActivateItem(inv.items.get(i), rad, decay)) changed = true;
+        }
+        for (net.minecraft.world.item.ItemStack armor : inv.armor) {
+            if (neutronActivateItem(armor, rad, decay)) changed = true;
+        }
+        return changed;
+    }
+
     public static float calculateRadiationMod(LivingEntity entity) {
         if (entity instanceof Player player) {
-            float koeff = 10.0F;
-            return (float) Math.pow(koeff, -HazmatRegistry.getResistance(player));
+            return radiationMultiplier(HazmatRegistry.getResistance(player));
         }
         return 1F;
+    }
+
+    private static float radiationMultiplier(float resistance) {
+        return (float) Math.pow(10.0D, -resistance);
     }
 
     public static float getRads(Entity e) {
@@ -59,12 +147,20 @@ public final class ContaminationUtil {
     }
 
     public static boolean isRadImmune(Entity e) {
-        if (!(e instanceof LivingEntity)) {
+        if (!(e instanceof LivingEntity living)) {
             return false;
         }
 
+        // Original: if(((EntityLivingBase)e).isPotionActive(HbmPotion.mutation)) return true;
+        if (com.hbm_m.platform.EffectHooks.hasEffect(living, com.hbm_m.effect.ModEffects.MUTATION)) {
+            return true;
+        }
+
         Class<?> entityClass = e.getClass();
+        // E15 (Fork, nur mit Space-Addon): Ozelot und Quackos sind im Space-Fork nicht mehr immun
+        boolean fork = com.hbm_m.api.space.SpaceApi.forkActive();
         for (Class<?> clazz : IMMUNE_ENTITIES) {
+            if (fork && (clazz == Ocelot.class || clazz == Cat.class || clazz == com.hbm_m.entity.mob.EntityQuackos.class)) continue;
             if (clazz.isAssignableFrom(entityClass)) {
                 return true;
             }
@@ -94,13 +190,17 @@ public final class ContaminationUtil {
         if (!(e instanceof LivingEntity living)) {
             return;
         }
-        if (e instanceof Ocelot) {
+        if (e instanceof com.hbm_m.entity.mob.EntityDuck || e instanceof Ocelot || e instanceof Cat) {
             return;
         }
         if (e instanceof Player player && (player.isCreative() || player.isSpectator())) {
             return;
         }
         if (e instanceof Player player && player.tickCount < 200) {
+            return;
+        }
+        // Original: if(entity.isPotionActive(HbmPotion.stability.id)) return;
+        if (com.hbm_m.platform.EffectHooks.hasEffect(living, com.hbm_m.effect.ModEffects.STABILITY)) {
             return;
         }
         if (living instanceof Player player && ArmorUtil.checkForDigamma(player)) {
@@ -139,8 +239,13 @@ public final class ContaminationUtil {
                 (int) Math.floor(player.getZ())) * 10)) / 10D;
         double env = ((int) (HbmLivingProps.getRadBuf(player) * 10D)) / 10D;
 
-        double res = ((int) (10000D - calculateRadiationMod(player) * 10000D)) / 100D;
-        double resKoeff = ((int) (HazmatRegistry.getResistance(player) * 100D)) / 100D;
+        // Display the hull rating without applying it to sources inside the cabin.
+        float resistance = HazmatRegistry.getResistance(player);
+        if (com.hbm_m.compat.sbw.SbwCompat.isRidingBrdm(player)) {
+            resistance += 2.0F;
+        }
+        double res = ((int) (10000D - radiationMultiplier(resistance) * 10000D)) / 100D;
+        double resKoeff = Math.round(resistance * 100F) / 100D;
 
         player.sendSystemMessage(Component.literal("===== ☢ ")
                 .append(Component.translatable("geiger.title"))
@@ -149,6 +254,10 @@ public final class ContaminationUtil {
         player.sendSystemMessage(geigerRadLine("geiger.chunkRad", rads, "RAD/s", getRadTierColor(rads)));
         player.sendSystemMessage(geigerRadLine("geiger.envRad", env, "RAD/s", getRadTierColor(env)));
         player.sendSystemMessage(geigerRadLine("geiger.playerRad", eRad, "RAD", getPlayerRadTierColor(eRad)));
+        if (com.hbm_m.api.space.SpaceApi.isInstalled()) { // NTM Space (W-R9A-2): Neutronenaktivierung, Farbe wie Umgebung (1:1)
+            double neut = ((int) (HbmLivingProps.getNeutronActivation(player) * 10)) / 10D;
+            player.sendSystemMessage(geigerRadLine("geiger.playerAct", neut, "RAD/s", getRadTierColor(env)));
+        }
         player.sendSystemMessage(Component.translatable("geiger.playerRes")
                 .withStyle(ChatFormatting.YELLOW)
                 .append(radValueComponent(String.valueOf(res), "% (" + resKoeff + ")", resKoeff > 0 ? ChatFormatting.GREEN : ChatFormatting.WHITE)));

@@ -1,11 +1,7 @@
 package com.hbm_m.client.missile.track;
 
+import com.hbm_m.client.ClientTickDispatcher;
 import dev.architectury.event.events.client.ClientLifecycleEvent;
-import dev.architectury.event.events.client.ClientTickEvent;
-
-//? if fabric {
-/*import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
-*///?}
 
 public final class MissileTrackClientEvents {
 
@@ -16,18 +12,13 @@ public final class MissileTrackClientEvents {
             MissileTrackClient.clear();
             com.hbm_m.client.sound.MissileSoundEngine.clear();
         });
-        ClientTickEvent.CLIENT_POST.register(client -> {
+        ClientTickDispatcher.registerPost(client -> {
             MissileTrackClient.tick();
             // Звуковой движок тикаем СТРОГО после трека — он читает уже обновлённые
             // экстраполированные позы TrackEntry (visualPos/visualPrevPos).
             com.hbm_m.client.sound.MissileSoundEngine.tick();
         });
 
-        //? if fabric {
-        /*WorldRenderEvents.START.register(context -> MissileTrackClient.beginRenderFrame());
-        WorldRenderEvents.AFTER_ENTITIES.register(context ->
-                MissileTrackWorldRender.render(context.tickDelta(), context.matrixStack()));
-        *///?}
         // Forge: {@link com.hbm_m.client.ClientModEvents#onRenderLevelStage} AFTER_SKY + AFTER_ENTITIES
     }
 }

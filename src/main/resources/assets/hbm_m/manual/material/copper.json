@@ -1,0 +1,19 @@
+{
+	"name": "Copper",
+	"icon": [
+		"hbm:item.ingot_copper",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_copper"
+		],
+		[
+			"hbm:item.plate_copper"
+		],
+		[
+			"hbm:item.powder_copper"
+		]
+	]
+}

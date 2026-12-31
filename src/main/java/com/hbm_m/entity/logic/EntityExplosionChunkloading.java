@@ -3,6 +3,7 @@ package com.hbm_m.entity.logic;
 import java.util.Comparator;
 import java.util.UUID;
 
+import com.hbm_m.config.ModClothConfig;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.Entity;
@@ -31,6 +32,19 @@ public abstract class EntityExplosionChunkloading extends Entity {
         super(type, level);
     }
 
+    //? if < 1.21.1 {
+
+    @Override
+    protected void defineSynchedData() {
+        // нет синхронизируемых полей
+    }
+    //?} else {
+    /*@Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+        // нет синхронизируемых полей
+    }
+    *///?}
+
     /** Радиус region ticket в чанках; переопределяется под радиус кратера / fallout. */
     protected int getChunkLoadRadius() {
         return DEFAULT_CHUNK_TICKET_RADIUS;
@@ -47,6 +61,14 @@ public abstract class EntityExplosionChunkloading extends Entity {
 
         ChunkPos newPos = new ChunkPos(this.blockPosition());
         int radius = getChunkLoadRadius();
+        if (!ModClothConfig.get().enableChunkLoading) {
+            // конфиг выключен: освободить возможный старый тикет и не выставлять новый
+            if (this.loadedChunk == null && radius == this.activeTicketRadius) {
+                return;
+            }
+            releaseChunkTicket(server);
+            return;
+        }
         if (this.loadedChunk != null && newPos.equals(this.loadedChunk) && radius == this.activeTicketRadius) {
             return;
         }
@@ -79,10 +101,25 @@ public abstract class EntityExplosionChunkloading extends Entity {
         }
     }
 
+    //? if < 1.21.1 {
     @Override
     public void onAddedToWorld() {
         super.onAddedToWorld();
+        onAddedToLevelHook();
+    }
+    //?} else {
+    /*@Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        onAddedToLevelHook();
+    }
+    *///?}
+
+    private void onAddedToLevelHook() {
         if (!level().isClientSide && level() instanceof ServerLevel server && this.loadedChunk == null) {
+            if (!ModClothConfig.get().enableChunkLoading) {
+                return;
+            }
             this.loadedChunk = new ChunkPos(this.blockPosition());
             this.activeTicketRadius = getChunkLoadRadius();
             server.getChunkSource().addRegionTicket(
@@ -94,11 +131,23 @@ public abstract class EntityExplosionChunkloading extends Entity {
         }
     }
 
+    //? if < 1.21.1 {
     @Override
     public void onRemovedFromWorld() {
+        onRemovedFromLevelHook();
+        super.onRemovedFromWorld();
+    }
+    //?} else {
+    /*@Override
+    public void onRemovedFromLevel() {
+        onRemovedFromLevelHook();
+        super.onRemovedFromLevel();
+    }
+    *///?}
+
+    private void onRemovedFromLevelHook() {
         if (!level().isClientSide && level() instanceof ServerLevel server) {
             releaseChunkTicket(server);
         }
-        super.onRemovedFromWorld();
     }
 }

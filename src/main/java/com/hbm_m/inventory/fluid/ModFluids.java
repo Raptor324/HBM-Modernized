@@ -4,9 +4,11 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
+import com.hbm_m.block.ModBlocks;
 import com.hbm_m.main.MainRegistry;
 
 import dev.architectury.core.fluid.ArchitecturyFlowingFluid;
+import dev.architectury.core.fluid.ArchitecturyFluidAttributes;
 import dev.architectury.core.fluid.SimpleArchitecturyFluidAttributes;
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
@@ -14,6 +16,7 @@ import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.material.Fluid;
 
 //? if forge {
@@ -39,6 +42,13 @@ public class ModFluids {
         public final RegistrySupplier<Fluid> flowing;
 
         public FluidEntry(RegistrySupplier<Fluid> source, RegistrySupplier<Fluid> flowing) {
+            this(source, flowing, null);
+        }
+
+        private final ArchitecturyFluidAttributes visuals;
+
+        private FluidEntry(RegistrySupplier<Fluid> source, RegistrySupplier<Fluid> flowing, ArchitecturyFluidAttributes visuals) {
+            this.visuals = visuals;
             this.source = source;
             this.flowing = flowing;
         }
@@ -52,16 +62,23 @@ public class ModFluids {
     // ===================================================================================== //
 
     private static FluidEntry registerFluid(String name, int density, int viscosity, int tintColor) {
+        FluidEntry entry = createFluid(FLUIDS, MainRegistry.MOD_ID, name, density, viscosity, tintColor);
+        FLUID_ENTRIES.put(name, entry);
+        TINT_COLORS.put(name, tintColor);
+        return entry;
+    }
+
+    /**
+     * Legt Quell- und Fliessform einer HBM-artigen Fluessigkeit in einem beliebigen DeferredRegister an (Namensraum
+     * {@code namespace}); identisch zur HBM-eigenen Registrierung. Fuer Addons ueber
+     * {@link com.hbm_m.api.space.HbmFluidApi}. Traegt nichts in die HBM-Tabellen ein (siehe {@link #registerExternal}).
+     */
+    public static FluidEntry createFluid(DeferredRegister<Fluid> register, String namespace, String name, int density, int viscosity, int tintColor) {
         // Holder для cross-reference между source и flowing
         final RegistrySupplier<?>[] sourceRef   = new RegistrySupplier[1];
         final RegistrySupplier<?>[] flowingRef  = new RegistrySupplier[1];
-        //? if fabric && < 1.21.1 {
-        /*ResourceLocation stillTex   = new ResourceLocation(MainRegistry.MOD_ID, "gui/fluids/" + name);
-        ResourceLocation flowingTex = new ResourceLocation(MainRegistry.MOD_ID, "gui/fluids/" + name);
-         *///?} else {
-        ResourceLocation stillTex   = ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "gui/fluids/" + name);
-        ResourceLocation flowingTex = ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "gui/fluids/" + name);
-        //?}
+        String texture = MainRegistry.MOD_ID.equals(namespace) && "custom_demo".equals(name) ? "custom_water" : name;
+        ResourceLocation sprite = ResourceLocation.fromNamespaceAndPath(namespace, "gui/fluids/" + texture);
         // Атрибуты жидкости — единые для обеих платформ через Architectury API
         // source/flowing передаём через supplier, чтобы избежать circular init
         SimpleArchitecturyFluidAttributes attributes = SimpleArchitecturyFluidAttributes
@@ -69,41 +86,44 @@ public class ModFluids {
                         () -> (Supplier<? extends Fluid>) flowingRef[0],
                         () -> (Supplier<? extends Fluid>) sourceRef[0]
                 )
-                .sourceTexture(stillTex)
-                .flowingTexture(flowingTex)
-                .color(tintColor)
+                .sourceTexture(sprite)
+                .flowingTexture(sprite)
+                // JEI reads ARGB from the loader. HBM's pipe and text colors are RGB.
+                .color((tintColor & 0xFF000000) == 0 ? tintColor | 0xFF000000 : tintColor)
                 .density(density)
                 .viscosity(viscosity)
                 .fillSound(SoundEvents.BUCKET_FILL)
                 .emptySound(SoundEvents.BUCKET_EMPTY);
 
         // Регистрируем source
-        RegistrySupplier<Fluid> source = FLUIDS.register(
-                //? if fabric && < 1.21.1 {
-                /*new ResourceLocation(MainRegistry.MOD_ID, name),
-                *///?} else {
-                ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, name),
-                //?}
+        RegistrySupplier<Fluid> source = register.register(
+                ResourceLocation.fromNamespaceAndPath(namespace, name),
                 () -> new ArchitecturyFlowingFluid.Source(attributes)
         );
 
         // Регистрируем flowing
-        RegistrySupplier<Fluid> flowing = FLUIDS.register(
-                //? if fabric && < 1.21.1 {
-                /*new ResourceLocation(MainRegistry.MOD_ID, name + "_flowing"),
-                 *///?} else {
-                ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, name + "_flowing"),
-                //?}
+        RegistrySupplier<Fluid> flowing = register.register(
+                ResourceLocation.fromNamespaceAndPath(namespace, name + "_flowing"),
                 () -> new ArchitecturyFlowingFluid.Flowing(attributes)
         );
 
         sourceRef[0]  = source;
         flowingRef[0] = flowing;
 
-        FluidEntry entry = new FluidEntry(source, flowing);
+        return new FluidEntry(source, flowing, attributes);
+    }
+
+    /**
+     * Traegt eine fremde (Addon-)Fluessigkeit in die HBM-Tabellen ein: {@link #getEntry(String)}, {@link #getAllEntries()}
+     * und {@link #getTintColor(String)} (= {@code FluidType.getColor()}, Rohr-/Textfarbe). Der Name ist der Registry-Pfad
+     * ohne Namensraum (wie bei {@code FluidType.getName()}) und darf keine HBM-Fluessigkeit verdecken.
+     */
+    public static synchronized void registerExternal(String name, FluidEntry entry, int tintColor) {
+        if (FLUID_ENTRIES.containsKey(name)) {
+            throw new IllegalArgumentException("HBM fluid name already registered: " + name);
+        }
         FLUID_ENTRIES.put(name, entry);
         TINT_COLORS.put(name, tintColor);
-        return entry;
     }
 
     private static FluidEntry registerFluid(String name, int color) {
@@ -122,6 +142,50 @@ public class ModFluids {
         return registerFluid(name, -50, 50, color);
     }
 
+    /**
+     * Мировая жидкость — с блоком-жидкостью в мире (аналог BlockFluidClassic 1.7.10).
+     * Используется для вулканических лав: медленный лавоподобный растек
+     * (tickDelay 20, slopeFindDistance 2), свечение 15, текстуры из block/.
+     */
+    private static FluidEntry registerWorldFluid(String name, Supplier<RegistrySupplier<? extends LiquidBlock>> block) {
+        final RegistrySupplier<?>[] sourceRef   = new RegistrySupplier[1];
+        final RegistrySupplier<?>[] flowingRef  = new RegistrySupplier[1];
+        SimpleArchitecturyFluidAttributes attributes = SimpleArchitecturyFluidAttributes
+                .ofSupplier(
+                        () -> (Supplier<? extends Fluid>) flowingRef[0],
+                        () -> (Supplier<? extends Fluid>) sourceRef[0]
+                )
+                .sourceTexture(ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "block/" + name + "_still"))
+                .flowingTexture(ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "block/" + name + "_flowing"))
+                .color(0xFFFFFFFF)
+                .density(1500)
+                .viscosity(3000)
+                .luminosity(15)
+                .temperature(1300)
+                .explosionResistance(100.0F)
+                .tickDelay(20)
+                .slopeFindDistance(2)
+                .blockSupplier(block)
+                .fillSound(SoundEvents.BUCKET_FILL)
+                .emptySound(SoundEvents.BUCKET_EMPTY);
+
+        RegistrySupplier<Fluid> source = FLUIDS.register(
+                ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, name),
+                () -> new ArchitecturyFlowingFluid.Source(attributes)
+        );
+        RegistrySupplier<Fluid> flowing = FLUIDS.register(
+                ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, name + "_flowing"),
+                () -> new ArchitecturyFlowingFluid.Flowing(attributes)
+        );
+        sourceRef[0]  = source;
+        flowingRef[0] = flowing;
+
+        FluidEntry entry = new FluidEntry(source, flowing, attributes);
+        FLUID_ENTRIES.put(name, entry);
+        TINT_COLORS.put(name, 0xFFFFFFFF);
+        return entry;
+    }
+
     //=====================================================================================//
     // FLUID REGISTRATIONS - Based on textures in gui/fluids/
     //=====================================================================================//
@@ -129,6 +193,10 @@ public class ModFluids {
     // Basic fluids (colors from HBM 1.7.10 FluidType)
     public static final FluidEntry WATER = registerFluid("water", 0x3333FF);
     public static final FluidEntry AIR = registerGas("air", 0xE7EAEB);
+
+    // Blast furnace fluids (airblast speed booster / flue gas output)
+    public static final FluidEntry AIRBLAST = registerGas("airblast", 0xE7EAEB);
+    public static final FluidEntry FLUE = registerGas("flue", 0x131313);
 
     // Oils and petroleum products
     public static final FluidEntry CRUDE_OIL = registerHeavyFluid("crude_oil", 0x020202);
@@ -191,6 +259,8 @@ public class ModFluids {
     public static final FluidEntry HYDROGEN = registerGas("hydrogen", 0x4286f4);
     public static final FluidEntry OXYGEN = registerGas("oxygen", 0x98bdf9);
     public static final FluidEntry CARBONDIOXIDE = registerGas("carbondioxide", 0x404040);
+    /** Stickstoff (Beyond-Erweiterung): Schneidgas der PL-5000, aus Luft in der Chemiefabrik. */
+    public static final FluidEntry NITROGEN = registerGas("nitrogen", 0xA8C4E0);
     public static final FluidEntry OXYHYDROGEN = registerGas("oxyhydrogen", 0x483FC1);
     public static final FluidEntry SMOKE = registerGas("smoke", 0x808080);
     public static final FluidEntry SMOKE_LEADED = registerGas("smoke_leaded", 0x808080);
@@ -259,6 +329,8 @@ public class ModFluids {
 
     // Salt solutions
     public static final FluidEntry CALCIUM_SOLUTION = registerFluid("calcium_solution", 0x808080);
+    /** Original Fluids.TITANIUM_TETRACHLORIDE (ID 156): Ilmenit-Aufbereitung zu Titan. */
+    public static final FluidEntry TITANIUM_TETRACHLORIDE = registerFluid("titanium_tetrachloride", 0xDBF796);
     public static final FluidEntry CALCIUM_CHLORIDE = registerFluid("calcium_chloride", 0x808080);
     public static final FluidEntry POTASSIUM_CHLORIDE = registerFluid("potassium_chloride", 0x808080);
     public static final FluidEntry CHLOROCALCITE_SOLUTION = registerFluid("chlorocalcite_solution", 0x808080);
@@ -298,6 +370,8 @@ public class ModFluids {
     public static final FluidEntry WASTEFLUID = registerFluid("wastefluid", 0x544400);
     public static final FluidEntry RADIOSOLVENT = registerFluid("radiosolvent", 0xA4D7DD);
     public static final FluidEntry SALIENT = registerFluid("salient", 0x457F2D);
+    /** Joke: dissolved freaky alien block, "Concentrate REN-TV" / "Unstable Sanity" (no 1.7.10 analog). */
+    public static final FluidEntry UNSTABLE_SANITY = registerFluid("unstable_sanity", 0xE8D44D);
     public static final FluidEntry IONGEL = registerFluid("iongel", 0xB8FFFF);
     public static final FluidEntry FULLERENE = registerFluid("fullerene", 0xFF7FED);
     public static final FluidEntry NITAN = registerFluid("nitan", 0x8018ad);
@@ -322,6 +396,7 @@ public class ModFluids {
     public static final FluidEntry CUSTOM_OIL = registerHeavyFluid("custom_oil", 0x020202);
     public static final FluidEntry CUSTOM_LAVA = registerHeavyFluid("custom_lava", 0xFF3300);
     public static final FluidEntry CUSTOM_TOXIN = registerFluid("custom_toxin", 0x544400);
+    public static final FluidEntry CUSTOM_DEMO = registerFluid("custom_demo", 0xFF0000);
     public static final FluidEntry TOXIN_BASE = registerFluid("toxin_base", 0x544400);
 
     // Special
@@ -329,11 +404,22 @@ public class ModFluids {
     public static final FluidEntry DEATH = registerFluid("death", 0x717A88);
     public static final FluidEntry PAIN = registerFluid("pain", 0x938541);
     public static final FluidEntry STELLAR_FLUX = registerFluid("stellar_flux", 0xE300FF);
-    public static final FluidEntry BROMIDE = registerFluid("bromide", 0x808080);
+
+    // Вулканические лавы (мировые флюид-блоки) — VolcanicBlock / RadBlock 1.7.10
+    public static final FluidEntry VOLCANIC_LAVA = registerWorldFluid("volcanic_lava", () -> ModBlocks.VOLCANIC_LAVA_BLOCK);
+    public static final FluidEntry RAD_LAVA = registerWorldFluid("rad_lava", () -> ModBlocks.RAD_LAVA_BLOCK);
 
     //=====================================================================================//
     // Helper method to get fluid by name
     //=====================================================================================//
+
+    public static ArchitecturyFluidAttributes getVisuals(ResourceLocation id) {
+        String name = id.getPath();
+        boolean flowing = name.endsWith("_flowing");
+        FluidEntry entry = getEntry(flowing ? name.substring(0, name.length() - "_flowing".length()) : name);
+        if (entry == null || !id.equals((flowing ? entry.flowing : entry.source).getId())) return null;
+        return entry.visuals;
+    }
 
     public static FluidEntry getEntry(String name)           { return FLUID_ENTRIES.get(name); }
     public static Map<String, FluidEntry> getAllEntries()     { return FLUID_ENTRIES; }
@@ -349,11 +435,14 @@ public class ModFluids {
      */
     //? if forge {
     public static void register(IEventBus eventBus) {
+        WorldFluids.init();
         FLUIDS.register();
     }
     //?}
 
-    //? if fabric {
+    // На Fabric и NeoForge параметр mod-bus не нужен: Architectury DeferredRegister
+    // сам резолвит шину по mod id. Подключается из FabricEntrypoint / NeoForgeEntrypoint.
+    //? if neoforge {
     /*public static void register() {
         FLUIDS.register();
     }

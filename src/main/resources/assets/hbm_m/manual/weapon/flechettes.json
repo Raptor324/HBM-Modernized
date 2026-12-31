@@ -1,0 +1,15 @@
+{
+	"name": "Flechettes",
+	"icon": [
+		"hbm:item.ammo_standard",
+		1,
+		46
+	],
+	"trigger": [
+		[
+			"hbm:item.ammo_standard",
+			1,
+			46
+		]
+	]
+}

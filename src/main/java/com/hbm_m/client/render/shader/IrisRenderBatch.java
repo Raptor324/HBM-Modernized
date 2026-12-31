@@ -1,6 +1,5 @@
 package com.hbm_m.client.render.shader;
 
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
@@ -18,15 +17,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-//? if forge {
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 @OnlyIn(Dist.CLIENT)
-//?}
-//? if fabric {
-/*import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-@Environment(EnvType.CLIENT)*///?}
 public final class IrisRenderBatch implements AutoCloseable {
 
     private static final IrisRenderBatch INSTANCE = new IrisRenderBatch();
@@ -37,78 +30,45 @@ public final class IrisRenderBatch implements AutoCloseable {
 
     private boolean isOuter;
     /**
-     * True for any "persistent" batch (shadow or main) that intentionally outlives
-     * its caller's try-with-resources scope. Each pass — shadow and main — opens
-     * exactly ONE persistent batch per frame so every dispatched BlockEntity in
-     * that pass shares a single {@code shader.apply()} (framebuffer bind + Iris
-     * CustomUniforms push + every sampler bind). Closed lazily by:
-     * <ul>
-     *   <li>{@link #begin} when the next call's pass differs from the active
-     *       batch's {@link #isShadowPass} — i.e. the shadow→main transition
-     *       inside one frame closes shadow and opens main, the main→shadow
-     *       transition between frames does the inverse, and</li>
-     *   <li>{@link #closePersistentIfActive()} fired from
-     *       {@code RenderLevelStageEvent.AFTER_LEVEL} — the safety net for the
-     *       last batch of the frame (whose pass-change close never gets
-     *       triggered because no follow-up {@link #begin} happens this frame).</li>
-     * </ul>
+     * True for persistent main-pass batches that outlive the caller's
+     * try-with-resources scope so every BlockEntity in the pass shares one
+     * {@code shader.apply()} / {@code clear()} pair. Closed lazily on pass change
+     * in {@link #begin} or at {@code RenderLevelStageEvent.AFTER_LEVEL} via
+     * {@link #closePersistentIfActive()}.
      * <p>
-     * Without this, {@code IrisRenderBatch.begin()} pays {@code apply()/clear()}
-     * on EVERY BE: ~6.5% of frame time per BE under BSL × N visible machines × 2
-     * passes. On a 400-machine farm under BSL that's the dominant cost. With this,
-     * the cost is paid exactly twice per frame regardless of how many BEs render.
-     * <p>
-     * Note: an earlier prototype additionally buffered the per-draw GL inside the
-     * persistent shadow batch and flushed sorted-by-VAO at teardown. That broke
-     * because the lazy teardown paths run AFTER Iris has already swapped its
-     * framebuffer / unbound our shadow shader program, so the deferred
-     * {@code glUniformMatrix4fv} hit {@code GL_INVALID_OPERATION: No active
-     * program} and draws landed on the wrong framebuffer. Each draw is now
-     * executed eagerly inside {@link #drawCompanion}; per-instance caches
-     * (VAO, lightmap) still elide redundant binds for adjacent draws.
+     * Invariant: draws execute eagerly inside {@link #drawCompanion} because
+     * lazy teardown runs after Iris has already swapped framebuffers and unbound
+     * the shader program. See {@code docs/postmortems/oculus-compat-and-shader-compile.md}.
      */
     private boolean isPersistent;
 
-    /** Pass identity of the active persistent batch — used to detect pass changes. */
+    /** Pass identity of the active persistent batch - used to detect pass changes. */
     private boolean isShadowPass;
 
     private ShaderInstance shader;
     private int previousBlockEntityId;
     private int previousVao;
     private int previousArrayBuffer;
+    private int previousActiveTexture;
     private boolean previousCullEnabled;
+    private boolean previousDepthTest;
+    private int previousDepthFunc;
+    private boolean previousDepthMask;
     private IrisPhaseGuard phaseGuard;
 
     /**
-     * Cached per-shader uniform handles. Re-resolved when a different shader is bound
-     * (e.g. main vs shadow pass, or after a pipeline rebuild).
-     * <p>
-     * We key the cache by <b>both</b> the {@code ShaderInstance} identity and
-     * the {@link IrisExtendedShaderAccess#getPipelineGeneration() pipeline
-     * generation} rather than just the program ID, because GL drivers recycle
-     * deleted program IDs: after a pipeline rebuild a fresh program can land
-     * on the same integer as the dead one we had cached, and a plain
-     * {@code programId == cached} check wrongly short-circuits, handing
-     * stale uniform locations to {@code glUniformMatrix4fv}
-     * ({@code GL_INVALID_OPERATION: Uniform must be a matrix type}).
+     * Cached per-shader uniform handles, keyed by both {@code ShaderInstance}
+     * identity and {@link IrisExtendedShaderAccess#getPipelineGeneration()} to
+     * guard against GL program ID recycling across pipeline rebuilds.
+     * See {@code docs/postmortems/oculus-compat-and-shader-compile.md}.
      */
     private int cachedShaderProgram = -1;
     private ShaderInstance cachedShaderInstance;
     private long cachedPipelineGeneration = -1L;
     private IrisDerivedMatrixUniforms.Locations matrixLocs = IrisDerivedMatrixUniforms.Locations.NONE;
 
-    /** Reusable scratch buffers - avoid alloc per draw call. */
-    private final Matrix4f mvInverseTmp = new Matrix4f();
-    private final Matrix3f normalTmp = new Matrix3f();
-    private final float[] mvFloats = new float[16];
-    private final float[] mvInverseFloats = new float[16];
-    private final float[] normalMatFloats = new float[9];
-    /** Scratch for quantizing the 8-corner UV2 into a stable slot key. */
-    private final short[] cornerShort16 = new short[16];
     /** Scratch float view of the quantized corner UV2 (0..240). */
     private final float[] cornerFloat16 = new float[16];
-    /** Quantized 16-probe (32 floats) samples for 2×4×2 sliced + Iris per-vertex path. */
-    private final float[] quantProbe32 = new float[32];
 
     /**
      * Per-instance state caches - let us elide redundant GL calls when consecutive
@@ -140,48 +100,30 @@ public final class IrisRenderBatch implements AutoCloseable {
 
     /**
      * Opens a batch session for the given pass. Returns {@code null} if no usable
-     * Iris {@code ExtendedShader} could be resolved (e.g. shader pack disabled, Iris
-     * not loaded, reflection failed) - in which case the caller MUST fall back to
-     * per-call rendering instead of relying on {@link #drawCompanion}.
+     * Iris {@code ExtendedShader} could be resolved, in which case callers must
+     * fall back to per-call rendering.
      * <p>
-     * <b>Both passes batched.</b> Shadow AND main pass each open one persistent
-     * batch per frame. The returned handle is always {@link #NOOP_NESTED} on
-     * success — the caller's try-with-resources is decorative; the underlying
-     * batch outlives it. Subsequent BEs in the same pass piggyback on the same
-     * {@code shader.apply()} via {@link #active()}. The batch is torn down when:
-     * <ul>
-     *   <li>a later {@code begin(...)} call's pass differs from the active
-     *       batch's {@link #isShadowPass} — typical case is the shadow→main
-     *       transition inside one frame, but it also handles the rare
-     *       (debug-paused / single-stepped) main→shadow inverse, or</li>
-     *   <li>{@link #closePersistentIfActive()} fires at {@code AFTER_LEVEL} —
-     *       the safety net for the LAST batch of every frame (which has no
-     *       follow-up begin() this frame to trigger pass-change close).</li>
-     * </ul>
-     * This collapses N × {@code apply()/clear()} pairs into exactly TWO per frame
-     * total (one shadow, one main) regardless of machine count. On a 400-machine
-     * farm under BSL the savings dominate the per-pass CPU budget — Iris's
-     * {@code apply()} is the single most expensive call on this path because it
-     * binds the framebuffer, pushes every CustomUniform, and re-binds every
-     * sampler.
-     * <p>
-     * Per-draw work is still issued eagerly inside {@link #drawCompanion} (see
-     * the field-level note on {@link #isPersistent} for why deferred sort-by-VAO
-     * flushes are unsafe).
+     * Main-pass batches are persistent (one {@code apply()}/{@code clear()} per
+     * frame, torn down on pass change or {@link #closePersistentIfActive()});
+     * shadow-pass batches are scoped to one BER's try-with-resources so state
+     * never leaks across pass boundaries. Draws execute eagerly inside
+     * {@link #drawCompanion}.
      *
      * @param shadowPass        whether we are inside Iris's shadow pass - selects
      *                          {@code SHADOW_*} variants of the entity shader
      * @param projectionMatrix  projection matrix to upload once into the shader
      */
     public static IrisRenderBatch begin(boolean shadowPass, Matrix4f projectionMatrix) {
-        //? if forge {
+        // Shadow pass uses a non-persistent batch scoped to one BER to amortize
+        // apply()/clear() across its parts without leaking state across pass
+        // boundaries (unlike per-part putBulkData via bufferSource).
+        // See docs/postmortems/oculus-compat-and-shader-compile.md
+
         // Pass-change detection: if the active batch's pass differs from the
-        // requested one, tear it down before opening the new one. The previous
-        // batch's framebuffer/shader bindings are already invalidated by Iris's
-        // own pass switch, but our cached uniform handles still match the
-        // previous shader and our ACTIVE pointer still holds it; closing here
-        // flushes that state properly so the next setupOuter() sees a clean slate.
-        if (ACTIVE != null && ACTIVE.isPersistent && ACTIVE.isShadowPass != shadowPass) {
+        // requested one, tear it down before opening the new one. Covers BOTH
+        // persistent (main lingering into next frame's shadow) and non-persistent
+        // (leaked shadow batch) — a stale cross-pass ACTIVE must never survive.
+        if (ACTIVE != null && ACTIVE.isShadowPass != shadowPass) {
             ACTIVE.actuallyClose();
         }
 
@@ -191,8 +133,9 @@ public final class IrisRenderBatch implements AutoCloseable {
             return NOOP_NESTED;
         }
 
-        // Defensive: a non-persistent batch should never be ACTIVE here (we never
-        // open one anymore) but if some legacy path is left, we don't trample it.
+        // Defensive: a non-persistent (shadow) batch is ACTIVE - nested call
+        // within the same BER piggy-backs; only the outer try-with-resources
+        // (which received the real INSTANCE) closes it.
         if (ACTIVE != null) {
             return NOOP_NESTED;
         }
@@ -201,12 +144,15 @@ public final class IrisRenderBatch implements AutoCloseable {
         if (shader == null) {
             return null;
         }
+        INSTANCE.isShadowPass = shadowPass;
         try {
             INSTANCE.setupOuter(shader, projectionMatrix);
-            INSTANCE.isPersistent = true;
-            INSTANCE.isShadowPass = shadowPass;
+            // Main pass - persistent (one apply per frame, closed in
+            // presentAfterBlockEntities / AFTER_LEVEL / on phase change).
+            // Shadow pass - only for the duration of one BER (closed by close()).
+            INSTANCE.isPersistent = !shadowPass;
             ACTIVE = INSTANCE;
-            return NOOP_NESTED;
+            return shadowPass ? INSTANCE : NOOP_NESTED;
         } catch (Throwable t) {
             MainRegistry.LOGGER.warn("IrisRenderBatch.begin ({}) failed ({}), falling back to per-call path",
                     shadowPass ? "shadow" : "main", t.toString());
@@ -215,61 +161,20 @@ public final class IrisRenderBatch implements AutoCloseable {
             INSTANCE.isShadowPass = false;
             return null;
         }
-        //?}
 
-        //? if fabric {
-        /*// On Fabric there is no AFTER_BLOCK_ENTITIES event. The persistent
-        // batch model used on Forge keeps shader.apply() bound across all BEs
-        // in one pass — but the eventual shader.clear() fires at
-        // AFTER_TRANSLUCENT, by which point Iris has already moved past the
-        // block entity phase, swapped framebuffers, and unbound the program.
-        // The deferred clear() then corrupts Iris's pipeline state, causing
-        // "No active program" errors and models drawn to screen-space.
-        //
-        // Fix: use non-persistent per-BE batches on Fabric. Each BER's
-        // try-with-resources opens its own apply()/clear() pair that closes
-        // while Iris still has the correct phase active. Nested calls within
-        // one BER return NOOP_NESTED to avoid redundant apply()/clear().
-        // Cost: one apply()/clear() per BE instead of one per frame. This is
-        // acceptable because Fabric block entity dispatch is synchronous and
-        // Iris's apply() is fast when the framebuffer is already bound.
-
-        // Nested call — a parent BER already holds the active batch.
-        if (ACTIVE != null) {
-            return NOOP_NESTED;
-        }
-
-        ShaderInstance shader = IrisExtendedShaderAccess.getBlockShader(shadowPass);
-        if (shader == null) {
-            return null;
-        }
-        try {
-            INSTANCE.setupOuter(shader, projectionMatrix);
-            INSTANCE.isPersistent = false;
-            INSTANCE.isShadowPass = shadowPass;
-            ACTIVE = INSTANCE;
-            return INSTANCE;
-        } catch (Throwable t) {
-            MainRegistry.LOGGER.warn("IrisRenderBatch.begin ({}) failed ({}), falling back to per-call path",
-                    shadowPass ? "shadow" : "main", t.toString());
-            INSTANCE.tryRestoreState();
-            INSTANCE.isPersistent = false;
-            INSTANCE.isShadowPass = false;
-            return null;
-        }
-        *///?}
     }
 
     /**
-     * Closes any persistent batch (shadow or main) still active at end-of-frame.
-     * Called from {@code RenderLevelStageEvent.AFTER_LEVEL} as the safety net for
-     * the LAST batch of every frame — its pass-change close in {@link #begin}
-     * never fires because no follow-up begin() happens this frame. Also covers
-     * leak-into-next-frame edge cases (e.g. player turned away so no main BE
-     * dispatch but shadow camera still captured them).
+     * Closes any batch (persistent main or leaked non-persistent shadow) still
+     * active at end-of-frame checkpoints. Called from {@code RenderLevelStageEvent
+     * .AFTER_BLOCK_ENTITIES}/{@code AFTER_LEVEL} as the safety net for the LAST
+     * batch of every frame. A non-persistent shadow batch is normally closed by
+     * its BER's try-with-resources; if an exceptional path leaked one, closing
+     * it here prevents a stale shadow-programmed ACTIVE from servicing the next
+     * frame's main-pass BEs.
      */
     public static void closePersistentIfActive() {
-        if (ACTIVE != null && ACTIVE.isPersistent) {
+        if (ACTIVE != null) {
             ACTIVE.actuallyClose();
         }
     }
@@ -292,19 +197,14 @@ public final class IrisRenderBatch implements AutoCloseable {
         this.isOuter = true;
         this.shader = shader;
 
-        // Snapshot the VAO/array-buffer Iris/vanilla had before this batch. Must be
-        // captured BEFORE any glBindVertexArray — binding VAO 0 here and storing it
-        // as previousVao leaves core-profile GL without an active array object after
-        // teardown; Iris HandRenderer then hits GL_INVALID_OPERATION ("Array object is
-        // not active") and the first-person hand vanishes.
         this.previousVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
         this.previousArrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
+        this.previousActiveTexture = GL11.glGetInteger(org.lwjgl.opengl.GL13.GL_ACTIVE_TEXTURE);
         this.previousCullEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        this.previousDepthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        this.previousDepthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
+        this.previousDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
 
-        // BSL et al. branch on `blockEntityId / 100`; force a neutral 0 so the
-        // pack shader does not take EMISSIVE_RECOLOR or DrawEndPortal branches
-        // based on whichever BE Iris last rendered. Same rationale as
-        // InstancedStaticPartRenderer.flushBatchIris.
         this.previousBlockEntityId = IrisExtendedShaderAccess.setCurrentRenderedBlockEntity(0);
 
         this.phaseGuard = IrisPhaseGuard.pushBlockEntities();
@@ -315,10 +215,9 @@ public final class IrisRenderBatch implements AutoCloseable {
             shader.PROJECTION_MATRIX.set(projectionMatrix);
         }
         if (shader.MODEL_VIEW_MATRIX != null) {
-            // Placeholder identity ModelView; per-draw drawCompanion() overrides via
-            // a direct upload of the per-instance matrix.
             shader.MODEL_VIEW_MATRIX.set(IDENTITY);
         }
+
         Uniform fogStart = shader.getUniform("FogStart");
         if (fogStart != null) fogStart.set(RenderSystem.getShaderFogStart());
         Uniform fogEnd = shader.getUniform("FogEnd");
@@ -331,11 +230,6 @@ public final class IrisRenderBatch implements AutoCloseable {
         Uniform sampler0 = shader.getUniform("Sampler0");
         if (sampler0 != null) sampler0.set(0);
 
-        // Same texture-slot rebinds as the per-call path. ExtendedShader.apply()
-        // copies these tracked slots onto the IrisSamplers ALBEDO/OVERLAY/LIGHTMAP
-        // texture units - if we leave a stale ID in slot 0 (e.g. from an Embeddium
-        // chunk re-bake) the pack shader samples the wrong image and the model
-        // appears solid orange.
         RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
         Minecraft.getInstance().gameRenderer.overlayTexture().setupOverlayColor();
         Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
@@ -343,10 +237,8 @@ public final class IrisRenderBatch implements AutoCloseable {
                 .getTexture(TextureAtlas.LOCATION_BLOCKS);
         com.mojang.blaze3d.systems.RenderSystem.activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
         com.mojang.blaze3d.systems.RenderSystem.bindTexture(blockAtlas.getId());
-        // ONE heavy apply(): GlFramebuffer.bind() + Iris CustomUniforms.push() +
-        // uploadIfNotNull for every uniform. This is the single largest CPU cost
-        // we can amortise across multiple draws.
-        if (!IrisShaderApply.tryApply(shader)) {
+
+        if (!ShaderBindResync.tryApply(shader)) {
             throw new IllegalStateException("ExtendedShader.apply() failed (destroyed GlResource or invalid pipeline phase)");
         }
 
@@ -357,12 +249,6 @@ public final class IrisRenderBatch implements AutoCloseable {
 
         int programId = shader.getId();
         long currentGen = IrisExtendedShaderAccess.getPipelineGeneration();
-        // Re-resolve if ANY of: (1) pipeline rebuilt (generation bumped),
-        // (2) a different ShaderInstance was handed to us (main vs shadow,
-        // or fresh instance after rebuild), (3) program ID differs. The
-        // generation check is the authoritative signal against GL ID
-        // recycling; the other two are defense in depth for edge cases
-        // where the generation bump hasn't fired yet (e.g. mid-frame).
         if (cachedShaderProgram != programId
                 || cachedShaderInstance != shader
                 || cachedPipelineGeneration != currentGen) {
@@ -372,11 +258,14 @@ public final class IrisRenderBatch implements AutoCloseable {
             matrixLocs = IrisDerivedMatrixUniforms.resolve(shader);
         }
 
-        // Reset per-draw caches: a new batch may bind a different VAO first, and
-        // the previous batch's lightmap UV2 is no longer current.
         lastBoundVao = -1;
         lastBlockU = Integer.MIN_VALUE;
         lastSkyV = Integer.MIN_VALUE;
+
+        // Snapshot the gbuffer/shadow FB for the instanced Iris path: the pack
+        // apply above has bound the correct FB - this is the only guaranteed
+        // moment (see IrisInstancedShaders.captureLiveFramebuffer).
+        IrisInstancedShaders.captureLiveFramebuffer(isShadowPass);
     }
 
     /**
@@ -392,65 +281,27 @@ public final class IrisRenderBatch implements AutoCloseable {
      */
     private void bindCompanionVao(IrisCompanionMesh companion, int targetVao) {
         if (shader == null || !companion.isBuilt()) return;
-        GlStateManager._glBindVertexArray(targetVao);
-        companion.prepareForShader(shader.getId());
         if (lastBoundVao != targetVao) {
-            // VAO changed: its UV2 generic-attrib still holds whatever value was
-            // last written on THAT VAO (possibly stale from a previous BE/frame,
-            // or 0 on a freshly primed VAO). The constant-UV2 fast path below
-            // would otherwise trust the lastBlockU/lastSkyV carried over from the
-            // previous VAO and skip the glVertexAttribI2i re-issue when two BEs
-            // share the same packedLight — rendering the 2nd+ machine with a
-            // wrong/zero lightmap. restoreConstantLightmap() is a no-op in
-            // constant mode, so the cache must be invalidated here.
+            GlStateManager._glBindVertexArray(targetVao);
+            companion.prepareForShader(shader.getId());
+            lastBoundVao = targetVao;
             lastBlockU = Integer.MIN_VALUE;
             lastSkyV = Integer.MIN_VALUE;
         }
-        lastBoundVao = targetVao;
     }
 
     /**
-     * Detaches the companion VAO after a draw so intermediate vanilla/Iris work
-     * (outline, chunk uploads) does not inherit our vertex layout. Restores the
-     * VAO captured in {@link #setupOuter()} (including {@code 0} = unbind).
-     * Do not substitute an empty dummy VAO here — that leaves {@code drawElements}
-     * with no valid vertex state and can crash the GL driver.
+     * Unbinds the companion VAO before foreign (vanilla/bufferSource) drawing.
+     * Also really detaches for persistent batches: vanilla immediate work (text,
+     * bufferSource.endBatch of individual BERs) may interleave between our draws
+     * and must not inherit our vertex layout. The next drawCompanion rebinds the
+     * VAO via the lastBoundVao cache (invalidated here).
      */
-    private void releaseCompanionVaoAfterDraw(IrisCompanionMesh companion) {
-        if (companion != null) {
-            companion.restoreConstantLightmap();
-        }
-        GlVaoSafety.bindVertexArray(previousVao);
-        lastBoundVao = -1;
-    }
-
-    /**
-     * Runs a short vanilla draw (recipe icon, item BER overlay) while a persistent
-     * Iris batch is open. Re-applies the batch shader afterward so the next
-     * {@link #drawCompanion} still hits the correct program.
-     */
-    public static void runVanillaOverlay(Runnable draw) {
-        IrisRenderBatch batch = ACTIVE;
-        if (batch == null || !batch.isOuter || batch.shader == null) {
-            draw.run();
-            return;
-        }
-        batch.runVanillaOverlayInner(draw);
-    }
-
-    private void runVanillaOverlayInner(Runnable draw) {
-        int vaoBeforeOverlay = GlVaoSafety.currentBinding();
-        try {
-            GlVaoSafety.bindVertexArray(0);
-            RenderSystem.setShader(GameRenderer::getRendertypeSolidShader);
-            draw.run();
-        } finally {
-            RenderSystem.setShader(() -> shader);
-            if (!IrisShaderApply.tryApply(shader)) {
-                MainRegistry.LOGGER.warn("IrisRenderBatch.runVanillaOverlay: ExtendedShader.apply() failed");
-            }
-            GlVaoSafety.bindVertexArray(vaoBeforeOverlay);
-            lastBoundVao = -1;
+    public static void detachCompanionVaoForVanillaWork() {
+        IrisRenderBatch b = ACTIVE;
+        if (b != null && b.isOuter) {
+            GlVaoSafety.bindVertexArray(b.previousVao);
+            b.lastBoundVao = -1;
         }
     }
 
@@ -461,7 +312,7 @@ public final class IrisRenderBatch implements AutoCloseable {
      * <p>
      * Must be called from within a {@link #begin}/{@link #close} pair on the OUTER
      * batch returned by {@link #active()}. The work happens eagerly under the
-     * caller's still-bound shader program — deferring to teardown is unsafe
+     * caller's still-bound shader program - deferring to teardown is unsafe
      * because Iris swaps framebuffer + program between shadow and main passes
      * before our lazy {@code actuallyClose()} runs.
      */
@@ -485,46 +336,12 @@ public final class IrisRenderBatch implements AutoCloseable {
             IrisExtendedShaderAccess.setCurrentRenderedBlockEntity(0);
         }
 
-        // Fill mvFloats once and reuse for all three uniform uploads below,
-        // avoiding repeated Matrix4f.get() calls.
-        modelView.get(mvFloats);
-
         bindCompanionVao(companion, targetVao);
+        // Cheap no-op in constant mode (early-return on a flag), but required
+        // on the per-vertex -> constant transition within the same batch (main pass).
         companion.restoreConstantLightmap();
 
-        float[] mvSrc = mvFloats;
-
-        // Direct GL upload of ModelViewMat - skips Mojang's Uniform.set/upload
-        // proxy stack (ShaderInstance.Uniform.upload → uploadAsMatrix →
-        // RenderSystem.glUniformMatrix4 → GlStateManager._glUniformMatrix4 →
-        // GL20C.nglUniformMatrix4fv). Profiler attributed ~8.67% of frame time
-        // to those layers in the analogous flushBatchIris loop; we get the same
-        // win here.
-        if (matrixLocs.modelView() >= 0) {
-            GL20.glUniformMatrix4fv(matrixLocs.modelView(), false, mvSrc);
-        }
-
-        // ExtendedShader.apply() derived inverse/normal from the IDENTITY matrix
-        // we passed in setupOuter; per-instance we re-derive from the real ModelView.
-        boolean haveInverse = false;
-        if (matrixLocs.modelViewInverse() >= 0) {
-            mvInverseTmp.set(mvSrc).invert();
-            mvInverseTmp.get(mvInverseFloats);
-            GL20.glUniformMatrix4fv(matrixLocs.modelViewInverse(), false, mvInverseFloats);
-            haveInverse = true;
-        }
-        if (matrixLocs.normalMat() >= 0) {
-            if (haveInverse) {
-                normalTmp.set(mvInverseTmp).transpose();
-            } else {
-                normalTmp.set(mvSrc[0], mvSrc[1], mvSrc[2],
-                              mvSrc[4], mvSrc[5], mvSrc[6],
-                              mvSrc[8], mvSrc[9], mvSrc[10])
-                         .invert().transpose();
-            }
-            normalTmp.get(normalMatFloats);
-            GL20.glUniformMatrix3fv(matrixLocs.normalMat(), false, normalMatFloats);
-        }
+        IrisDerivedMatrixUniforms.uploadDerivedMatrices(matrixLocs, modelView);
 
         int uv2Loc = companion.getUv2Location();
         if (uv2Loc != -1) {
@@ -532,21 +349,18 @@ public final class IrisRenderBatch implements AutoCloseable {
             // for the full rationale.
             int blockU = Math.max(0, Math.min(240, packedLight & 0xFFFF));
             int skyV   = Math.max(0, Math.min(240, (packedLight >>> 16) & 0xFFFF));
-            // Per-BE batching: adjacent parts of one BE share lighting, so this
-            // elides the GL call ~10× per Advanced Assembler / ~5× per Chemical
-            // Plant. LightSampleCache already collapses cross-part lookups, so
-            // the cache hit rate here is essentially 100% within one BE.
+            // Elide redundant attribute updates when adjacent parts share lightmap values.
             if (blockU != lastBlockU || skyV != lastSkyV) {
-                companion.bindVaoIfNeeded();
                 GL30.glVertexAttribI2i(uv2Loc, blockU, skyV);
                 lastBlockU = blockU;
                 lastSkyV = skyV;
             }
         }
 
-        companion.bindVaoIfNeeded();
         GL11.glDrawElements(GL11.GL_TRIANGLES, targetIndexCount, GL11.GL_UNSIGNED_INT, 0);
-        releaseCompanionVaoAfterDraw(companion);
+        if (!isShadowPass) CinematicLighting.queue(companion, modelView, false);
+        // Keep VAO/lightmap bindings active across draws until close() or an explicit
+        // vanilla boundary (detachCompanionVaoForVanillaWork) to avoid per-part rebind churn.
     }
 
     /**
@@ -555,7 +369,7 @@ public final class IrisRenderBatch implements AutoCloseable {
      * from the 8 world-space corner samples in {@code cornerUV16}.
      * <p>
      * The companion mesh must support the per-vertex lightmap path
-     * ({@link IrisCompanionMesh#supportsPerVertexLightmap()}) — it bakes
+     * ({@link IrisCompanionMesh#supportsPerVertexLightmap()}) - it bakes
      * trilinear weights per vertex at build time so this call only pays the
      * per-instance combine + single {@code glBufferSubData}. When the mesh
      * doesn't support it (build failed, unusual vertex format) we fall back
@@ -564,7 +378,7 @@ public final class IrisRenderBatch implements AutoCloseable {
      * <p>
      * Why this is the right default under Iris: pack shaders read {@code vaUV2}
      * per vertex anyway, so supplying per-vertex values gives a smooth
-     * in-mesh gradient at zero GPU cost over the constant-UV2 path — we only
+     * in-mesh gradient at zero GPU cost over the constant-UV2 path - we only
      * trade a few dozen kilobytes of per-frame CPU arithmetic for proper
      * block-light response across multi-block machines. A torch on one side
      * of an Advanced Assembler now visibly brightens just that side.
@@ -574,7 +388,7 @@ public final class IrisRenderBatch implements AutoCloseable {
      *                             path); {@code iris_ModelViewMatInverse} /
      *                             {@code iris_NormalMat} are derived from it
      * @param cornerUV16           {@code [c0.blockU, c0.skyV, c1.blockU, ...
-     *                             c7.skyV]} — 16 floats, typically produced
+     *                             c7.skyV]} - 16 floats, typically produced
      *                             by {@code LightSampleCache.getOrSample8}
      * @param packedLightFallback  packed light to use when the per-vertex
      *                             path can't run (companion mesh doesn't
@@ -598,18 +412,9 @@ public final class IrisRenderBatch implements AutoCloseable {
             return;
         }
 
-        // Shadow pass short-circuit. Shadow maps only care about depth — pack
-        // shadow vertex programs typically ignore vaUV2 entirely. Running the
-        // per-vertex trilinear path here burns the top profiler hotspot
-        // (writeInstanceLightmap 13.79% + uploadLightmapRange 8.83% in the
-        // reported trace) for zero visible output. Worse, the 8-corner
-        // sampling triggered by the caller also poisons LightSampleCache with
-        // values computed under Iris's shadow-camera RenderSystem state — the
-        // main pass then picks those cached values up (same frame, same key),
-        // which manifests as the "blocklight stripe moves sideways when I
-        // pitch the camera up/down" lighting drift the user reported. The
-        // constant-UV2 path is functionally equivalent for shadow and
-        // untouched by the cache.
+        // Shadow pass short-circuit: shadow shaders only consume depth, and
+        // 8-corner sampling during the shadow pass would poison LightSampleCache
+        // with shadow-camera state. See docs/postmortems/oculus-compat-and-shader-compile.md
         if (isShadowPass) {
             drawCompanion(companion, modelView, packedLightFallback);
             return;
@@ -619,46 +424,18 @@ public final class IrisRenderBatch implements AutoCloseable {
             IrisExtendedShaderAccess.setCurrentRenderedBlockEntity(0);
         }
 
-        modelView.get(mvFloats);
-
         bindCompanionVao(companion, targetVao);
 
-        float[] mvSrc = mvFloats;
-
-        if (matrixLocs.modelView() >= 0) {
-            GL20.glUniformMatrix4fv(matrixLocs.modelView(), false, mvSrc);
-        }
-
-        boolean haveInverse = false;
-        if (matrixLocs.modelViewInverse() >= 0) {
-            mvInverseTmp.set(mvSrc).invert();
-            mvInverseTmp.get(mvInverseFloats);
-            GL20.glUniformMatrix4fv(matrixLocs.modelViewInverse(), false, mvInverseFloats);
-            haveInverse = true;
-        }
-        if (matrixLocs.normalMat() >= 0) {
-            if (haveInverse) {
-                normalTmp.set(mvInverseTmp).transpose();
-            } else {
-                normalTmp.set(mvSrc[0], mvSrc[1], mvSrc[2],
-                              mvSrc[4], mvSrc[5], mvSrc[6],
-                              mvSrc[8], mvSrc[9], mvSrc[10])
-                         .invert().transpose();
-            }
-            normalTmp.get(normalMatFloats);
-            GL20.glUniformMatrix3fv(matrixLocs.normalMat(), false, normalMatFloats);
-        }
+        IrisDerivedMatrixUniforms.uploadDerivedMatrices(matrixLocs, modelView);
 
         // Hash the quantized corner UV2 into a stable key and request a slot that can
         // be reused across draws when the light field repeats (dense farms).
-        long key = 1469598103934665603L;
+        long key = IrisCompanionMesh.LIGHT_KEY_FNV_OFFSET;
         for (int k = 0; k < 16; k++) {
             int q = Math.round(cornerUV16[k]);
             if (q < 0) q = 0; else if (q > 240) q = 240;
-            cornerShort16[k] = (short) q;
             cornerFloat16[k] = (float) q;
-            key ^= (q & 0xFFFF);
-            key *= 1099511628211L;
+            key = IrisCompanionMesh.lightKeyStep(key, q);
         }
         // Ensure we have a modest slot budget for the per-part path. Unlike the instanced
         // renderer, this path can't cheaply know the total instance count up front, so we
@@ -680,98 +457,9 @@ public final class IrisRenderBatch implements AutoCloseable {
         lastSkyV = Integer.MIN_VALUE;
 
         GL11.glDrawElements(GL11.GL_TRIANGLES, targetIndexCount, GL11.GL_UNSIGNED_INT, 0);
-        releaseCompanionVaoAfterDraw(companion);
-    }
-
-    /**
-     * Per-vertex path for tall meshes that use a 2×4×2 world probe lattice
-     * ({@link com.hbm_m.client.render.LightSampleCache#getOrSample16} → {@code float[32]}),
-     * matching the vanilla VBO / instanced-sliced path under {@code USE_SLICED_LIGHT}.
-     * <p>
-     * When the mesh has no {@link IrisCompanionMesh#supportsSlicedPerVertexLightmap() sliced
-     * weights}, fall back to {@link #drawCompanionWithPerVertexLight} (8 corners) or
-     * {@link #drawCompanion}.
-     */
-    public void drawCompanionWithSlicedPerVertexLight(IrisCompanionMesh companion,
-                                                      Matrix4f modelView,
-                                                      float[] probeUV32,
-                                                      int packedLightFallback) {
-        if (!isOuter || shader == null) return;
-        if (companion == null || !companion.isBuilt()) return;
-        int targetVao = companion.getVaoId();
-        int targetIndexCount = companion.getIndexCount();
-        if (targetVao <= 0 || targetIndexCount <= 0) return;
-
-        if (!companion.supportsSlicedPerVertexLightmap() || probeUV32 == null || probeUV32.length < 32) {
-            // Do not map the first 16 floats of a 2×4×2 lattice onto 8-corner weights — layouts differ.
-            drawCompanion(companion, modelView, packedLightFallback);
-            return;
-        }
-
-        if (isShadowPass) {
-            drawCompanion(companion, modelView, packedLightFallback);
-            return;
-        }
-
-        if (isPersistent) {
-            IrisExtendedShaderAccess.setCurrentRenderedBlockEntity(0);
-        }
-
-        modelView.get(mvFloats);
-
-        bindCompanionVao(companion, targetVao);
-
-        float[] mvSrc = mvFloats;
-
-        if (matrixLocs.modelView() >= 0) {
-            GL20.glUniformMatrix4fv(matrixLocs.modelView(), false, mvSrc);
-        }
-
-        boolean haveInverse = false;
-        if (matrixLocs.modelViewInverse() >= 0) {
-            mvInverseTmp.set(mvSrc).invert();
-            mvInverseTmp.get(mvInverseFloats);
-            GL20.glUniformMatrix4fv(matrixLocs.modelViewInverse(), false, mvInverseFloats);
-            haveInverse = true;
-        }
-        if (matrixLocs.normalMat() >= 0) {
-            if (haveInverse) {
-                normalTmp.set(mvInverseTmp).transpose();
-            } else {
-                normalTmp.set(mvSrc[0], mvSrc[1], mvSrc[2],
-                              mvSrc[4], mvSrc[5], mvSrc[6],
-                              mvSrc[8], mvSrc[9], mvSrc[10])
-                         .invert().transpose();
-            }
-            normalTmp.get(normalMatFloats);
-            GL20.glUniformMatrix3fv(matrixLocs.normalMat(), false, normalMatFloats);
-        }
-
-        long key = 1469598103934665603L;
-        for (int k = 0; k < 32; k++) {
-            int q = Math.round(probeUV32[k]);
-            if (q < 0) q = 0;
-            else if (q > 240) q = 240;
-            quantProbe32[k] = (float) q;
-            key ^= (q & 0xFFFF);
-            key *= 1099511628211L;
-        }
-
-        companion.ensureLightmapCapacity(32);
-        long alloc = companion.allocLightmapSlot(key);
-        int cachedSlot = (int) (alloc & 0xFFFF_FFFFL);
-        boolean reused = (alloc >>> 32) != 0L;
-        if (!reused) {
-            companion.writeInstanceLightmap(cachedSlot, quantProbe32);
-        }
-        companion.finishLightmapWrites();
-        companion.activatePerVertexLightmap();
-        companion.bindLightmapForInstance(cachedSlot);
-        lastBlockU = Integer.MIN_VALUE;
-        lastSkyV = Integer.MIN_VALUE;
-
-        GL11.glDrawElements(GL11.GL_TRIANGLES, targetIndexCount, GL11.GL_UNSIGNED_INT, 0);
-        releaseCompanionVaoAfterDraw(companion);
+        if (!isShadowPass) CinematicLighting.queue(companion, modelView, false);
+        // No per-draw release (see the comment in drawCompanion): VAO and per-vertex
+        // lightmap stay active until close()/an explicit vanilla boundary.
     }
 
     @Override
@@ -816,6 +504,11 @@ public final class IrisRenderBatch implements AutoCloseable {
 
             if (previousCullEnabled) RenderSystem.enableCull();
             else RenderSystem.disableCull();
+            if (previousDepthTest) RenderSystem.enableDepthTest();
+            else RenderSystem.disableDepthTest();
+            RenderSystem.depthFunc(previousDepthFunc);
+            RenderSystem.depthMask(previousDepthMask);
+            GlStateManager._activeTexture(previousActiveTexture);
 
             RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
             IrisExtendedShaderAccess.restoreCurrentRenderedBlockEntity(previousBlockEntityId);
@@ -835,7 +528,12 @@ public final class IrisRenderBatch implements AutoCloseable {
      * we never reuse a batch built against a now-deleted shader program.
      */
     public static void invalidateCaches() {
-        if (ACTIVE != null && ACTIVE.isPersistent) {
+        // Close ANY active batch, not only persistent ones: a non-persistent
+        // (shadow) batch leaked by an exception would otherwise keep its shader
+        // and per-draw state alive into the next pass. closePersistentIfActive
+        // has the same unconditional guard for the same reason; actuallyClose
+        // clears ACTIVE itself.
+        if (ACTIVE != null) {
             ACTIVE.actuallyClose();
         }
         INSTANCE.cachedShaderProgram = -1;

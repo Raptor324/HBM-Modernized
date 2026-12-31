@@ -1,0 +1,13 @@
+{
+	"name": "Fusion Reactor Vessel",
+	"icon": [
+		"hbm:tile.fusion_torus",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.fusion_torus"
+		]
+	]
+}

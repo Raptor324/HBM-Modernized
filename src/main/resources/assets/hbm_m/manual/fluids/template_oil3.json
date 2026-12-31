@@ -1,0 +1,8 @@
+{
+	"name": "Template:Oil3",
+	"icon": [
+		"hbm:item.nothing"
+	],
+	"trigger": [],
+	"noindex": true
+}

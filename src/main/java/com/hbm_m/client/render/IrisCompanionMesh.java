@@ -1,14 +1,7 @@
 package com.hbm_m.client.render;
 
-
-//? if forge {
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-//?}
-//? if fabric {
-/*import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;*///?}
-
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.ShortBuffer;
@@ -23,11 +16,12 @@ import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL31;
 import org.lwjgl.opengl.GL32;
-import org.lwjgl.opengl.GL42;
 import org.lwjgl.opengl.GL44;
+import org.lwjgl.opengl.GL45;
 import org.lwjgl.system.MemoryUtil;
 
 import com.hbm_m.main.MainRegistry;
+import com.hbm_m.platform.RenderHooks;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -55,12 +49,9 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
  * is marked failed and the calling code is expected to fall back to vanilla
  * paths.
  */
-//? if forge {
+
 @OnlyIn(Dist.CLIENT)
-//?}
-//? if fabric {
-/*@Environment(EnvType.CLIENT)*///?}
-public final class IrisCompanionMesh implements IrisCompanionMeshResource {
+public final class IrisCompanionMesh {
 
     /**
      * Linker-resolved locations forced by Oculus {@code ProgramCreator} for every
@@ -71,12 +62,27 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
     private static final int IRIS_ATTRIB_MID_TEX = 12;
     private static final int IRIS_ATTRIB_TANGENT = 13;
 
+    @org.jetbrains.annotations.Nullable
+    private final com.hbm_m.client.model.nmesh.NMeshPartBakedModel nmeshModel;
     private final List<BakedQuad> quads;
+    private final boolean normalizeUv;
+    private String debugName = "unknown";
     private int vaoId = -1;
     private int vboId = -1;
     private int eboId = -1;
     private int indexCount = 0;
     private int vertexCount = 0;
+    // VRAM accounting: store sizes captured at each
+    // allocation, so MeshRenderCache.irisCompanionVramBytes() can total the
+    // per-part companion footprint for the F3 breakdown without GL queries.
+    /** Companion VBO store bytes (set in ensureBuilt). */
+    private long vboStoreBytes = 0L;
+    /** Companion EBO store bytes (set in ensureBuilt). */
+    private long eboStoreBytes = 0L;
+    /** Lightmap VBO + staging stores (set in reallocateLightmapBuffers; includes the x4 ring on the persistent path). */
+    private long lightmapStoreBytes = 0L;
+    /** Base mesh indices (CPU copy of the EBO) - for GPU-bake instanced expansion. */
+    private int[] baseIndices;
     /**
      * GL attribute location of the per-vertex lightmap (UV2) within this VAO.
      * Set during {@link #ensureBuilt()}; -1 when the format does not contain a
@@ -92,6 +98,7 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
      * precomputed trilinear weights ({@link #perVertexCornerWeights}).
      */
     private int uv2Location = -1;
+    private int colorLocation = -1;
     private boolean built = false;
     private boolean failed = false;
 
@@ -108,7 +115,7 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
      */
     private final float[] objBbox = new float[6];
 
-    // Переиспользуемый массив для записи. Размер будем подгонять при необходимости.
+    // Reusable write array; grown on demand.
     private short[] lightmapTempArray = new short[0];
 
     /**
@@ -129,22 +136,21 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
      * or if {@link #ensureBuilt} has not run yet.
      */
     private float[] perVertexCornerWeights;
-    /**
-     * Optional per-vertex weights for a 2x4x2 light-probe lattice (16 probes).
-     * Laid out as {@code [vertexCount * 16]} and used when the caller provides
-     * a 32-float probe array (see {@link #writeInstanceLightmap(int, float[])}).
-     */
-    private float[] perVertexSlicedWeights;
-
+    private float[] weldedPositions;
     /**
      * GL buffer holding per-instance per-vertex UV2 values. Laid out as
      * {@code instanceSlots[maxInstanceSlots] × vertexCount × 2 × sizeof(USHORT)}
-     * = {@code 4 bytes} per vertex per instance.
+     * = {@code 4 bytes} per vertex per instance. On the persistent coherent
+     * path (GL 4.4+) the store uses a {@code LIGHTMAP_RING_DEPTH}-generation ring
+     * so each write pass targets its own region without racing in-flight vertex
+     * fetches; the non-persistent fallback keeps a single generation.
+     * See {@code docs/postmortems/oculus-compat-and-shader-compile.md}.
      * <p>
      * Bound to {@link #uv2Location} in the VAO after the first
      * {@link #activatePerVertexLightmap()} call. Per-draw the caller rebinds
      * the UV2 attribute pointer with a new byte offset ({@code slotIndex *
-     * vertexCount * 4}) to select which instance's UV2 data is read.
+     * vertexCount * 4}, ring-scaled per generation on the persistent path) to
+     * select which instance's UV2 data is read.
      * <p>
      * Sized dynamically by {@link #ensureLightmapCapacity(int)}; {@code -1}
      * when not yet allocated.
@@ -164,8 +170,19 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
     private ShortBuffer lightmapShortView;
     /** True when {@link #lightmapMapped} is active and coherent. */
     private boolean lightmapPersistentMapped = false;
-    /** True when we wrote into the persistent mapped buffer this frame and need a barrier. */
+    /**
+     * Write-tracking state only: coherent persistent mappings need no client
+     * barrier for GPU vertex fetches (shader-write barriers go the other way).
+     */
     private boolean lightmapPersistentDirty = false;
+    /**
+     * True once {@code glBufferStorage} has created an immutable store for
+     * {@link #lightmapVboId}. {@code glBufferData} is then illegal
+     * (GL_INVALID_OPERATION) even if the persistent map failed — updates must
+     * go through {@code glBufferSubData}/{@code glCopyBufferSubData}, which is
+     * legal thanks to GL_DYNAMIC_STORAGE_BIT.
+     */
+    private boolean lightmapImmutableStore = false;
 
     // Optional staging upload path (Embeddium-style): write into a persistently-mapped staging buffer,
     // then glCopyBufferSubData into lightmapVboId. Guarded by a fence so we never overwrite the
@@ -177,11 +194,43 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
     private long lightmapStagingFence = 0L; // GLsync handle stored as long by LWJGL
     private boolean lightmapStagingAvailable = false;
 
+    // ------------------------------------------------------------------------
+    // Ring generations for the persistent coherent lightmap store.
+    // See docs/postmortems/oculus-compat-and-shader-compile.md.
+    // ------------------------------------------------------------------------
+    //
+    // A persistent coherent mapping makes client writes immediately visible to
+    // vertex fetch, so overwriting an LRU-evicted slot in a single store races
+    // in-flight draws. Each write pass targets its own ring generation at
+    // (g * capacity + slot) * 4 bytes/vertex, gated by zero-timeout per-generation
+    // fences so unsignaled regions skip writes without stalling the render thread.
+    private static final int LIGHTMAP_RING_DEPTH = 4; // power of two
+    private static final int LIGHTMAP_RING_MASK = LIGHTMAP_RING_DEPTH - 1;
+    /** Generation (0..DEPTH-1) the current write phase targets. */
+    private int lightmapRingGen = LIGHTMAP_RING_DEPTH - 1;
+    /**
+     * Per-generation fence covering every draw that could still be reading
+     * that generation's region. Created lazily at reuse-check time (stream
+     * ordered after all prior submissions) and polled with a ZERO timeout —
+     * an unsignaled fence skips that pass's writes instead of stalling.
+     */
+    private final long[] lightmapRingFences = new long[LIGHTMAP_RING_DEPTH];
+    /**
+     * True when draws were bound to a generation's region since its fence was
+     * last armed — a fence must be (re)issued before that region is reused.
+     */
+    private final boolean[] lightmapRingFencePending = new boolean[LIGHTMAP_RING_DEPTH];
+    /** True between the first write of a pass and the pass's activate call. */
+    private boolean lightmapRingPhaseOpen = false;
+    /** Fence verdict for the current write phase: false skips all its writes. */
+    private boolean lightmapRingPhaseWritable = true;
+
     /**
      * Number of instance slots the current {@link #lightmapVboId} /
-     * {@link #lightmapCpuScratch} can hold. Grown (never shrunk) by
+     * {@link #lightmapCpuScratch} can hold. Grown by
      * {@link #ensureLightmapCapacity(int)} as the peak instance count per
-     * frame rises.
+     * frame rises, and decayed back toward the recent peak after a sustained
+     * lull ({@link #lightmapRecentPeakSlots}).
      */
     private int lightmapInstanceCapacity = 0;
 
@@ -215,17 +264,30 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
      * Per-slot monotonic stamp of when it was last (re)allocated. Eviction
      * picks the OLDEST slot (true LRU) instead of a blind round-robin cursor,
      * so a slot still likely in GPU flight on the coherent persistent-mapped
-     * path is not reclaimed ahead of an older, long-idle one. (A full fix for
-     * the persistent-map write-hazard needs a per-frame fence; LRU minimises
-     * the collision window within the existing capacity.)
+     * path is not reclaimed ahead of an older, long-idle one. (The remaining
+     * cross-frame overwrite window on that path is closed by the ring + fence
+     * gates — see the ring fields above.)
      */
     private long[] lightmapSlotLastUsed = new long[0];
+    /**
+     * Ring generation a slot's current content was written in (persistent
+     * path only; sized to {@link #lightmapInstanceCapacity}). Draws must
+     * vertex-fetch a slot at {@code (gen * capacity + slot)} so a skipped
+     * (fence-gated) rewrite keeps serving the previous, still-coherent
+     * generation's data instead of torn bytes.
+     */
+    private int[] lightmapSlotGen = new int[0];
     private long lightmapSlotAllocCounter = 0L;
     /** Next slot to evict when capacity is full. */
     private int lightmapEvictCursor = 0;
     /** Tracks dirty slot range for fallback upload path. */
     private int lightmapDirtyMinSlot = Integer.MAX_VALUE;
     private int lightmapDirtyMaxSlot = -1;
+
+    private static VertexFormat cachedIrisFormat = null;
+    private static Map<String, Integer> cachedElementOffsets = null;
+    private static Map<String, VertexFormatElement> cachedElementByName = null;
+    private static int cachedStride = 0;
 
     /**
      * Cached actual {@link VertexFormat} the buffer was built with - usually
@@ -250,23 +312,13 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
 
     /**
      * Small ring buffer of recently-bound shader program IDs. {@link #prepareForShader(int)}
-     * skips its (relatively expensive) work whenever the requested program is
-     * present in this set - the VAO retains the attribute pointers we set the
-     * first time around.
+     * skips attribute resolution when the requested program is already cached, since
+     * the VAO retains its attribute pointers.
      * <p>
-     * <b>Why a ring buffer instead of a single int.</b> When Iris is enabled with
-     * shadow casting, every render frame walks our companion mesh through TWO
-     * different programs: the {@code SHADOW_*} variant during the shadow pass and
-     * the {@code BLOCK_ENTITY} variant during the main pass. A single-slot cache
-     * would miss on every other call (shadow → main → shadow → main) and re-do
-     * the GLSL attribute resolution + VBO pointer rebinds each time, which the
-     * profiler showed accounting for ~5.92% of frame time. A 4-slot ring buffer
-     * gives us room for shadow + main + a couple of extras (HAND, ENTITIES_CUTOUT
-     * fallbacks) without ever evicting the two we hit every frame.
-     * <p>
-     * On F3+T the Iris pipeline is rebuilt and {@code ExtendedShader} is given
-     * fresh program IDs, which invalidates these slots automatically; on the next
-     * draw we re-resolve the linker locations against the new program.
+     * With Iris shadows enabled, each frame alternates between {@code SHADOW_*} and
+     * {@code BLOCK_ENTITY} programs; a 4-slot ring avoids thrashing on every pass
+     * transition (plus extra slots for {@code HAND} / {@code ENTITIES_CUTOUT}).
+     * Paired with {@link #cachedProgramPipelineGeneration} to guard against recycled GL IDs.
      */
     private static final int CACHED_PROGRAM_SLOTS = 4;
     private final int[] cachedProgramIds = new int[CACHED_PROGRAM_SLOTS];
@@ -298,7 +350,28 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
     }
 
     public IrisCompanionMesh(List<BakedQuad> quads) {
-        this.quads = quads;
+        this(null, quads, false);
+    }
+
+    public IrisCompanionMesh(@org.jetbrains.annotations.Nullable com.hbm_m.client.model.nmesh.NMeshPartBakedModel nmeshModel,
+                             @org.jetbrains.annotations.Nullable List<BakedQuad> fallbackQuads) {
+        this(nmeshModel, fallbackQuads, false);
+    }
+
+    public IrisCompanionMesh(@org.jetbrains.annotations.Nullable com.hbm_m.client.model.nmesh.NMeshPartBakedModel nmeshModel,
+                             @org.jetbrains.annotations.Nullable List<BakedQuad> fallbackQuads,
+                             boolean normalizeUv) {
+        this.nmeshModel = nmeshModel;
+        this.quads = fallbackQuads != null ? fallbackQuads : List.of();
+        this.normalizeUv = normalizeUv;
+    }
+
+    public String getDebugName() {
+        return debugName;
+    }
+
+    public void setDebugName(String debugName) {
+        this.debugName = (debugName != null && !debugName.isEmpty()) ? debugName : "unknown";
     }
 
     /**
@@ -309,7 +382,7 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
     public boolean ensureBuilt() {
         if (built) return true;
         if (failed) return false;
-        if (quads == null || quads.isEmpty()) {
+        if ((quads == null || quads.isEmpty()) && (nmeshModel == null || nmeshModel.isEmpty())) {
             failed = true;
             return false;
         }
@@ -320,7 +393,16 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
         int previousVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
         int previousArrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
 
-        try {
+        try (var scratch = new RenderHooks.MeshScratch()) {
+            if (nmeshModel != null && !nmeshModel.isEmpty()) {
+                if (buildFromNMesh()) {
+                    return true;
+                }
+                if (quads == null || quads.isEmpty()) {
+                    failed = true;
+                    return false;
+                }
+            }
             // First pass: compute the mesh's object-space AABB so we can bake
             // per-vertex trilinear weights relative to it. Done before feeding
             // quads into the BufferBuilder because BufferBuilder.putBulkData
@@ -328,9 +410,8 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
             // bbox must be derived from the unmodified BakedQuad data.
             computeObjBboxAndWeights();
 
-            BufferBuilder builder = new BufferBuilder(quads.size() * 256);
             // Begin with NEW_ENTITY; Iris mixin extends to IrisVertexFormats.ENTITY when loaded.
-            builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
+            BufferBuilder builder = scratch.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY, quads.size() * 256);
 
             PoseStack.Pose neutralPose = new PoseStack().last();
             // Bake max sky+block light into UV2 so shader packs that read the
@@ -342,156 +423,161 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
             // approximates the brightness of the baked-model path closely enough.
             final int fullBrightLight = LightTexture.pack(15, 15);
             for (BakedQuad quad : quads) {
-                //? if forge {
-                builder.putBulkData(neutralPose, quad,
-                        1.0F, 1.0F, 1.0F, 1.0F,
-                        fullBrightLight,
-                        OverlayTexture.NO_OVERLAY,
-                        false);
-                //?} else {
-                /*builder.putBulkData(neutralPose, quad,
-                        1.0F, 1.0F, 1.0F,
-                        fullBrightLight,
-                        OverlayTexture.NO_OVERLAY);
-                *///?}
+                RenderHooks.putBulkData(builder, neutralPose, quad, 
+                        1.0F, 1.0F, 1.0F, 1.0F, 
+                        fullBrightLight, OverlayTexture.NO_OVERLAY, false);
             }
 
+            //? if < 1.21.1 {
             BufferBuilder.RenderedBuffer rendered = builder.end();
             BufferBuilder.DrawState drawState = rendered.drawState();
             VertexFormat actualFormat = drawState.format();
             this.actualFormat = actualFormat;
             ByteBuffer vertexBytes = rendered.vertexBuffer();
             this.vertexCount = drawState.vertexCount();
+            //?} else {
+            /*var rendered = builder.buildOrThrow();
+            var drawState = rendered.drawState();
+            VertexFormat actualFormat = drawState.format();
+            this.actualFormat = actualFormat;
+            ByteBuffer vertexBytes = rendered.vertexBuffer();
+            this.vertexCount = drawState.vertexCount();
+            *///?}
 
-            // Record byte offset of every named element in the format so
-            // prepareForShader() can hand the linker-resolved locations a
-            // pointer to real per-vertex data populated by Iris's
-            // MixinBufferBuilder.iris$beforeNext (iris_Entity / mc_midTexCoord
-            // / at_tangent). Имена и порядок — из getElementAttributeNames() /
-            // getElements(); смещения накапливаем по getByteSize() (как раньше
-            // по entrySet getElementMapping), без getElementName/getOffset(Element),
-            // которых нет на 1.20.1 Forge.
-            elementOffsets.clear();
-            elementByName.clear();
-            var elements = actualFormat.getElements();
-            var names = actualFormat.getElementAttributeNames();
-            int runningOffset = 0;
-            for (int i = 0; i < elements.size(); i++) {
-                String name = names.get(i);
-                VertexFormatElement el = elements.get(i);
-                elementOffsets.put(name, runningOffset);
-                elementByName.put(name, el);
-                runningOffset += el.getByteSize();
-            }
+            recordFormatElements(actualFormat);
 
             this.vaoId = GL30.glGenVertexArrays();
             this.vboId = GL15.glGenBuffers();
             if (vaoId == 0 || vboId == 0) {
                 throw new IllegalStateException("Failed to generate companion VAO/VBO");
             }
+            com.hbm_m.client.render.debug.GlDebugMarkers.labelVao(this.vaoId, "IrisComp_" + debugName + "_VAO");
+            com.hbm_m.client.render.debug.GlDebugMarkers.labelBuffer(this.vboId, "IrisComp_" + debugName + "_VBO");
 
-            GlStateManager._glBindVertexArray(vaoId);
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vboId);
-            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, vertexBytes, GL15.GL_STATIC_DRAW);
+            int stride = RenderHooks.getVertexSize(actualFormat);
+            int normalOff = elementOffsets.getOrDefault("normal", 32);
+            int rawVertCount = this.vertexCount;
+            int quadCount = rawVertCount / 4;
+            int tableSize = Integer.highestOneBit(Math.max(16, rawVertCount * 2) - 1) << 1;
+            int tableMask = tableSize - 1;
+            int[] hashTable = new int[tableSize];
+            java.util.Arrays.fill(hashTable, -1);
+            int[] vertRemap = new int[rawVertCount];
+            int[] uniqueRawIdx = new int[rawVertCount];
+            int uniqueCount = 0;
+            long srcBaseAddr = MemoryUtil.memAddress(vertexBytes);
 
-            int stride = actualFormat.getVertexSize();
-            int offset = 0;
-            int detectedUv2Location = -1;
-            // We only enable the SIX standard Mojang attributes (locations 0..5:
-            // Position/Color/UV0/UV1/UV2/Normal). Iris's MixinShaderInstance
-            // explicitly binds these names - prefixed with "iris_" - to those
-            // exact locations via glBindAttribLocation, so the linker is forced
-            // to honor them and our element-index = location assumption holds.
-            //
-            // The remaining elements in IrisVertexFormats.ENTITY (iris_Entity,
-            // mc_midTexCoord, at_tangent) are injected into the transformed GLSL
-            // by Iris's transformers WITHOUT layout(location = N) qualifiers and
-            // are NOT bound via glBindAttribLocation for ExtendedShader. The
-            // GLSL linker assigns them whatever locations it pleases - typically
-            // 6/7/8 in declaration order, but driver- and pack-dependent -
-            // which never matches the 7/8/9 that VertexFormat.setupBufferState
-            // would derive from the element's index in the format. That mismatch
-            // is the *real* root cause of the intermittent broken-geometry
-            // symptom: the shader reads from a slot we never bound, falling
-            // back to whatever value Embeddium's chunk re-bake or another
-            // immediate-mode draw left behind in the global "current value" bank.
-            //
-            // We deliberately leave those slots untouched here and let
-            // prepareForShader(programId) bind them at the *correct*,
-            // linker-resolved locations using the real per-vertex data Iris's
-            // MixinBufferBuilder wrote into our VBO via iris$beforeNext.
-            int elementCount = actualFormat.getElements().size();
-            for (int location = 0; location < elementCount; location++) {
-                VertexFormatElement element = actualFormat.getElements().get(location);
-                if (element.getUsage() == VertexFormatElement.Usage.PADDING) {
-                    offset += element.getByteSize();
-                    continue;
+            for (int v = 0; v < rawVertCount; v++) {
+                long vAddr = srcBaseAddr + (long) v * stride;
+                // Hash Position (words 0..2), Color (word 3), UV0 (words 4..5), and Normal (3 bytes @ normalOff),
+                // ignoring the uninitialized padding byte and per-quad midTexCoord average so shared vertices
+                // across adjacent triangles weld together identically to PartGeometry.
+                int w0 = MemoryUtil.memGetInt(vAddr);
+                int w1 = MemoryUtil.memGetInt(vAddr + 4L);
+                int w2 = MemoryUtil.memGetInt(vAddr + 8L);
+                int w3 = MemoryUtil.memGetInt(vAddr + 12L);
+                int w4 = MemoryUtil.memGetInt(vAddr + 16L);
+                int w5 = MemoryUtil.memGetInt(vAddr + 20L);
+                int nxyz = MemoryUtil.memGetInt(vAddr + normalOff) & 0x00FFFFFF;
+
+                int h = w0 * 31 + w1;
+                h = h * 31 + w2;
+                h = h * 31 + w3;
+                h = h * 31 + w4;
+                h = h * 31 + w5;
+                h = h * 31 + nxyz;
+                h ^= (h >>> 16);
+
+                int slot = h & tableMask;
+                int found = -1;
+                while (true) {
+                    int cand = hashTable[slot];
+                    if (cand < 0) {
+                        found = uniqueCount++;
+                        uniqueRawIdx[found] = v;
+                        hashTable[slot] = found;
+                        break;
+                    }
+                    long candAddr = srcBaseAddr + (long) uniqueRawIdx[cand] * stride;
+                    if (MemoryUtil.memGetInt(candAddr) == w0
+                            && MemoryUtil.memGetInt(candAddr + 4L) == w1
+                            && MemoryUtil.memGetInt(candAddr + 8L) == w2
+                            && MemoryUtil.memGetInt(candAddr + 12L) == w3
+                            && MemoryUtil.memGetInt(candAddr + 16L) == w4
+                            && MemoryUtil.memGetInt(candAddr + 20L) == w5
+                            && (MemoryUtil.memGetInt(candAddr + normalOff) & 0x00FFFFFF) == nxyz) {
+                        found = cand;
+                        break;
+                    }
+                    slot = (slot + 1) & tableMask;
                 }
-                if (location > 5) {
-                    offset += element.getByteSize();
-                    continue;
-                }
-                GL20.glEnableVertexAttribArray(location);
-                int glType = element.getType().getGlType();
-                int count = element.getCount();
-                // Pack shaders declare UV1/UV2 as `ivec2` and Mojang itself binds
-                // them with glVertexAttribIPointer (integer pipeline). Using the
-                // float-converting glVertexAttribPointer for SHORT-typed integer
-                // UV attributes leaves the shader reading garbage from the wrong
-                // attribute "bank" - the symptom looks like uniform max/min
-                // brightness regardless of the per-vertex/per-draw value.
-                if (isIntegerAttribute(element)) {
-                    GL30.glVertexAttribIPointer(location, count, glType, stride, offset);
-                } else {
-                    boolean normalize = shouldNormalize(element);
-                    GL20.glVertexAttribPointer(location, count, glType, normalize, stride, offset);
-                }
-                if (element.getUsage() == VertexFormatElement.Usage.UV && element.getIndex() == 2) {
-                    detectedUv2Location = location;
-                }
-                offset += element.getByteSize();
+                vertRemap[v] = found;
             }
 
-            // Disable the per-vertex UV2 (lightmap) array inside this VAO so that
-            // callers can later inject a per-draw constant via
-            // glVertexAttrib2f(uv2Location, blockU, skyV) and still have the pack
-            // shader read a sane value from `vaUV2`. The fully-bright values that
-            // putBulkData wrote into the buffer remain as a static fallback for
-            // any future code path that re-enables this attribute.
-            if (detectedUv2Location != -1) {
-                GL20.glDisableVertexAttribArray(detectedUv2Location);
+            int[] tempIndices = new int[quadCount * 6];
+            int validIdxCount = 0;
+            for (int q = 0, base = 0; q < quadCount; q++, base += 4) {
+                int i0 = vertRemap[base];
+                int i1 = vertRemap[base + 1];
+                int i2 = vertRemap[base + 2];
+                int i3 = vertRemap[base + 3];
+                if (i0 != i1 && i1 != i2 && i2 != i0) {
+                    tempIndices[validIdxCount++] = i0;
+                    tempIndices[validIdxCount++] = i1;
+                    tempIndices[validIdxCount++] = i2;
+                }
+                if (i2 != i3 && i3 != i0 && i0 != i2) {
+                    tempIndices[validIdxCount++] = i2;
+                    tempIndices[validIdxCount++] = i3;
+                    tempIndices[validIdxCount++] = i0;
+                }
             }
-            this.uv2Location = detectedUv2Location;
+            int[] indices = java.util.Arrays.copyOf(tempIndices, validIdxCount);
+            this.vertexCount = uniqueCount;
+            this.weldedPositions = new float[uniqueCount * 3];
 
-            // Build a triangulated index buffer matching our standard quad layout
-            // (0,1,2,2,3,0) so that we can reuse the companion mesh with raw glDrawElements.
-            int quadCount = vertexCount / 4;
-            int[] indices = new int[quadCount * 6];
-            for (int q = 0, idx = 0, base = 0; q < quadCount; q++, base += 4) {
-                indices[idx++] = base;
-                indices[idx++] = base + 1;
-                indices[idx++] = base + 2;
-                indices[idx++] = base + 2;
-                indices[idx++] = base + 3;
-                indices[idx++] = base;
+            ByteBuffer weldedBuf = MemoryUtil.memAlloc(uniqueCount * stride);
+            try {
+                long dstBaseAddr = MemoryUtil.memAddress(weldedBuf);
+                for (int u = 0; u < uniqueCount; u++) {
+                    long sAddr = srcBaseAddr + (long) uniqueRawIdx[u] * stride;
+                    MemoryUtil.memCopy(sAddr, dstBaseAddr + (long) u * stride, stride);
+                    this.weldedPositions[u * 3]     = MemoryUtil.memGetFloat(sAddr);
+                    this.weldedPositions[u * 3 + 1] = MemoryUtil.memGetFloat(sAddr + 4L);
+                    this.weldedPositions[u * 3 + 2] = MemoryUtil.memGetFloat(sAddr + 8L);
+                }
+                weldedBuf.position(0).limit(uniqueCount * stride);
+
+                GlStateManager._glBindVertexArray(vaoId);
+                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vboId);
+                GL15.glBufferData(GL15.GL_ARRAY_BUFFER, weldedBuf, GL15.GL_STATIC_DRAW);
+                this.vboStoreBytes = weldedBuf.remaining();
+            } finally {
+                MemoryUtil.memFree(weldedBuf);
             }
+
             this.eboId = GL15.glGenBuffers();
+            com.hbm_m.client.render.debug.GlDebugMarkers.labelBuffer(this.eboId, "IrisComp_" + debugName + "_EBO");
             GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, eboId);
             GL15.glBufferData(GL15.GL_ELEMENT_ARRAY_BUFFER, indices, GL15.GL_STATIC_DRAW);
             this.indexCount = indices.length;
+            this.eboStoreBytes = (long) indices.length * 4L;
+            this.baseIndices = indices;
 
-            // Bake Iris extended attribs into the VAO while it is still bound.
-            // Doing this at draw time races Embeddium/Iris rebinding VAO 0 and
-            // triggers GL_INVALID_OPERATION on glEnableVertexAttribArray.
-            primeIrisExtendedVertexAttributes(stride);
+            setupVaoAttributes(actualFormat, stride);
 
+            //? if < 1.21.1 {
             rendered.release();
+            //?} else {
+            /*rendered.close();
+            *///?}
+            
             built = true;
             MainRegistry.LOGGER.debug(
                 "IrisCompanionMesh: built {} quads, format stride {} bytes, {} attribute(s)",
-                quadCount, stride, elementCount);
+                quadCount, stride, RenderHooks.getElements(actualFormat).size());
             return true;
-        } catch (Throwable t) {
+        } catch (Exception t) {
             MainRegistry.LOGGER.warn("IrisCompanionMesh: build failed ({}); will fall back to vanilla path",
                 t.getMessage());
             failed = true;
@@ -522,6 +608,225 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
         } finally {
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
         }
+    }
+
+    private static synchronized void ensureIrisFormat() {
+        if (cachedIrisFormat != null) return;
+        try (var scratch = new RenderHooks.MeshScratch()) {
+            BufferBuilder dummy = scratch.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY, 256);
+            //? if < 1.21.1 {
+            for (int i = 0; i < 3; i++) {
+                dummy.vertex(0, 0, 0).color(255, 255, 255, 255).uv(0, 0).overlayCoords(0, 10).uv2(0, 0).normal(0, 1, 0).endVertex();
+            }
+            BufferBuilder.RenderedBuffer rendered = dummy.end();
+            VertexFormat actualFormat = rendered.drawState().format();
+            rendered.release();
+            //?} else {
+            /*for (int i = 0; i < 3; i++) {
+                dummy.addVertex(0, 0, 0).setColor(255, 255, 255, 255).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0).setNormal(0, 1, 0);
+            }
+            var rendered = dummy.buildOrThrow();
+            VertexFormat actualFormat = rendered.drawState().format();
+            rendered.close();
+            *///?}
+
+            Map<String, Integer> offsets = new HashMap<>();
+            Map<String, VertexFormatElement> elements = new HashMap<>();
+            parseFormatElements(actualFormat, offsets, elements);
+            int stride = RenderHooks.getVertexSize(actualFormat);
+
+            cachedIrisFormat = actualFormat;
+            cachedElementOffsets = Map.copyOf(offsets);
+            cachedElementByName = Map.copyOf(elements);
+            cachedStride = stride;
+        } catch (Throwable t) {
+            MainRegistry.LOGGER.warn("IrisCompanionMesh: failed to initialize cached Iris format", t);
+        }
+    }
+
+    private boolean buildFromNMesh() {
+        if (nmeshModel == null || nmeshModel.isEmpty()) return false;
+        try {
+            ensureIrisFormat();
+            if (cachedIrisFormat == null) {
+                return false;
+            }
+            VertexFormat actualFormat = cachedIrisFormat;
+            this.actualFormat = actualFormat;
+            this.elementOffsets.clear();
+            this.elementOffsets.putAll(cachedElementOffsets);
+            this.elementByName.clear();
+            this.elementByName.putAll(cachedElementByName);
+            int stride = cachedStride;
+
+            com.hbm_m.client.model.nmesh.NMeshPartBakedModel.DirectIrisCompanionData data =
+                    nmeshModel.buildDirectIrisCompanionData(actualFormat, elementOffsets, stride, normalizeUv);
+            if (data == null) {
+                return false;
+            }
+
+            try {
+                this.objBbox[0] = data.minX(); this.objBbox[1] = data.minY(); this.objBbox[2] = data.minZ();
+                this.objBbox[3] = data.maxX(); this.objBbox[4] = data.maxY(); this.objBbox[5] = data.maxZ();
+                this.vertexCount = data.vertexCount();
+                this.indexCount = data.indices().length;
+                this.baseIndices = data.indices();
+                this.weldedPositions = data.weldedPositions();
+
+                this.vaoId = GL30.glGenVertexArrays();
+                this.vboId = GL15.glGenBuffers();
+                if (vaoId == 0 || vboId == 0) {
+                    throw new IllegalStateException("Failed to generate companion VAO/VBO");
+                }
+                com.hbm_m.client.render.debug.GlDebugMarkers.labelVao(this.vaoId, "IrisComp_" + debugName + "_VAO");
+                com.hbm_m.client.render.debug.GlDebugMarkers.labelBuffer(this.vboId, "IrisComp_" + debugName + "_VBO");
+
+                GlStateManager._glBindVertexArray(vaoId);
+                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vboId);
+                GL15.glBufferData(GL15.GL_ARRAY_BUFFER, data.vertexBuffer(), GL15.GL_STATIC_DRAW);
+                this.vboStoreBytes = data.vertexBuffer().remaining();
+
+                this.eboId = GL15.glGenBuffers();
+                com.hbm_m.client.render.debug.GlDebugMarkers.labelBuffer(this.eboId, "IrisComp_" + debugName + "_EBO");
+                GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, eboId);
+                GL15.glBufferData(GL15.GL_ELEMENT_ARRAY_BUFFER, data.indices(), GL15.GL_STATIC_DRAW);
+                this.eboStoreBytes = (long) data.indices().length * 4L;
+
+                setupVaoAttributes(actualFormat, stride);
+
+                built = true;
+                MainRegistry.LOGGER.debug(
+                    "IrisCompanionMesh: built direct NMesh '{}', {} verts, {} indices, format stride {} bytes",
+                    debugName, vertexCount, indexCount, stride);
+                return true;
+            } finally {
+                data.close();
+            }
+        } catch (Exception t) {
+            MainRegistry.LOGGER.warn("IrisCompanionMesh: direct NMesh build failed ({}); trying fallback", t.getMessage());
+            destroy();
+            return false;
+        }
+    }
+
+    private static void parseFormatElements(VertexFormat actualFormat,
+                                            Map<String, Integer> offsets,
+                                            Map<String, VertexFormatElement> byName) {
+        offsets.clear();
+        byName.clear();
+        //? if < 1.21.1 {
+        var elements = RenderHooks.getElements(actualFormat);
+        var names = actualFormat.getElementAttributeNames();
+        int runningOffset = 0;
+        for (int i = 0; i < elements.size(); i++) {
+            String name = names.get(i);
+            VertexFormatElement el = elements.get(i);
+            offsets.put(name, runningOffset);
+            byName.put(name, el);
+            var usage = RenderHooks.getUsage(el);
+            if (usage == VertexFormatElement.Usage.POSITION) {
+                offsets.put("position", runningOffset);
+            } else if (usage == VertexFormatElement.Usage.COLOR) {
+                offsets.put("color", runningOffset);
+            } else if (usage == VertexFormatElement.Usage.NORMAL) {
+                offsets.put("normal", runningOffset);
+            } else if (usage == VertexFormatElement.Usage.UV) {
+                offsets.put("uv" + RenderHooks.getIndex(el), runningOffset);
+            }
+            runningOffset += RenderHooks.getByteSize(el);
+        }
+        //?} else {
+        /*var elements = RenderHooks.getElements(actualFormat);
+        for (int i = 0; i < elements.size(); i++) {
+            VertexFormatElement el = elements.get(i);
+            String name = "unknown_" + i;
+            var usage = RenderHooks.getUsage(el);
+            int glType = RenderHooks.getGlType(el);
+            int off = RenderHooks.getElementOffset(actualFormat, el);
+            if (usage == VertexFormatElement.Usage.POSITION) {
+                name = "position";
+                offsets.put("position", off);
+            } else if (usage == VertexFormatElement.Usage.COLOR) {
+                name = "color";
+                offsets.put("color", off);
+            } else if (usage == VertexFormatElement.Usage.NORMAL) {
+                name = "normal";
+                offsets.put("normal", off);
+            } else if (usage == VertexFormatElement.Usage.UV) {
+                int uvIdx = RenderHooks.getIndex(el);
+                if (uvIdx == 3) {
+                    name = "iris_Entity";
+                } else {
+                    name = "uv" + uvIdx;
+                }
+                offsets.put("uv" + uvIdx, off);
+            } else if (usage == VertexFormatElement.Usage.GENERIC
+                    && glType == org.lwjgl.opengl.GL11.GL_FLOAT) {
+                name = "mc_midTexCoord";
+            } else if (usage == VertexFormatElement.Usage.GENERIC
+                    && glType == org.lwjgl.opengl.GL11.GL_BYTE
+                    && RenderHooks.getCount(el) == 4) {
+                name = "at_tangent";
+            } else if (usage == VertexFormatElement.Usage.GENERIC
+                    && glType == org.lwjgl.opengl.GL11.GL_SHORT) {
+                name = "mc_Entity";
+            }
+            offsets.put(name, off);
+            byName.put(name, el);
+        }
+        *///?}
+    }
+
+    private void recordFormatElements(VertexFormat actualFormat) {
+        parseFormatElements(actualFormat, this.elementOffsets, this.elementByName);
+    }
+
+    private void setupVaoAttributes(VertexFormat actualFormat, int stride) {
+        int offset = 0;
+        int detectedUv2Location = -1;
+        int detectedColorLocation = -1;
+        int elementCount = RenderHooks.getElements(actualFormat).size();
+        for (int location = 0; location < elementCount; location++) {
+            VertexFormatElement element = RenderHooks.getElements(actualFormat).get(location);
+            //? if < 1.21.1 {
+            if (RenderHooks.getUsage(element) == VertexFormatElement.Usage.PADDING) {
+                offset += RenderHooks.getByteSize(element);
+                continue;
+            }
+            //?}
+            if (location > 5) {
+                offset += RenderHooks.getByteSize(element);
+                continue;
+            }
+            GL20.glEnableVertexAttribArray(location);
+            int glType = RenderHooks.getGlType(element);
+            int count = RenderHooks.getCount(element);
+            if (isIntegerAttribute(element)) {
+                GL30.glVertexAttribIPointer(location, count, glType, stride, offset);
+            } else {
+                boolean normalize = shouldNormalize(element);
+                GL20.glVertexAttribPointer(location, count, glType, normalize, stride, offset);
+            }
+            if (RenderHooks.getUsage(element) == VertexFormatElement.Usage.UV && RenderHooks.getIndex(element) == 2) {
+                detectedUv2Location = location;
+            }
+            if (RenderHooks.getUsage(element) == VertexFormatElement.Usage.COLOR) {
+                detectedColorLocation = location;
+            }
+            offset += RenderHooks.getByteSize(element);
+        }
+
+        if (detectedUv2Location != -1) {
+            GL20.glDisableVertexAttribArray(detectedUv2Location);
+        }
+        this.uv2Location = detectedUv2Location;
+        // Keep vertex color attribute (location 1) enabled in the VAO:
+        // disabling it causes shaderpacks to sample generic attribute 1 which defaults
+        // to vec4(0.0, 0.0, 0.0, 1.0) (pure black) when no uniform/attrib is supplied,
+        // turning all meshes black under Tier 2 / Iris companion render.
+        this.colorLocation = detectedColorLocation;
+
+        primeIrisExtendedVertexAttributes(stride);
     }
 
     /**
@@ -571,112 +876,74 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
             objBbox[0] = objBbox[1] = objBbox[2] = 0f;
             objBbox[3] = objBbox[4] = objBbox[5] = 1f;
             perVertexCornerWeights = null;
-            perVertexSlicedWeights = null;
             return;
         }
 
         objBbox[0] = minX; objBbox[1] = minY; objBbox[2] = minZ;
         objBbox[3] = maxX; objBbox[4] = maxY; objBbox[5] = maxZ;
+        // perVertexCornerWeights is computed lazily in ensurePerVertexWeights() only
+        // if a Tier-2/3 fallback path actually calls writeInstanceLightmap().
+    }
 
-        // Precompute size with a tiny floor so thin/flat parts don't produce
-        // NaN weights. 1e-4 (100 microns) is far below the lightmap's 1-block
-        // granularity and invisible in the interpolated result.
+    private float[] ensurePerVertexWeights() {
+        if (perVertexCornerWeights != null) {
+            return perVertexCornerWeights;
+        }
+        if (((quads == null || quads.isEmpty()) && nmeshModel == null) || vertexCount <= 0) {
+            return null;
+        }
+        float minX = objBbox[0], minY = objBbox[1], minZ = objBbox[2];
+        float maxX = objBbox[3], maxY = objBbox[4], maxZ = objBbox[5];
         float sx = Math.max(maxX - minX, 1e-4f);
         float sy = Math.max(maxY - minY, 1e-4f);
         float sz = Math.max(maxZ - minZ, 1e-4f);
         float invSx = 1f / sx, invSy = 1f / sy, invSz = 1f / sz;
 
-        perVertexCornerWeights = new float[provisionalVertexCount * 8];
-        perVertexSlicedWeights = new float[provisionalVertexCount * 16];
-        int wBase = 0;
-        int wsBase = 0;
-        for (BakedQuad quad : quads) {
-            int[] raw = quad.getVertices();
-            if (raw == null || raw.length < 32) continue;
-            for (int i = 0; i < 4; i++) {
-                int base = i * 8;
-                float x = Float.intBitsToFloat(raw[base + 0]);
-                float y = Float.intBitsToFloat(raw[base + 1]);
-                float z = Float.intBitsToFloat(raw[base + 2]);
+        float[] weights = new float[vertexCount * 8];
+        float[] posArr = this.weldedPositions;
+        if (posArr != null && posArr.length >= vertexCount * 3) {
+            for (int v = 0; v < vertexCount; v++) {
+                int wBase = v * 8;
+                float x = posArr[v * 3];
+                float y = posArr[v * 3 + 1];
+                float z = posArr[v * 3 + 2];
                 float wx = Math.max(0f, Math.min(1f, (x - minX) * invSx));
                 float wy = Math.max(0f, Math.min(1f, (y - minY) * invSy));
                 float wz = Math.max(0f, Math.min(1f, (z - minZ) * invSz));
                 float oneMinusWx = 1f - wx, oneMinusWy = 1f - wy, oneMinusWz = 1f - wz;
 
-                // Corner index encoding: bit 0=x, bit 1=y, bit 2=z; set → max side.
-                // Unrolled + factored to minimise multiplies (8 muls instead of 24).
                 float axy0 = oneMinusWx * oneMinusWy;
                 float axy1 = wx * oneMinusWy;
                 float axy2 = oneMinusWx * wy;
                 float axy3 = wx * wy;
-                perVertexCornerWeights[wBase + 0] = axy0 * oneMinusWz;
-                perVertexCornerWeights[wBase + 1] = axy1 * oneMinusWz;
-                perVertexCornerWeights[wBase + 2] = axy2 * oneMinusWz;
-                perVertexCornerWeights[wBase + 3] = axy3 * oneMinusWz;
-                perVertexCornerWeights[wBase + 4] = axy0 * wz;
-                perVertexCornerWeights[wBase + 5] = axy1 * wz;
-                perVertexCornerWeights[wBase + 6] = axy2 * wz;
-                perVertexCornerWeights[wBase + 7] = axy3 * wz;
-                wBase += 8;
-
-                // 2x4x2 sliced weights: 4 Y slices => interpolate between adjacent slices.
-                // Each slice has 4 XZ corners laid out as:
-                //   0: x0z0, 1: x1z0, 2: x0z1, 3: x1z1
-                float ty = wy * 3.0f;
-                int s0 = (int) Math.floor(ty);
-                if (s0 < 0) s0 = 0;
-                if (s0 > 3) s0 = 3;
-                int s1 = Math.min(s0 + 1, 3);
-                float fy = ty - (float) s0;
-                if (fy < 0f) fy = 0f;
-                if (fy > 1f) fy = 1f;
-                float w0 = 1f - fy;
-                float w1 = fy;
-
-                float b00 = oneMinusWx * oneMinusWz;
-                float b10 = wx * oneMinusWz;
-                float b01 = oneMinusWx * wz;
-                float b11 = wx * wz;
-
-                // Zero 16 weights (array is fresh but we write sequentially; keep explicit for clarity).
-                for (int p = 0; p < 16; p++) perVertexSlicedWeights[wsBase + p] = 0f;
-                int o0 = wsBase + s0 * 4;
-                int o1 = wsBase + s1 * 4;
-                perVertexSlicedWeights[o0 + 0] = b00 * w0;
-                perVertexSlicedWeights[o0 + 1] = b10 * w0;
-                perVertexSlicedWeights[o0 + 2] = b01 * w0;
-                perVertexSlicedWeights[o0 + 3] = b11 * w0;
-                perVertexSlicedWeights[o1 + 0] += b00 * w1;
-                perVertexSlicedWeights[o1 + 1] += b10 * w1;
-                perVertexSlicedWeights[o1 + 2] += b01 * w1;
-                perVertexSlicedWeights[o1 + 3] += b11 * w1;
-                wsBase += 16;
+                weights[wBase + 0] = axy0 * oneMinusWz;
+                weights[wBase + 1] = axy1 * oneMinusWz;
+                weights[wBase + 2] = axy2 * oneMinusWz;
+                weights[wBase + 3] = axy3 * oneMinusWz;
+                weights[wBase + 4] = axy0 * wz;
+                weights[wBase + 5] = axy1 * wz;
+                weights[wBase + 6] = axy2 * wz;
+                weights[wBase + 7] = axy3 * wz;
             }
         }
+        perVertexCornerWeights = weights;
+        return weights;
     }
 
     /**
      * @return {@code true} if per-vertex trilinear lighting is available for
-     *         this mesh (weights precomputed + UV2 attribute location known).
+     *         this mesh (UV2 attribute location known and vertices present).
      */
     public boolean supportsPerVertexLightmap() {
-        return built && uv2Location != -1 && perVertexCornerWeights != null && vertexCount > 0;
-    }
-
-    /**
-     * @return {@code true} if {@link #writeInstanceLightmap} can combine a
-     *         {@code float[32]} 2×4×2 light probe set with {@link #perVertexSlicedWeights}
-     *         (Iris / extended path matches tall VBOs that use
-     *         {@code LightSampleCache#getOrSample16}).
-     */
-    public boolean supportsSlicedPerVertexLightmap() {
-        return built && uv2Location != -1 && perVertexSlicedWeights != null && vertexCount > 0;
+        return built && uv2Location != -1 && vertexCount > 0 && ((quads != null && !quads.isEmpty()) || nmeshModel != null);
     }
 
     /**
      * Ensures the auxiliary lightmap VBO + CPU scratch can hold at least
-     * {@code requiredInstances} concurrent instance slots. Grows (never
-     * shrinks) to the next power-of-two. No-op if already large enough.
+     * {@code requiredInstances} concurrent instance slots. Grows to the next
+     * power-of-two; after a sustained lull the capacity decays back to the
+     * next power-of-two of the recent peak. No-op if
+     * already large enough.
      * <p>
      * Each slot holds {@code vertexCount} pairs of 16-bit lightmap values
      * (blockU, skyV) → {@code vertexCount * 4 bytes}. For a 2000-vertex part
@@ -688,7 +955,15 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
      */
     public void ensureLightmapCapacity(int requiredInstances) {
         if (!supportsPerVertexLightmap()) return;
-        if (requiredInstances <= lightmapInstanceCapacity) return;
+        if (requiredInstances <= lightmapInstanceCapacity) {
+            // Demand fits: track it and let the watermark decay after a
+            // sustained lull. Triggering the shrink HERE (the demand site)
+            // keeps it at the same point in the frame as growth: the realloc
+            // clears perVertexLightmapActive, so the next
+            // activatePerVertexLightmap() rebinds the UV2 pointer safely.
+            noteLightmapDemand(requiredInstances);
+            return;
+        }
 
         // Grow geometrically so repeated small increments don't thrash the
         // driver's buffer allocator. The VRAM cost of over-allocating is tiny
@@ -696,57 +971,106 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
         // machine part is under a few hundred instances anyway.
         int newCapacity = Math.max(8, lightmapInstanceCapacity);
         while (newCapacity < requiredInstances) newCapacity <<= 1;
+        reallocateLightmapBuffers(newCapacity);
+        // Growth restarts the watermark tracking against the new capacity.
+        lightmapRecentPeakSlots = 0;
+        lightmapLowDemandFrames = 0;
+    }
 
+    /**
+     * Watermark decay: without it the lightmap VBO
+     * stays at the all-time peak instance count until teardown, even after
+     * the machines that produced the peak have despawned. Growth resets both
+     * trackers; while demand fits, {@link #noteLightmapDemand} tracks the
+     * recent peak and counts consecutive low-demand frames.
+     */
+    private static final int LIGHTMAP_SHRINK_AFTER_FRAMES = 600;
+    /** Highest {@code ensureLightmapCapacity} demand since the last (re)alloc, in slots. */
+    private int lightmapRecentPeakSlots = 0;
+    /** Consecutive low-demand frames (recent peak at most a quarter of capacity). */
+    private int lightmapLowDemandFrames = 0;
+
+    /**
+     * Records a fitting demand observation and, after a sustained lull,
+     * shrinks the buffer through the SAME realloc path as growth (unmap →
+     * delete → recreate at the next power-of-two of the recent peak). The
+     * hysteresis gate - the recent peak must sit at most a quarter of the
+     * capacity - means the buffer only ever shrinks to a quarter of its
+     * current size, so demand oscillating near the old peak can never
+     * flip-flop the reallocation. The window is counted in frames, not
+     * seconds: tick-independent.
+     */
+    private void noteLightmapDemand(int requiredInstances) {
+        if (requiredInstances <= 0) {
+            // Idle observation (zero demand - a baker-owned mesh that no longer
+            // reaches the legacy path). Keep the same decay counter and, after a
+            // sustained lull, free the lightmap buffers entirely: a shrunken
+            // buffer would still hold VRAM for a mesh that never draws through
+            // this path. Re-growth after release is the normal
+            // ensureLightmapCapacity route (min 8 slots).
+            if (lightmapInstanceCapacity <= 0) return;
+            if (++lightmapLowDemandFrames < LIGHTMAP_SHRINK_AFTER_FRAMES) return;
+            releaseLightmapBuffers();
+            lightmapRecentPeakSlots = 0;
+            lightmapLowDemandFrames = 0;
+            return;
+        }
+        if (requiredInstances > lightmapRecentPeakSlots) {
+            lightmapRecentPeakSlots = requiredInstances;
+            lightmapLowDemandFrames = 0;
+            return;
+        }
+        if (lightmapRecentPeakSlots * 4 > lightmapInstanceCapacity) {
+            // Still near the recent peak - no decay window.
+            lightmapLowDemandFrames = 0;
+            return;
+        }
+        if (++lightmapLowDemandFrames < LIGHTMAP_SHRINK_AFTER_FRAMES) return;
+        int newCapacity = 8;
+        while (newCapacity < lightmapRecentPeakSlots) newCapacity <<= 1;
+        reallocateLightmapBuffers(newCapacity);
+        lightmapRecentPeakSlots = 0;
+        lightmapLowDemandFrames = 0;
+    }
+
+    /**
+     * Called by {@code NucleusGpuBaker.bakeEntry} after a successful MODE_MAIN
+     * bake of this mesh. {@code flushBatchIris} returns right after the bake,
+     * so the legacy {@link #ensureLightmapCapacity} path is bypassed - without
+     * this hook the lightmap ring allocated by an earlier legacy fallback
+     * would stay at its peak size until teardown (its low-demand counter would
+     * freeze). Counts the same {@link #LIGHTMAP_SHRINK_AFTER_FRAMES} decay
+     * window; frames that DO fall back to the legacy path observe real demand
+     * and reset the counter as before. Renderers mixing single draws
+     * ({@code drawSingleWithIrisExtended}) with bakes keep re-arming the
+     * counter through those singles - harmless, the release just never fires
+     * for genuinely mixed meshes.
+     */
+    public void noteBakeSuccess() {
+        if (!supportsPerVertexLightmap()) return;
+        noteLightmapDemand(0);
+    }
+
+    /**
+     * (Re)creates the lightmap VBO at {@code newCapacity} slots: unmap →
+     * delete → recreate, resetting the slot allocator and dirty tracking to
+     * match. The old buffers are explicitly unmapped before deletion
+     * (glDeleteBuffers on a persistently-mapped buffer is UB on Mesa/Intel),
+     * the fence is deleted, and the CPU scratch freed - leak-free per the
+     * audit.
+     */
+    private void reallocateLightmapBuffers(int newCapacity) {
         int perSlotBytes = vertexCount * 4;
         int totalBytes = newCapacity * perSlotBytes;
+        // Persistent coherent store holds LIGHTMAP_RING_DEPTH generations of
+        // the slot array; CPU scratch and staging stay single-generation.
+        int ringTotalBytes = LIGHTMAP_RING_DEPTH * totalBytes;
 
-        // 1. Сначала явно снимаем persistent-mapping, потом удаляем буфер.
-        // glDeleteBuffers на persistently-mapped буфере — UB на Mesa/Intel и
-        // утечка mapping'а на ряде других драйверов.
-        if (lightmapMapped != null && lightmapVboId != -1) {
-            try {
-                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, lightmapVboId);
-                GL15.glUnmapBuffer(GL15.GL_ARRAY_BUFFER);
-            } catch (Throwable ignored) {}
-        }
-        if (lightmapStagingMapped != null && lightmapStagingVboId != -1) {
-            try {
-                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, lightmapStagingVboId);
-                GL15.glUnmapBuffer(GL15.GL_ARRAY_BUFFER);
-            } catch (Throwable ignored) {}
-        }
-        if (lightmapVboId != -1) {
-            GL15.glDeleteBuffers(lightmapVboId);
-            lightmapVboId = -1;
-        }
-        if (lightmapStagingVboId != -1) {
-            GL15.glDeleteBuffers(lightmapStagingVboId);
-            lightmapStagingVboId = -1;
-        }
-        if (lightmapStagingFence != 0L) {
-            try {
-                GL32.glDeleteSync(lightmapStagingFence);
-            } catch (Throwable ignored) {}
-            lightmapStagingFence = 0L;
-        }
+        destroyLightmapBuffers();
 
-        // 2. Очищаем все ссылки на старую память
-        lightmapMapped = null;
-        lightmapPersistentMapped = false;
-        lightmapPersistentDirty = false;
-        lightmapShortView = null;
-
-        lightmapStagingMapped = null;
-        lightmapStagingShortView = null;
-        lightmapStagingAvailable = false;
-
-        if (lightmapCpuScratch != null) {
-            MemoryUtil.memFree(lightmapCpuScratch);
-            lightmapCpuScratch = null;
-        }
-
-        // 3. Генерируем абсолютно новый VBO
+        // 3. Generate a completely new VBO
         lightmapVboId = GL15.glGenBuffers();
+        com.hbm_m.client.render.debug.GlDebugMarkers.labelBuffer(lightmapVboId, "IrisComp_" + debugName + "_Lightmap_VBO");
         if (lightmapVboId == 0) {
             lightmapVboId = -1;
             MainRegistry.LOGGER.warn("IrisCompanionMesh: failed to allocate lightmap VBO; falling back to constant UV2");
@@ -757,7 +1081,7 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
         try {
             var caps = GL.getCapabilities();
             canPersistentMap = caps != null && (caps.OpenGL44 || caps.GL_ARB_buffer_storage);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             canPersistentMap = false;
         }
 
@@ -769,20 +1093,25 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
                 try {
                     int storageFlags = GL44.GL_MAP_WRITE_BIT | GL44.GL_MAP_PERSISTENT_BIT
                             | GL44.GL_MAP_COHERENT_BIT | GL44.GL_DYNAMIC_STORAGE_BIT;
-                    if (GL.getCapabilities().OpenGL44) {
-                        GL44.glBufferStorage(GL15.GL_ARRAY_BUFFER, (long) totalBytes, storageFlags);
-                    } else {
-                        // ARB_buffer_storage path (same entrypoint in LWJGL)
-                        GL44.glBufferStorage(GL15.GL_ARRAY_BUFFER, (long) totalBytes, storageFlags);
-                    }
+                    // Single entrypoint: caps.OpenGL44 and GL_ARB_buffer_storage expose the
+                    // identical LWJGL function, so no branch is needed here.
+                    GL44.glBufferStorage(GL15.GL_ARRAY_BUFFER, (long) ringTotalBytes, storageFlags);
+                    // The store is immutable from here on: a later glBufferData would raise
+                    // GL_INVALID_OPERATION, so the fallback below must skip it.
+                    lightmapImmutableStore = true;
                     int mapFlags = GL44.GL_MAP_WRITE_BIT | GL44.GL_MAP_PERSISTENT_BIT | GL44.GL_MAP_COHERENT_BIT;
-                    lightmapMapped = GL30.glMapBufferRange(GL15.GL_ARRAY_BUFFER, 0L, (long) totalBytes, mapFlags, lightmapMapped);
+                    lightmapMapped = GL30.glMapBufferRange(GL15.GL_ARRAY_BUFFER, 0L, (long) ringTotalBytes, mapFlags, lightmapMapped);
                     if (lightmapMapped != null) {
                         lightmapMapped.order(ByteOrder.nativeOrder());
+                        // Define the whole store up front (glBufferStorage content is
+                        // undefined): a ring-frozen pass can draw a never-written
+                        // slot for one pass, and (0,0) UV2 — dark — beats garbage.
+                        // One memset per (re)alloc, never per frame.
+                        MemoryUtil.memSet(MemoryUtil.memAddress(lightmapMapped), 0, (long) lightmapMapped.capacity());
                         lightmapShortView = lightmapMapped.asShortBuffer();
                         lightmapPersistentMapped = true;
                     }
-                } catch (Throwable t) {
+                } catch (Exception t) {
                     // Fall back below.
                     lightmapMapped = null;
                     lightmapShortView = null;
@@ -792,10 +1121,16 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
             }
 
             if (!lightmapPersistentMapped) {
-                // Fallback: allocate CPU scratch and a classic DYNAMIC buffer.
+                // Fallback: allocate CPU scratch and a classic DYNAMIC buffer. If the
+                // immutable store above already exists (glBufferStorage succeeded but the
+                // map failed) glBufferData is GL_INVALID_OPERATION — the store is already
+                // allocated, so keep it; every used slot is (re)uploaded below via
+                // glBufferSubData, which is legal thanks to GL_DYNAMIC_STORAGE_BIT.
                 lightmapCpuScratch = MemoryUtil.memAlloc(totalBytes).order(ByteOrder.nativeOrder());
                 lightmapShortView = lightmapCpuScratch.asShortBuffer();
-                GL15.glBufferData(GL15.GL_ARRAY_BUFFER, (long) totalBytes, GL15.GL_DYNAMIC_DRAW);
+                if (!lightmapImmutableStore) {
+                    GL15.glBufferData(GL15.GL_ARRAY_BUFFER, (long) totalBytes, GL15.GL_DYNAMIC_DRAW);
+                }
             }
         } finally {
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
@@ -807,6 +1142,7 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
         if (!lightmapPersistentMapped && canPersistentMap) {
             try {
                 lightmapStagingVboId = GL15.glGenBuffers();
+                com.hbm_m.client.render.debug.GlDebugMarkers.labelBuffer(lightmapStagingVboId, "IrisComp_" + debugName + "_LightmapStaging_VBO");
                 if (lightmapStagingVboId != 0) {
                     GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, lightmapStagingVboId);
                     int storageFlags = GL44.GL_MAP_WRITE_BIT | GL44.GL_MAP_PERSISTENT_BIT
@@ -821,13 +1157,13 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
                         lightmapStagingAvailable = true;
                     }
                 }
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 // If staging allocation fails, just keep the normal fallback path.
                 lightmapStagingMapped = null;
                 lightmapStagingShortView = null;
                 lightmapStagingAvailable = false;
                 if (lightmapStagingVboId != -1) {
-                    try { GL15.glDeleteBuffers(lightmapStagingVboId); } catch (Throwable ignored) {}
+                    try { GL15.glDeleteBuffers(lightmapStagingVboId); } catch (Exception ignored) {}
                 }
                 lightmapStagingVboId = -1;
             } finally {
@@ -838,11 +1174,22 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
                     // unbind copy targets instead (safe and fast).
                     GL15.glBindBuffer(GL31.GL_COPY_READ_BUFFER, 0);
                     GL15.glBindBuffer(GL31.GL_COPY_WRITE_BUFFER, 0);
-                } catch (Throwable ignored) {}
+                } catch (Exception ignored) {}
             }
         }
 
         lightmapInstanceCapacity = newCapacity;
+        // VRAM accounting: the persistent/immutable store holds the ring layout
+        // (DEPTH x capacity) even when the map failed; the plain fallback holds
+        // a single generation; staging is single-generation when present.
+        lightmapStoreBytes = 0L;
+        if (lightmapVboId != -1) {
+            lightmapStoreBytes = (lightmapPersistentMapped || lightmapImmutableStore)
+                    ? ringTotalBytes : totalBytes;
+        }
+        if (lightmapStagingVboId != -1) {
+            lightmapStoreBytes += totalBytes;
+        }
         // Re-binding the UV2 pointer against the freshly re-sized VBO is the
         // caller's responsibility on the next activatePerVertexLightmap().
         // Invalidate our cached "active" state so the next activate call
@@ -854,17 +1201,149 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
         lightmapKeyToSlot.clear();
         lightmapSlotKey = new long[newCapacity];
         lightmapSlotLastUsed = new long[newCapacity];
+        lightmapSlotGen = new int[newCapacity];
         lightmapSlotAllocCounter = 0L;
         lightmapEvictCursor = 0;
         lightmapDirtyMinSlot = Integer.MAX_VALUE;
         lightmapDirtyMaxSlot = -1;
+
+        // Reset the ring: drop outstanding generation fences and rewind so the
+        // first write phase lands in generation 0 (no in-flight readers yet).
+        for (int i = 0; i < LIGHTMAP_RING_DEPTH; i++) {
+            if (lightmapRingFences[i] != 0L) {
+                try {
+                    GL32.glDeleteSync(lightmapRingFences[i]);
+                } catch (Exception ignored) {}
+                lightmapRingFences[i] = 0L;
+            }
+            lightmapRingFencePending[i] = false;
+        }
+        lightmapRingGen = LIGHTMAP_RING_DEPTH - 1;
+        lightmapRingPhaseOpen = false;
+        lightmapRingPhaseWritable = true;
+    }
+
+    /**
+     * Unmap + delete the lightmap VBO/staging pair and free the CPU scratch
+     * (the tear-down half of {@link #reallocateLightmapBuffers}, shared with
+     * {@link #releaseLightmapBuffers}). glDeleteBuffers on a
+     * persistently-mapped buffer is UB on Mesa/Intel, so the mappings are
+     * removed first.
+     */
+    private void destroyLightmapBuffers() {
+        if (lightmapMapped != null && lightmapVboId != -1) {
+            try {
+                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, lightmapVboId);
+                GL15.glUnmapBuffer(GL15.GL_ARRAY_BUFFER);
+            } catch (Exception ignored) {}
+        }
+        if (lightmapStagingMapped != null && lightmapStagingVboId != -1) {
+            try {
+                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, lightmapStagingVboId);
+                GL15.glUnmapBuffer(GL15.GL_ARRAY_BUFFER);
+            } catch (Exception ignored) {}
+        }
+        if (lightmapVboId != -1) {
+            GL15.glDeleteBuffers(lightmapVboId);
+            lightmapVboId = -1;
+        }
+        if (lightmapStagingVboId != -1) {
+            GL15.glDeleteBuffers(lightmapStagingVboId);
+            lightmapStagingVboId = -1;
+        }
+        if (lightmapStagingFence != 0L) {
+            try {
+                GL32.glDeleteSync(lightmapStagingFence);
+            } catch (Exception ignored) {}
+            lightmapStagingFence = 0L;
+        }
+
+        // Clear all references to the old memory
+        lightmapMapped = null;
+        lightmapPersistentMapped = false;
+        lightmapPersistentDirty = false;
+        lightmapImmutableStore = false;
+        lightmapShortView = null;
+
+        lightmapStagingMapped = null;
+        lightmapStagingShortView = null;
+        lightmapStagingAvailable = false;
+
+        if (lightmapCpuScratch != null) {
+            MemoryUtil.memFree(lightmapCpuScratch);
+            lightmapCpuScratch = null;
+        }
+    }
+
+    /**
+     * Idle release: frees the lightmap ring entirely (unlike the shrink path,
+     * which always re-creates at >= 8 slots). Called from
+     * {@link #noteLightmapDemand} after {@link #LIGHTMAP_SHRINK_AFTER_FRAMES}
+     * consecutive zero-demand frames - a mesh owned by NucleusGpuBaker that
+     * never falls back to the legacy path should not pin VRAM at its old peak.
+     * All per-slot tracking is reset to the empty state; the next legacy
+     * demand re-grows through the normal {@link #ensureLightmapCapacity}
+     * route. VRAM accounting drops to zero with the buffers.
+     */
+    private void releaseLightmapBuffers() {
+        destroyLightmapBuffers();
+        lightmapInstanceCapacity = 0;
+        lightmapStoreBytes = 0L;
+        perVertexLightmapActive = false;
+        lightmapCurrentSlot = -1;
+        // Reset slot allocator + dirty tracking to the empty state (same fields
+        // reallocateLightmapBuffers resets for its new capacity).
+        lightmapKeyToSlot.clear();
+        lightmapSlotKey = new long[0];
+        lightmapSlotLastUsed = new long[0];
+        lightmapSlotGen = new int[0];
+        lightmapSlotAllocCounter = 0L;
+        lightmapEvictCursor = 0;
+        lightmapDirtyMinSlot = Integer.MAX_VALUE;
+        lightmapDirtyMaxSlot = -1;
+        // Drop outstanding ring fences and rewind so the first write phase after
+        // a re-growth lands in generation 0 (same reasoning as the realloc tail).
+        for (int i = 0; i < LIGHTMAP_RING_DEPTH; i++) {
+            if (lightmapRingFences[i] != 0L) {
+                try {
+                    GL32.glDeleteSync(lightmapRingFences[i]);
+                } catch (Exception ignored) {}
+                lightmapRingFences[i] = 0L;
+            }
+            lightmapRingFencePending[i] = false;
+        }
+        lightmapRingGen = LIGHTMAP_RING_DEPTH - 1;
+        lightmapRingPhaseOpen = false;
+        lightmapRingPhaseWritable = true;
     }
 
     /**
      * Allocates or reuses a slot for the given lightmap key.
+     * <p>
+     * Ring gate: when this pass's ring generation is frozen (the generation fence
+     * has not signaled yet), a fresh allocation is returned <b>unregistered</b> —
+     * bit 32 clear and key not stored — so callers retry next pass while draws read
+     * the previous coherent generation.
+     * See {@code docs/postmortems/oculus-compat-and-shader-compile.md}.
      *
      * @return packed long: low 32 bits = slot, bit 32 = reused flag (1 means slot already contained key).
      */
+    /** FNV-1a offset basis of the per-vertex lightmap key. */
+    public static final long LIGHT_KEY_FNV_OFFSET = 1469598103934665603L;
+    /** FNV-1a prime of the per-vertex lightmap key. */
+    public static final long LIGHT_KEY_FNV_PRIME = 1099511628211L;
+
+    /**
+     * One FNV-1a combine step of the per-vertex lightmap key. Callers quantize
+     * corner-light values into 16-bit words (their staging formats differ:
+     * packed-u8 words in the instance buffer vs raw 0..240 floats) and feed
+     * them here in order - the quantization stays caller-side, the hashing
+     * contract is shared with {@link #allocLightmapSlot}.
+     */
+    public static long lightKeyStep(long key, int quantized) {
+        return (key ^ (quantized & 0xFFFFL)) * LIGHT_KEY_FNV_PRIME;
+    }
+
     public long allocLightmapSlot(long key) {
         if (!supportsPerVertexLightmap()) return 0L;
         if (key == 0L) key = 1L;
@@ -880,6 +1359,20 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
         // cursor wrapped) clobbered a region the GPU may still be reading on the
         // coherent persistent-mapped path.
         slot = pickLruLightmapSlot();
+        // Registering key->slot BEFORE the write lands is only safe when this
+        // pass's ring generation is writable: the key-cached callers skip the
+        // write whenever alloc reports the slot as reused, so a registration
+        // made in a frozen (fence-unsignaled) pass would strand the key —
+        // every later pass would see reused=true, never retry the write, and
+        // the draw would vertex-fetch stale/undefined bytes indefinitely.
+        // Return the slot UNREGISTERED instead: the old key stays mapped and
+        // consistent with the content this pass's draw reads, and the new key
+        // is re-allocated (write retried) next pass. Deliberately no
+        // touchLightmapSlot here — keeping this slot the oldest-stamped one
+        // makes the retry land on the same slot.
+        if (lightmapPersistentMapped && !beginLightmapWritePhase()) {
+            return (slot & 0xFFFF_FFFFL);
+        }
         long oldKey = (slot < lightmapSlotKey.length) ? lightmapSlotKey[slot] : 0L;
         if (oldKey != 0L) {
             lightmapKeyToSlot.remove(oldKey);
@@ -892,6 +1385,9 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
             long[] grownUsed = new long[newLen];
             System.arraycopy(lightmapSlotLastUsed, 0, grownUsed, 0, lightmapSlotLastUsed.length);
             lightmapSlotLastUsed = grownUsed;
+            int[] grownGen = new int[newLen];
+            System.arraycopy(lightmapSlotGen, 0, grownGen, 0, lightmapSlotGen.length);
+            lightmapSlotGen = grownGen;
         }
         lightmapSlotKey[slot] = key;
         lightmapKeyToSlot.put(key, slot);
@@ -945,6 +1441,89 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
         return (int) (allocLightmapSlot(key) & 0xFFFF_FFFFL);
     }
 
+    // ------------------------------------------------------------------------
+    // Ring generation management (persistent coherent path only).
+    // ------------------------------------------------------------------------
+
+    /**
+     * Byte offset of a slot's UV2 data inside {@link #lightmapVboId}: plain
+     * {@code slot * vertexCount * 4} on the single-store fallback path, ring
+     * generation-scaled on the persistent coherent path so reads land exactly
+     * where the slot's content was written. Shared by
+     * {@link #activatePerVertexLightmap} and {@link #bindLightmapForInstance}.
+     */
+    private long lightmapSlotByteOffset(int slot) {
+        long perSlotBytes = (long) vertexCount * 4L;
+        if (lightmapPersistentMapped) {
+            int gen = (slot < lightmapSlotGen.length) ? lightmapSlotGen[slot] : 0;
+            return ((long) gen * lightmapInstanceCapacity + slot) * perSlotBytes;
+        }
+        return slot * perSlotBytes;
+    }
+
+    /**
+     * Opens the per-pass ring write phase on the persistent path: the first
+     * write after the previous pass's {@link #activatePerVertexLightmap()}
+     * advances to the next ring generation and checks (zero-timeout fence
+     * poll — never stalls the render thread) that the GPU has drained every
+     * draw that could still be reading the region about to be overwritten.
+     *
+     * @return {@code false} when the previous generation's draws have not
+     *         completed yet: the caller must skip its writes this pass. The
+     *         draws then keep vertex-fetching the previous generation's
+     *         coherent (if stale) content — one pass of stale light instead
+     *         of torn bytes, retried next pass.
+     */
+    private boolean beginLightmapWritePhase() {
+        if (lightmapRingPhaseOpen) return lightmapRingPhaseWritable;
+        lightmapRingPhaseOpen = true;
+        lightmapRingGen = (lightmapRingGen + 1) & LIGHTMAP_RING_MASK;
+        lightmapRingPhaseWritable = lightmapRingGenerationReady(lightmapRingGen);
+        return lightmapRingPhaseWritable;
+    }
+
+    /**
+     * Verifies the given ring generation is safe to overwrite. Draws reading
+     * it were all submitted in earlier passes (the render thread is strictly
+     * sequential), so a fence issued HERE is stream-ordered after every one
+     * of them. The fence is (re)armed whenever readers appeared since the
+     * last check — a signaled old fence says nothing about newer draws — and
+     * polled with a zero timeout: GL_TIMEOUT_EXPIRED keeps the generation
+     * frozen; any other result (signaled, or a driver hiccup — same policy
+     * as the staging fence) frees it.
+     */
+    private boolean lightmapRingGenerationReady(int gen) {
+        if (lightmapRingFencePending[gen]) {
+            if (lightmapRingFences[gen] != 0L) {
+                try {
+                    GL32.glDeleteSync(lightmapRingFences[gen]);
+                } catch (Exception ignored) {}
+            }
+            lightmapRingFences[gen] = GL32.glFenceSync(GL32.GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+            lightmapRingFencePending[gen] = false;
+        }
+        long fence = lightmapRingFences[gen];
+        if (fence == 0L) return true; // never drawn from — nothing in flight
+        int wait = GL32.glClientWaitSync(fence, 0, 0L);
+        if (wait == GL32.GL_TIMEOUT_EXPIRED) return false;
+        try {
+            GL32.glDeleteSync(fence);
+        } catch (Exception ignored) {}
+        lightmapRingFences[gen] = 0L;
+        return true;
+    }
+
+    /**
+     * Records that draws are about to vertex-fetch {@code slot}'s region, so
+     * its generation gets a fence before the ring reuses it. Called wherever
+     * the VAO's UV2 pointer is (re)pointed at a slot.
+     */
+    private void markRingGenerationRead(int slot) {
+        if (!lightmapPersistentMapped) return;
+        if (slot < 0 || slot >= lightmapSlotGen.length) return;
+        lightmapRingFencePending[lightmapSlotGen[slot] & LIGHTMAP_RING_MASK] = true;
+    }
+
     /** Marks a slot as dirty for the fallback upload path. */
     private void markSlotDirty(int slot) {
         if (lightmapPersistentMapped) {
@@ -962,14 +1541,10 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
     public void uploadDirtySlotsIfNeeded() {
         if (!supportsPerVertexLightmap()) return;
         if (lightmapPersistentMapped) {
-            // Make client writes visible to subsequent vertex fetches.
+            // Coherent persistent mappings require no barrier for GPU vertex fetch
+            // (GL_CLIENT_MAPPED_BUFFER_BARRIER_BIT orders shader writes for client
+            // reads). Cross-frame hazards are gated by the ring + fences.
             if (lightmapPersistentDirty) {
-                try {
-                    var caps = GL.getCapabilities();
-                    if (caps != null && caps.OpenGL42) {
-                        GL42.glMemoryBarrier(GL44.GL_CLIENT_MAPPED_BUFFER_BARRIER_BIT);
-                    }
-                } catch (Throwable ignored) {}
                 lightmapPersistentDirty = false;
             }
             return;
@@ -987,7 +1562,7 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
 
     /**
      * Convenience for callers that wrote into a set of slots and need the GPU-visible contents before drawing.
-     * (Persistent mapped path: barrier; fallback: upload dirty slots.)
+     * (Persistent mapped path: no-op — coherent mapping, no barrier needed; fallback: upload dirty slots.)
      */
     public void finishLightmapWrites() {
         uploadDirtySlotsIfNeeded();
@@ -997,12 +1572,14 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
      * Computes per-vertex UV2 (blockU, skyV) for the given instance slot by
      * trilinearly combining the 8 corner lightmap samples with the baked
      * {@link #perVertexCornerWeights}, and writes the result as USHORT pairs
-     * into {@link #lightmapCpuScratch} at offset {@code slotIndex * vertexCount * 4}.
+     * at offset {@code slotIndex * vertexCount * 4} (ring-generation-scaled
+     * on the persistent coherent path; into {@link #lightmapCpuScratch} on
+     * the fallback path).
      * <p>
-     * Does NOT upload to the GPU; batch the uploads via
-     * {@link #uploadLightmapRange(int, int)} after all instances for a draw
-     * pass have been written (one {@code glBufferSubData} per pass is far
-     * cheaper than one per instance).
+     * On the persistent path a fenced ring gates writes (skipping the write on
+     * an unsignaled fence rather than stalling the render thread; key-cached callers
+     * retry on a later pass). The fallback path batches uploads via
+     * {@link #uploadLightmapRange(int, int)}.
      *
      * @param slotIndex  0-based slot, must be {@code < lightmapInstanceCapacity}
      * @param corner16   16 floats laid out as
@@ -1015,76 +1592,82 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
         if (slotIndex < 0 || slotIndex >= lightmapInstanceCapacity) return;
         if (corner16 == null || corner16.length < 16) return;
         if (lightmapShortView == null) return;
-    
-        final boolean sliced = corner16.length >= 32 && perVertexSlicedWeights != null;
-        final float[] w = sliced ? perVertexSlicedWeights : perVertexCornerWeights;
+
+        final float[] w = ensurePerVertexWeights();
+        if (w == null) return;
         final ShortBuffer dst = lightmapShortView;
-    
+
         int requiredLength = vertexCount * 2;
         if (lightmapTempArray.length < requiredLength) {
             lightmapTempArray = new short[requiredLength];
         }
-    
-        int shortOffset = slotIndex * vertexCount * 2;
-        if (shortOffset < 0 || shortOffset + requiredLength > dst.capacity()) return;
-    
-        if (!sliced) {
-            for (int v = 0; v < vertexCount; v++) {
-                int wBase = v * 8;
-                // Unroll цикла (процессор скажет вам спасибо)
-                float blockU = w[wBase] * corner16[0] +
-                               w[wBase + 1] * corner16[2] +
-                               w[wBase + 2] * corner16[4] +
-                               w[wBase + 3] * corner16[6] +
-                               w[wBase + 4] * corner16[8] +
-                               w[wBase + 5] * corner16[10] +
-                               w[wBase + 6] * corner16[12] +
-                               w[wBase + 7] * corner16[14];
-    
-                float skyV =   w[wBase] * corner16[1] +
-                               w[wBase + 1] * corner16[3] +
-                               w[wBase + 2] * corner16[5] +
-                               w[wBase + 3] * corner16[7] +
-                               w[wBase + 4] * corner16[9] +
-                               w[wBase + 5] * corner16[11] +
-                               w[wBase + 6] * corner16[13] +
-                               w[wBase + 7] * corner16[15];
-    
-                // Быстрое округление вместо Math.round()
-                int bu = (int) (blockU + 0.5f);
-                int sv = (int) (skyV + 0.5f);
-    
-                // Быстрый clamp
-                bu = bu < 0 ? 0 : (bu > 240 ? 240 : bu);
-                sv = sv < 0 ? 0 : (sv > 240 ? 240 : sv);
-    
-                lightmapTempArray[v * 2] = (short) bu;
-                lightmapTempArray[v * 2 + 1] = (short) sv;
-            }
+
+        int shortOffset;
+        if (lightmapPersistentMapped) {
+            // Ring gate: advance generation and fence-check before overwriting; on an
+            // unsignaled fence skip this write so draws keep reading coherent data.
+            if (!beginLightmapWritePhase()) return;
+            if (slotIndex >= lightmapSlotGen.length) return; // defensive; realloc sizes this to capacity
+            shortOffset = (lightmapRingGen * lightmapInstanceCapacity + slotIndex) * vertexCount * 2;
         } else {
-            // Сделайте то же самое (unroll на 16) для sliced ветки
-            for (int v = 0; v < vertexCount; v++) {
-                float blockU = 0f;
-                float skyV = 0f;
-                int wBase = v * 16;
-                for (int p = 0; p < 16; p++) { // Можно оставить цикл, если unroll на 16 выглядит громоздко, но unroll быстрее
-                    float wp = w[wBase + p];
-                    blockU += wp * corner16[p * 2];
-                    skyV   += wp * corner16[p * 2 + 1];
-                }
-                int bu = (int) (blockU + 0.5f);
-                int sv = (int) (skyV + 0.5f);
-                lightmapTempArray[v * 2] = (short) (bu < 0 ? 0 : (bu > 240 ? 240 : bu));
-                lightmapTempArray[v * 2 + 1] = (short) (sv < 0 ? 0 : (sv > 240 ? 240 : sv));
-            }
+            shortOffset = slotIndex * vertexCount * 2;
         }
-    
-        // Массовая запись в DirectBuffer — это ОГРОМНЫЙ буст производительности
+        if (shortOffset < 0 || shortOffset + requiredLength > dst.capacity()) return;
+
+        boolean exhaust = SingleMeshVboRenderer.isFlyingMissile() && weldedPositions != null
+                && weldedPositions.length >= vertexCount * 3;
+        boolean cinematic = exhaust && com.hbm_m.client.render.shader.CinematicLighting.active();
+        for (int v = 0; v < vertexCount; v++) {
+            int wBase = v * 8;
+            // Unroll the loop (your CPU will thank you)
+            float blockU = w[wBase] * corner16[0] +
+                           w[wBase + 1] * corner16[2] +
+                           w[wBase + 2] * corner16[4] +
+                           w[wBase + 3] * corner16[6] +
+                           w[wBase + 4] * corner16[8] +
+                           w[wBase + 5] * corner16[10] +
+                           w[wBase + 6] * corner16[12] +
+                           w[wBase + 7] * corner16[14];
+
+            float skyV =   w[wBase] * corner16[1] +
+                           w[wBase + 1] * corner16[3] +
+                           w[wBase + 2] * corner16[5] +
+                           w[wBase + 3] * corner16[7] +
+                           w[wBase + 4] * corner16[9] +
+                           w[wBase + 5] * corner16[11] +
+                           w[wBase + 6] * corner16[13] +
+                           w[wBase + 7] * corner16[15];
+
+            if (exhaust) {
+                blockU = Math.max(blockU, SingleMeshVboRenderer.exhaustBlockLight(weldedPositions[v * 3 + 1], cinematic));
+            }
+            // Fast rounding instead of Math.round()
+            int bu = (int) (blockU + 0.5f);
+            int sv = (int) (skyV + 0.5f);
+
+            // Fast clamp
+            bu = bu < 0 ? 0 : (bu > 240 ? 240 : bu);
+            sv = sv < 0 ? 0 : (sv > 240 ? 240 : sv);
+
+            lightmapTempArray[v * 2] = (short) bu;
+            lightmapTempArray[v * 2 + 1] = (short) sv;
+        }
+
+        // Bulk writes into a DirectBuffer are a HUGE performance win
         int prevPos = dst.position();
         dst.position(shortOffset);
         dst.put(lightmapTempArray, 0, requiredLength);
         dst.position(prevPos);
-    
+
+        if (lightmapPersistentMapped) {
+            // The content now lives in this pass's ring generation: track it
+            // for the VAO pointer (lightmapSlotByteOffset) and force the next
+            // bind of this slot to repoint — the old pointer targets a
+            // different generation's bytes.
+            lightmapSlotGen[slotIndex] = lightmapRingGen;
+            if (lightmapCurrentSlot == slotIndex) lightmapCurrentSlot = -1;
+        }
+
         markSlotDirty(slotIndex);
     }
 
@@ -1107,8 +1690,21 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
         int byteLen = slotCount * perSlotBytes;
         if (byteOffset < 0 || byteOffset + byteLen > lightmapCpuScratch.capacity()) return;
 
+        // DSA fast path (GL 4.5 / ARB_direct_state_access): upload via named-buffer
+        // calls without touching the GL_ARRAY_BUFFER binding at all — any glGet*
+        // (including the binding query the legacy path needs) can force a pipeline
+        // sync on threaded-dispatch drivers. Mac/old-GL keeps the classic
+        // bind + glBufferSubData flow with the save/restore query.
+        boolean dsaUpload;
+        try {
+            var caps = GL.getCapabilities();
+            dsaUpload = caps != null && (caps.OpenGL45 || caps.GL_ARB_direct_state_access);
+        } catch (Exception ignored) {
+            dsaUpload = false;
+        }
+
         // Carve a slice out of the CPU scratch so we only upload the dirty range.
-        int previousArrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
+        int previousArrayBuffer = dsaUpload ? 0 : GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
         try {
             lightmapCpuScratch.position(byteOffset);
             lightmapCpuScratch.limit(byteOffset + byteLen);
@@ -1122,7 +1718,7 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
                     if (wait == GL32.GL_TIMEOUT_EXPIRED) {
                         stagingSafe = false;
                     } else {
-                        try { GL32.glDeleteSync(lightmapStagingFence); } catch (Throwable ignored) {}
+                        try { GL32.glDeleteSync(lightmapStagingFence); } catch (Exception ignored) {}
                         lightmapStagingFence = 0L;
                     }
                 }
@@ -1136,8 +1732,15 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
                     dst.position(byteOffset).limit(byteOffset + byteLen);
                     dst.put(src);
                     try {
-                        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, lightmapStagingVboId);
-                        GL30.glFlushMappedBufferRange(GL15.GL_ARRAY_BUFFER, dstOffset, (long) byteLen);
+                        if (dsaUpload) {
+                            // Named flush avoids binding the staging buffer to
+                            // GL_ARRAY_BUFFER (whose external binding is not
+                            // saved/restored on this path).
+                            GL45.glFlushMappedNamedBufferRange(lightmapStagingVboId, dstOffset, (long) byteLen);
+                        } else {
+                            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, lightmapStagingVboId);
+                            GL30.glFlushMappedBufferRange(GL15.GL_ARRAY_BUFFER, dstOffset, (long) byteLen);
+                        }
                         GL15.glBindBuffer(GL31.GL_COPY_READ_BUFFER, lightmapStagingVboId);
                         GL15.glBindBuffer(GL31.GL_COPY_WRITE_BUFFER, lightmapVboId);
                         GL31.glCopyBufferSubData(GL31.GL_COPY_READ_BUFFER, GL31.GL_COPY_WRITE_BUFFER, dstOffset, dstOffset, (long) byteLen);
@@ -1146,17 +1749,23 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
                         GL15.glBindBuffer(GL31.GL_COPY_READ_BUFFER, 0);
                         GL15.glBindBuffer(GL31.GL_COPY_WRITE_BUFFER, 0);
                     }
+                } else if (dsaUpload) {
+                    GL45.glNamedBufferSubData(lightmapVboId, (long) byteOffset, lightmapCpuScratch);
                 } else {
                     GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, lightmapVboId);
                     GL15.glBufferSubData(GL15.GL_ARRAY_BUFFER, byteOffset, lightmapCpuScratch);
                 }
+            } else if (dsaUpload) {
+                GL45.glNamedBufferSubData(lightmapVboId, (long) byteOffset, lightmapCpuScratch);
             } else {
                 GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, lightmapVboId);
                 GL15.glBufferSubData(GL15.GL_ARRAY_BUFFER, byteOffset, lightmapCpuScratch);
             }
         } finally {
             lightmapCpuScratch.clear();
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
+            if (!dsaUpload) {
+                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
+            }
         }
     }
 
@@ -1178,6 +1787,9 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
     public void activatePerVertexLightmap() {
         if (!supportsPerVertexLightmap()) return;
         if (lightmapVboId == -1) return;
+        // Close the ring write phase so the next writeInstanceLightmap advances
+        // to a fresh generation and draws read what was just written.
+        lightmapRingPhaseOpen = false;
         if (perVertexLightmapActive) return;
         if (!ensureCompanionVaoBound()) return;
 
@@ -1186,13 +1798,16 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, lightmapVboId);
             // Stride 4 bytes = 2 × USHORT. Pack shaders declare vaUV2 as
             // ivec2, so we go through the INTEGER pipeline (see the long
-            // comment on isIntegerAttribute). Offset 0 for now —
-            // bindLightmapForInstance repoints it per draw.
-            GL30.glVertexAttribIPointer(uv2Location, 2, GL11.GL_UNSIGNED_SHORT, 4, 0L);
+            // comment on isIntegerAttribute). Slot 0's real offset (ring-
+            // scaled on the persistent path) — bindLightmapForInstance
+            // repoints it per draw; slot 0 binds early-return against
+            // lightmapCurrentSlot below, so this must already be exact.
+            GL30.glVertexAttribIPointer(uv2Location, 2, GL11.GL_UNSIGNED_SHORT, 4, lightmapSlotByteOffset(0));
             GL20.glEnableVertexAttribArray(uv2Location);
         } finally {
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
         }
+        markRingGenerationRead(0);
         perVertexLightmapActive = true;
         lightmapCurrentSlot = 0;
     }
@@ -1214,7 +1829,9 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
         if (slotIndex < 0 || slotIndex >= lightmapInstanceCapacity) return;
         if (!ensureCompanionVaoBound()) return;
 
-        long byteOffset = (long) slotIndex * vertexCount * 4L;
+        // Ring-scaled on the persistent path to the generation where the slot was written.
+        long byteOffset = lightmapSlotByteOffset(slotIndex);
+        markRingGenerationRead(slotIndex);
 
         int previousArrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
         try {
@@ -1249,7 +1866,7 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
     private static boolean shouldNormalize(VertexFormatElement element) {
         // Color (ubytes) and Normal (signed bytes) are conventionally normalized in
         // Mojang/Iris vertex formats; everything else (positions, ints, packed light) is not.
-        return switch (element.getUsage()) {
+        return switch (RenderHooks.getUsage(element)) {
             case COLOR, NORMAL -> true;
             default -> false;
         };
@@ -1265,8 +1882,8 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
      * silently breaks per-draw {@code glVertexAttrib*} overrides on these slots.
      */
     private static boolean isIntegerAttribute(VertexFormatElement element) {
-        if (element.getUsage() != VertexFormatElement.Usage.UV) return false;
-        int idx = element.getIndex();
+        if (RenderHooks.getUsage(element) != VertexFormatElement.Usage.UV) return false;
+        int idx = RenderHooks.getIndex(element);
         return idx == 1 || idx == 2;
     }
 
@@ -1328,7 +1945,7 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
             int previousArrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
             try {
                 GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vboId);
-                int stride = actualFormat.getVertexSize();
+                int stride = RenderHooks.getVertexSize(actualFormat);
                 bindIrisAttribute(programId, "iris_Entity", stride);
                 bindIrisAttribute(programId, "mc_midTexCoord", stride);
                 bindIrisAttribute(programId, "at_tangent", stride);
@@ -1365,8 +1982,10 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
      */
     private boolean ensureCompanionVaoBound() {
         if (!built || vaoId <= 0) return false;
+        // Unconditional bind avoids glGetInteger pipeline syncs while protecting
+        // against Embeddium/Iris rebinding VAO 0 between setup and draw.
         GlStateManager._glBindVertexArray(vaoId);
-        return GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING) == vaoId;
+        return true;
     }
 
     private void bindIrisAttribute(int programId, String attributeName, int stride) {
@@ -1387,8 +2006,8 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
         VertexFormatElement element = elementByName.get(attributeName);
         if (offsetBoxed == null || element == null) return;
         int offset = offsetBoxed;
-        int glType = element.getType().getGlType();
-        int count = element.getCount();
+        int glType = RenderHooks.getGlType(element);
+        int count = RenderHooks.getCount(element);
         if (isIntegerGlType(glType)) {
             GL30.glVertexAttribIPointer(location, count, glType, stride, offset);
         } else {
@@ -1416,7 +2035,7 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
      */
     private static boolean shouldNormalizeForLinkerBind(String attributeName, VertexFormatElement element) {
         if ("at_tangent".equals(attributeName)) return true;
-        return element.getUsage() == VertexFormatElement.Usage.NORMAL;
+        return RenderHooks.getUsage(element) == VertexFormatElement.Usage.NORMAL;
     }
 
     public boolean isBuilt() {
@@ -1440,6 +2059,94 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
         return indexCount;
     }
 
+    // -- GPU-bake access (NucleusGpuBaker) ------------------------------
+
+    /** Mesh VBO in BLOCK format - bound as the SSBO input of the compute baker. */
+    int getMeshVboId() {
+        return vboId;
+    }
+
+    /** Mesh EBO - reused as the baker's index source. */
+    int getMeshEboId() {
+        return eboId;
+    }
+
+    int getMeshVertexCount() {
+        return vertexCount;
+    }
+
+    int getMeshStrideBytes() {
+        return actualFormat != null ? RenderHooks.getVertexSize(actualFormat) : 0;
+    }
+
+    /** Mesh format (for mirroring attributes into the bake VAO). */
+    VertexFormat getMeshFormat() {
+        return actualFormat;
+    }
+
+    /** Byte offset of a named attribute (iris_Entity/mc_midTexCoord/at_tangent), or -1. */
+    int getMeshAttribByteOffset(String name) {
+        Integer o = elementOffsets.get(name);
+        return o != null ? o : -1;
+    }
+
+    /**
+     * Named-attribute offset with a fallback: on 1.21.1 the name map may not
+     * know the Iris names (dynamic element ids) - then a fallback is used
+     * (usually the usage+type offset from {@link #getMeshOffset}).
+     */
+    int getMeshAttribByteOffsetOr(String name, int fallback) {
+        Integer o = elementOffsets.get(name);
+        return (o != null && o >= 0) ? o : fallback;
+    }
+
+    /** Format element of a named attribute (type/components for the bake VAO), or null. */
+    VertexFormatElement getMeshAttribElement(String name) {
+        return elementByName.get(name);
+    }
+
+    /** Mesh indices (base, without instance offsets) for CPU EBO expansion. */
+    int[] getMeshIndices() {
+        return baseIndices;
+    }
+
+    /** Byte offsets of BLOCK-format components for the compute shader. */
+    int getMeshOffset(String usageName, int uvIndex) {
+        if (actualFormat == null) return -1;
+        Integer direct = switch (usageName) {
+            case "position" -> elementOffsets.get("position");
+            case "color" -> elementOffsets.get("color");
+            case "normal" -> elementOffsets.get("normal");
+            case "uv" -> elementOffsets.get("uv" + uvIndex);
+            default -> null;
+        };
+        if (direct != null && direct >= 0) return direct;
+        for (VertexFormatElement el : RenderHooks.getElements(actualFormat)) {
+            var usage = RenderHooks.getUsage(el);
+            boolean match = switch (usageName) {
+                case "position" -> usage == VertexFormatElement.Usage.POSITION;
+                case "color" -> usage == VertexFormatElement.Usage.COLOR;
+                case "normal" -> usage == VertexFormatElement.Usage.NORMAL;
+                case "uv" -> usage == VertexFormatElement.Usage.UV && RenderHooks.getIndex(el) == uvIndex;
+                // Fallback resolution of Iris-generic attributes by usage+type (no
+                // name map - on 1.21.1 element names are dynamic):
+                // mc_midTexCoord = GENERIC FLOAT×2, at_tangent = GENERIC BYTE×4.
+                case "genericFloat2" -> usage == VertexFormatElement.Usage.GENERIC
+                        && RenderHooks.getGlType(el) == org.lwjgl.opengl.GL11.GL_FLOAT;
+                case "genericByte4" -> usage == VertexFormatElement.Usage.GENERIC
+                        && RenderHooks.getGlType(el) == org.lwjgl.opengl.GL11.GL_BYTE
+                        && RenderHooks.getCount(el) == 4;
+                default -> false;
+            };
+            if (match) {
+                // Exact offset: on 1.21.1 paddings are not part of getElements() and
+                // accumulation would undercount field offsets after a padding by 1 byte.
+                return RenderHooks.getElementOffset(actualFormat, el);
+            }
+        }
+        return -1;
+    }
+
     /**
      * @return the GL attribute location for UV2 (lightmap) within this VAO, or
      *         {@code -1} if the format does not contain such an element.
@@ -1448,6 +2155,15 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
      */
     public int getUv2Location() {
         return uv2Location;
+    }
+
+    /**
+     * @return the linker-resolved COLOR attribute location of the last bound
+     *         shader, or {@code -1}. Use with {@code glVertexAttrib4f(getColorLocation(), r, g, b, a)}
+     *         to inject a per-draw tint (the per-vertex array is disabled in this VAO).
+     */
+    public int getColorLocation() {
+        return colorLocation;
     }
 
     /**
@@ -1465,7 +2181,29 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
         return vertexCount;
     }
 
+    /**
+     * Total GPU store bytes of this mesh: companion VBO + EBO + lightmap store
+     * (ring-inclusive on the persistent path) + staging. Pure field math for
+     * the F3 VRAM breakdown (MeshRenderCache.irisCompanionVramBytes) - no GL
+     * queries. 0 before build / after destroy.
+     */
+    public long getVramBytes() {
+        return vboStoreBytes + eboStoreBytes + lightmapStoreBytes;
+    }
+
     public void destroy() {
+        // Drop this mesh's shadow record (frees the
+        // collector's native FloatBuffer + the BY_MESH strong ref) BEFORE the
+        // GL deletes below, so a shadow flush later in the same frame can never
+        // dereference a half-dead mesh. BY_MESH is render-thread state, so
+        // off-thread callers route the hook the same way as the GL deletes
+        // (same shape as InstancedStaticPartRenderer.cleanup).
+        Runnable detachShadowRecord = () -> IrisShadowBatchCollector.onMeshDestroyed(this);
+        if (RenderSystem.isOnRenderThread()) {
+            detachShadowRecord.run();
+        } else {
+            RenderSystem.recordRenderCall(detachShadowRecord::run);
+        }
         final int vboToDelete = this.vboId;
         final int eboToDelete = this.eboId;
         final int vaoToDelete = this.vaoId;
@@ -1475,6 +2213,8 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
         // buffer + a GLsync fence + a persistently-mapped native ByteBuffer.
         final int lightmapStagingVboToDelete = this.lightmapStagingVboId;
         final long lightmapStagingFenceToDelete = this.lightmapStagingFence;
+        // Ring generation fences captured for render-thread deletion.
+        final long[] ringFencesToDelete = lightmapRingFences.clone();
         final ByteBuffer scratchToFree = this.lightmapCpuScratch;
         final ByteBuffer mappedToUnmap = this.lightmapMapped;
         final ByteBuffer stagingMappedToUnmap = this.lightmapStagingMapped;
@@ -1493,10 +2233,20 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
         this.perVertexLightmapActive = false;
         this.lightmapCurrentSlot = -1;
         this.perVertexCornerWeights = null;
-        this.perVertexSlicedWeights = null;
         this.lightmapStagingMapped = null;
         this.lightmapStagingShortView = null;
         this.lightmapStagingAvailable = false;
+        for (int i = 0; i < LIGHTMAP_RING_DEPTH; i++) {
+            this.lightmapRingFences[i] = 0L;
+            this.lightmapRingFencePending[i] = false;
+        }
+        this.lightmapRingGen = LIGHTMAP_RING_DEPTH - 1;
+        this.lightmapRingPhaseOpen = false;
+        this.lightmapRingPhaseWritable = true;
+        this.lightmapSlotGen = new int[0];
+        this.vboStoreBytes = 0L;
+        this.eboStoreBytes = 0L;
+        this.lightmapStoreBytes = 0L;
         this.indexCount = 0;
         this.vertexCount = 0;
         this.built = false;
@@ -1514,23 +2264,30 @@ public final class IrisCompanionMesh implements IrisCompanionMeshResource {
                     try {
                         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, lightmapVboToDelete);
                         GL15.glUnmapBuffer(GL15.GL_ARRAY_BUFFER);
-                    } catch (Throwable ignored) {}
+                    } catch (Exception ignored) {}
                 }
                 if (lightmapVboToDelete != -1) GL15.glDeleteBuffers(lightmapVboToDelete);
                 if (stagingMappedToUnmap != null && lightmapStagingVboToDelete != -1) {
                     try {
                         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, lightmapStagingVboToDelete);
                         GL15.glUnmapBuffer(GL15.GL_ARRAY_BUFFER);
-                    } catch (Throwable ignored) {}
+                    } catch (Exception ignored) {}
                 }
                 if (lightmapStagingVboToDelete != -1) GL15.glDeleteBuffers(lightmapStagingVboToDelete);
                 if (lightmapStagingFenceToDelete != 0L) {
                     try {
                         GL32.glDeleteSync(lightmapStagingFenceToDelete);
-                    } catch (Throwable ignored) {}
+                    } catch (Exception ignored) {}
+                }
+                for (long ringFence : ringFencesToDelete) {
+                    if (ringFence != 0L) {
+                        try {
+                            GL32.glDeleteSync(ringFence);
+                        } catch (Exception ignored) {}
+                    }
                 }
                 if (vaoToDelete != -1) GL30.glDeleteVertexArrays(vaoToDelete);
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 MainRegistry.LOGGER.error("IrisCompanionMesh: cleanup failed", t);
             }
         };

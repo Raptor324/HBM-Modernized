@@ -1,0 +1,13 @@
+{
+	"name": "Cinnabar",
+	"icon": [
+		"hbm:item.cinnebar",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.cinnebar"
+		]
+	]
+}

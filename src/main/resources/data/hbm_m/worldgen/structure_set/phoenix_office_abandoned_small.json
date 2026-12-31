@@ -6,9 +6,9 @@
     }
   ],
   "placement": {
-    "type": "minecraft:random_spread",
-    "separation": 15,
-    "spacing": 45,
+    "type": "hbm_m:hbm_spread",
+    "separation": 34,
+    "spacing": 101,
     "salt": 777945534
   }
 }

@@ -1,107 +1,80 @@
 package com.hbm_m.main;
 
-import com.hbm_m.config.ModClothConfig;
-import com.hbm_m.handler.HTTPHandler;
-import com.hbm_m.lib.RefStrings;
 import com.hbm_m.network.ConfigSyncS2CPacket;
-import com.hbm_m.platform.PlayerPersistentData;
+import com.hbm_m.item.ModItems;
+import com.hbm_m.item.weapon.sedna.ItemGunBaseNT;
+import com.hbm_m.item.weapon.sedna.factory.GunFactory;
+import dev.architectury.event.EventResult;
+import dev.architectury.event.events.common.ExplosionEvent;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+
 import dev.architectury.event.events.common.PlayerEvent;
-import dev.architectury.platform.Platform;
-import net.minecraft.ChatFormatting;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.ClickEvent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
+
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import com.hbm_m.platform.MobHooks;
 
 public final class ModEventHandler {
-
-	private static final int CURSEFORGE_ORANGE = 0xFF9900;
-	private static final int BOOSTY_ORANGE = 0xF15F2C;
-	private static final String NBT_JOIN_MOTD_SHOWN = "hbm_m_join_motd_shown";
 
 	private ModEventHandler() {
 	}
 
 	public static void register() {
+		ExplosionEvent.DETONATE.register((level, explosion, entities) -> {
+			if (level.isClientSide) return;
+			for (var entity : entities) {
+				if (entity instanceof ItemEntity drop && drop.isAlive()
+						&& drop.getItem().getItem() instanceof ItemGunBaseNT gun
+						&& gun.quality == ItemGunBaseNT.WeaponQuality.LEGENDARY) {
+					drop.discard();
+					level.addFreshEntity(new ItemEntity(level, drop.getX(), drop.getY(), drop.getZ(),
+							new ItemStack(ModItems.ITEM_SECRET_GLOB.get())));
+				}
+			}
+		});
+		PlayerEvent.PICKUP_ITEM_PRE.register(ModEventHandler::onItemEntityPickedUp);
 		PlayerEvent.PLAYER_JOIN.register(ModEventHandler::onPlayerJoin);
+		// Debug-дамп серверной стороны конфига: dedicated — при старте сервера,
+		// SP — при входе в мир (стартует интегрированный сервер).
+		dev.architectury.event.events.common.LifecycleEvent.SERVER_STARTED.register(
+				server -> com.hbm_m.config.ConfigDebugLogger.dumpSide(com.hbm_m.config.schema.ConfigSide.SERVER));
+		// Серверная инвалидация кэша рецептов (reload/datapack sync/tags) — loader-gated glue.
+		com.hbm_m.platform.RecipeCacheInvalidationHooks.register();
+		// Original ModEventHandler.onPlayerTick (START): PermaSyncPacket, Abschnitt POLLUTION
+		dev.architectury.event.events.common.TickEvent.PLAYER_PRE.register(player -> {
+			if (player instanceof ServerPlayer sp) com.hbm_m.network.PollutionSyncPacket.sendTo(sp);
+		});
+	}
+
+	private static EventResult onItemEntityPickedUp(Player player, ItemEntity entity, ItemStack stack) {
+		if (player.level().isClientSide || !entity.isAlive() || !stack.is(ModItems.ITEM_SECRET_GLOB.get())) return EventResult.pass();
+		var root = MobHooks.getPersistentData(player);
+		var stats = root.getCompound(Player.PERSISTED_NBT_TAG);
+		int before = stats.getInt("globsCollected");
+		int total = before + stack.getCount();
+		stats.putInt("globsCollected", total);
+		root.put(Player.PERSISTED_NBT_TAG, stats);
+		entity.discard();
+		if (before < 10 && total >= 10) GunFactory.grantCorruptedItem(player);
+		player.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(),
+				com.hbm_m.sound.ModSounds.PIN_UNLOCK.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1F, 1F);
+		return EventResult.interruptFalse();
 	}
 
 	private static void onPlayerJoin(Player player) {
 		if (player.level().isClientSide()) {
 			return;
 		}
-		// Синхронизация серверного конфига клиенту при входе (независимо от MOTD).
+		// Синхронизация серверного конфига клиенту при входе.
+		// MOTD теперь чисто клиентский (ClientMotdHandler, client.json -> enableMOTD).
 		if (player instanceof ServerPlayer sp) {
 			ConfigSyncS2CPacket.sendTo(sp);
+
+			// Original ModEventHandler.onPlayerLogin: Enten-Hinweis (PlayerInformPacket, 30 000 ms)
+			net.minecraft.nbt.CompoundTag perDat = com.hbm_m.platform.MobHooks.getPersistentData(sp).getCompound(Player.PERSISTED_NBT_TAG);
+			if (com.hbm_m.config.MobConfig.enableDucks && !perDat.getBoolean("hasDucked"))
+				com.hbm_m.network.InfoToastPacket.sendTo(sp, net.minecraft.network.chat.Component.literal("Press O to Duck!"), 600, com.hbm_m.network.InfoToastPacket.ID_DUCK, 0xFFFFFF);
 		}
-		if (!ModClothConfig.get().enableMOTD) {
-			return;
-		}
-
-		String modVersion = Platform.getMod(RefStrings.MODID).getVersion();
-		String mcVersion = Platform.getMinecraftVersion();
-
-		player.sendSystemMessage(Component.translatable(
-				"message.hbm_m.loaded",
-				Component.translatable("message.hbm_m.modernized").withStyle(ChatFormatting.YELLOW),
-				modVersion,
-				mcVersion
-		));
-
-		CompoundTag persistent = PlayerPersistentData.get(player);
-		if (!persistent.getBoolean(NBT_JOIN_MOTD_SHOWN)) {
-			sendSupportMessage(player);
-			persistent.putBoolean(NBT_JOIN_MOTD_SHOWN, true);
-		}
-
-		if (HTTPHandler.modrinthUpdate != null) {
-			sendUpdateMessages(player);
-		}
-	}
-
-	private static void sendSupportMessage(Player player) {
-		MutableComponent line = Component.translatable("message.hbm_m.support_pitch")
-				.withStyle(Style.EMPTY.withColor(ChatFormatting.GRAY));
-
-		line.append(Component.literal(" "))
-				.append(Component.translatable("message.hbm_m.button_boosty")
-						.withStyle(Style.EMPTY.withColor(BOOSTY_ORANGE).withUnderlined(true)
-								.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, HTTPHandler.BOOSTY_URL))));
-
-		line.append(Component.literal(" "))
-				.append(Component.translatable("message.hbm_m.button_crypto")
-						.withStyle(Style.EMPTY.withColor(ChatFormatting.GRAY).withUnderlined(true)
-								.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, HTTPHandler.SUPPORT_PAGE_URL))));
-
-		player.sendSystemMessage(line);
-	}
-
-	private static void sendUpdateMessages(Player player) {
-		HTTPHandler.VersionUpdate modrinth = HTTPHandler.modrinthUpdate;
-		HTTPHandler.VersionUpdate curseforge = HTTPHandler.curseforgeUpdate;
-
-		player.sendSystemMessage(
-				Component.translatable("message.hbm_m.new_version", modrinth.versionNumber)
-						.withStyle(Style.EMPTY.withColor(ChatFormatting.YELLOW))
-		);
-
-		MutableComponent downloadLine = Component.translatable("message.hbm_m.download_now")
-				.withStyle(Style.EMPTY.withColor(ChatFormatting.YELLOW));
-
-		downloadLine.append(Component.translatable("message.hbm_m.button_modrinth")
-				.withStyle(Style.EMPTY.withColor(ChatFormatting.GREEN).withUnderlined(true)
-						.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, modrinth.downloadUrl))));
-
-		if (curseforge != null) {
-			downloadLine.append(Component.literal(" "))
-					.append(Component.translatable("message.hbm_m.button_curseforge")
-							.withStyle(Style.EMPTY.withColor(CURSEFORGE_ORANGE).withUnderlined(true)
-									.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, curseforge.downloadUrl))));
-		}
-
-		player.sendSystemMessage(downloadLine);
 	}
 }

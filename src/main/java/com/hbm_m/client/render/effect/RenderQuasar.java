@@ -6,11 +6,11 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Порт {@code com.hbm.render.entity.effect.RenderQuasar}.
+ * Port of {@code com.hbm.render.entity.effect.RenderQuasar}.
  */
 public class RenderQuasar extends RenderBlackHole<BlackHoleEntity> {
 
-    private static final ResourceLocation QUASAR_DISC = RefStrings.resourceLocation("textures/entity/bhole_d.png");
+    private static final ResourceLocation QUASAR_DISC = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/entity/bhole_d.png");
 
     public RenderQuasar(EntityRendererProvider.Context context) {
         super(context);

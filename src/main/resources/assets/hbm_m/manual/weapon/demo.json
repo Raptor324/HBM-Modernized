@@ -1,0 +1,25 @@
+{
+	"name": "Demolition Explosives",
+	"icon": [
+		"hbm:item.ammo_standard",
+		1,
+		60
+	],
+	"trigger": [
+		[
+			"hbm:item.ammo_standard",
+			1,
+			55
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			60
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			74
+		]
+	]
+}

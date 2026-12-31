@@ -1,0 +1,16 @@
+{
+	"name": "Technetium Steel",
+	"icon": [
+		"hbm:item.ingot_tcalloy",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_tcalloy"
+		],
+		[
+			"hbm:item.powder_tcalloy"
+		]
+	]
+}

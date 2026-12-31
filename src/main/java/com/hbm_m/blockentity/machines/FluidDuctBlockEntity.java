@@ -16,19 +16,15 @@ import com.hbm_m.api.fluids.IFluidPipeMK2;
 import com.hbm_m.api.fluids.VanillaFluidEquivalence;
 import com.hbm_m.api.network.UniNodespace;
 import com.hbm_m.block.machines.FluidDuctBlock;
+import com.hbm_m.blockentity.BaseHbmBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.client.render.DoorChunkInvalidationHelper;
 
-//? if fabric {
-/*import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
-*///?}
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -38,17 +34,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 //? if forge {
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
  //?}
 
-/**
+ /**
  * BlockEntity трубы. Хранит тип жидкости и управляет MK2 узлом в UniNodespace.
  * <p>
- * Визуал оверлея (neo / colored / silver): в Forge OBJ MTL задаётся {@code forge_TintIndex 1} для слоя
- * «skin»; на Fabric {@link com.hbm_m.client.model.loading.MtlData} читает это поле, JSON {@code mtl_override}
- * подставляет MTL для bake (base / overlay), а блоки труб зарегистрированы в {@code BlockRenderLayerMap}
- * как {@code cutout} в {@link com.hbm_m.client.ClientSetup}, чтобы оверлей с альфой и tint из
- * {@code ColorProviderRegistry.BLOCK} отображался как на Forge (multipart solid + cutout).
+ * Визуал оверлея (neo / colored / silver): в OBJ MTL слой «skin» помечен {@code forge_TintIndex 1},
+ * JSON {@code mtl_override} подставляет MTL для bake (base / overlay), а блоки труб зарегистрированы
+ * как {@code cutout} в {@link com.hbm_m.client.ClientSetup}, чтобы оверлей с альфой отображался
+ * поверх основы.
  *
  * Логика передачи жидкостей:
  *  - Узел (FluidNode) создаётся при загрузке блока/смене типа и разрушается при выгрузке.
@@ -57,8 +51,9 @@ import net.minecraftforge.common.capabilities.ForgeCapabilities;
  *    и регистрирует их как providers/receivers в сети трубы.
  *  - Фактический перенос жидкостей выполняется FluidNet.update() (в UniNodespace.updateNodespace()).
  */
+
 @SuppressWarnings("UnstableApiUsage")
-public class FluidDuctBlockEntity extends BlockEntity implements IFluidPipeMK2 {
+public class FluidDuctBlockEntity extends BaseHbmBlockEntity implements IFluidPipeMK2, com.hbm_m.interfaces.ICopiable {
 
     private static final String NBT_FLUID_TYPE = "FluidType";
 
@@ -77,9 +72,33 @@ public class FluidDuctBlockEntity extends BlockEntity implements IFluidPipeMK2 {
 
     /**
      * Кэш адаптеров для соседних Forge-машин.
-     * Ключ — направление от duct к машине.
+     * Ключ — направление от duct к машине; валидность — по (позиция, blockstate, identity BE).
      */
     private final Map<Direction, ForgeFluidHandlerAdapter> adapterCache = new EnumMap<>(Direction.class);
+    private final Map<Direction, AdapterKey> adapterKeys = new EnumMap<>(Direction.class);
+
+    /** Ключ валидности кэшированного адаптера: сосед, его состояние и позиция. */
+    private static final class AdapterKey {
+        final BlockPos pos;
+        final BlockState state;
+        final BlockEntity be;
+        AdapterKey(BlockPos pos, BlockState state, BlockEntity be) { this.pos = pos; this.state = state; this.be = be; }
+        boolean matches(BlockPos pos, BlockState state, BlockEntity be) {
+            return this.pos.equals(pos) && this.state == state && this.be == be;
+        }
+    }
+
+    private void invalidateAdapterCache() {
+        adapterCache.clear();
+        adapterKeys.clear();
+    }
+
+    @Override
+    public void setBlockState(BlockState state) {
+        super.setBlockState(state);
+        // Смена blockstate (подключения/поворот трубы) — кэш соседей мог устареть.
+        invalidateAdapterCache();
+    }
 
     public FluidDuctBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.FLUID_DUCT_BE.get(), pos, state);
@@ -112,7 +131,7 @@ public class FluidDuctBlockEntity extends BlockEntity implements IFluidPipeMK2 {
     public void setFluidTypeSilent(Fluid fluid) {
         Fluid prev = this.fluidType;
         this.fluidType = fluid != null ? fluid : Fluids.EMPTY;
-        adapterCache.clear();
+        invalidateAdapterCache();
         setChanged();
 
         if (level instanceof ServerLevel serverLevel) {
@@ -165,12 +184,17 @@ public class FluidDuctBlockEntity extends BlockEntity implements IFluidPipeMK2 {
         }
     }
 
-    //? if forge {
     @Override
     public void onLoad() {
         super.onLoad();
         if (level instanceof ServerLevel serverLevel) {
             ensureNode(serverLevel);
+
+            // Пересчёт соединений читает соседей и дёргает updateNeighbors. onLoad приходит и при
+            // ленивом продвижении BE во время сохранения выгружаемого чанка — там это синхронно
+            // грузило чанк и соседей обратно (managedBlock на серверном потоке). В этом случае
+            // остаётся только узел сети: соединения пересчитает onLoad при следующей загрузке.
+            if (!com.hbm_m.platform.LevelHooks.isChunkLoadedNow(serverLevel, worldPosition)) return;
 
             if (getBlockState().getBlock() instanceof FluidDuctBlock duct) {
                 BlockState current = getBlockState();
@@ -190,17 +214,7 @@ public class FluidDuctBlockEntity extends BlockEntity implements IFluidPipeMK2 {
             FluidDuctBlock.refreshAdjacentDucts(level, worldPosition);
         }
     }
-    //?}
 
-    //? if fabric {
-    /*@Override
-    public void setLevel(Level level) {
-        super.setLevel(level);
-        if (level instanceof ServerLevel serverLevel) {
-            ensureNode(serverLevel);
-        }
-    }
-    *///?}
 
     @Override
     public void setRemoved() {
@@ -208,26 +222,25 @@ public class FluidDuctBlockEntity extends BlockEntity implements IFluidPipeMK2 {
             UniNodespace.destroyNode(serverLevel, node);
         }
         node = null;
-        adapterCache.clear();
+        invalidateAdapterCache();
         super.setRemoved();
     }
 
-    //? if forge {
     @Override
     public void onChunkUnloaded() {
         if (level instanceof ServerLevel serverLevel && node != null && !node.isExpired()) {
             UniNodespace.destroyNode(serverLevel, node);
         }
         node = null;
-        adapterCache.clear();
+        invalidateAdapterCache();
         super.onChunkUnloaded();
     }
-    //?}
 
     // =====================================================================================
     // Tick — регистрация Forge-машин в сети
     // =====================================================================================
-
+    
+    
     private void clientTick(Level level, BlockPos pos) {
         if (clientVisualRefreshTicks <= 0) {
             return;
@@ -247,68 +260,53 @@ public class FluidDuctBlockEntity extends BlockEntity implements IFluidPipeMK2 {
         }
         if (!(level instanceof ServerLevel serverLevel)) return;
 
-        // === DEBUG: статус трубы раз в 2 секунды (удалить после отладки) ===
-        if (level.getGameTime() % 40 == 0) {
-            String typeStr = entity.fluidType == net.minecraft.world.level.material.Fluids.EMPTY
-                ? "EMPTY (труба не покрашена идентификатором!)"
-                : net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(entity.fluidType).toString();
-            int connectedSides = 0;
-            for (Direction d : Direction.values()) {
-                if (state.getValue(FluidDuctBlock.PROPERTY_BY_DIRECTION.get(d))) connectedSides++;
-            }
-            // org.slf4j.LoggerFactory.getLogger("FluidDuctDBG")
-            //     .info("[tick] pos={} fluidType={} connectedSides={} hasNode={}",
-            //         pos, typeStr, connectedSides, entity.node != null && !entity.node.isExpired());
-        }
-        // === END DEBUG ===
-
         if (entity.fluidType == Fluids.EMPTY) return;
 
         // Восстановить узел, если потерялся
         entity.ensureNode(serverLevel);
         if (entity.node == null || entity.node.isExpired()) return;
 
-        // Для каждого подключённого соседа, не являющегося трубой, создать адаптер и подписать его
+        // Для каждого подключённого соседа, не являющегося трубой, создать адаптер и подписать его.
+        // Троттлинг подписок до 2 Гц (%10): FluidNet отбрасывает записи по таймауту 3 с —
+        // 2 Гц с запасом покрывает 0.33 Гц; сразу после инвалидации кэша подписка идёт без гейта.
+        boolean throttled = serverLevel.getGameTime() % 10 != 0;
         for (Direction dir : Direction.values()) {
             if (!state.getValue(FluidDuctBlock.PROPERTY_BY_DIRECTION.get(dir))) continue;
 
             BlockPos neighborPos = pos.relative(dir);
             BlockEntity neighbor = level.getBlockEntity(neighborPos);
 
-            // === DEBUG (удалить после отладки) ===
-            boolean shouldLogThis = level.getGameTime() % 40 == 0;
-            // === END DEBUG ===
-
             // Пропускаем другие трубы (они сами обслуживают свои узлы)
             if (neighbor == null || neighbor instanceof FluidDuctBlockEntity) continue;
             // Пропускаем машины, реализующие MK2 напрямую (они вызывают trySubscribe/tryProvide сами)
             if (neighbor instanceof IFluidConnectorMK2) continue;
 
-            // Проверяем, что у соседа есть IFluidHandler на нашей стороне
             Direction sideOfNeighborFacingDuct = dir.getOpposite();
-            boolean hasFluidHandler = checkNeighborFluidHandler(level, neighbor, sideOfNeighborFacingDuct);
-
-            // === DEBUG ===
-            if (shouldLogThis) {
-                // org.slf4j.LoggerFactory.getLogger("FluidDuctDBG")
-                //     .info("  neighbor at {} dir={} class={} hasHandler={}",
-                //         neighborPos, dir, neighbor.getClass().getSimpleName(), hasFluidHandler);
-            }
-            // === END DEBUG ===
-
-            if (!hasFluidHandler) {
+            boolean subscribeNow = !throttled;
+            AdapterKey key = entity.adapterKeys.get(dir);
+            boolean cacheValid = key != null && key.matches(neighborPos, state, neighbor);
+            if (!cacheValid) {
                 entity.adapterCache.remove(dir);
-                continue;
+                entity.adapterKeys.remove(dir);
+                // Проверяем, что у соседа есть IFluidHandler на нашей стороне (дорого — только при инвалидации)
+                if (!checkNeighborFluidHandler(level, neighbor, sideOfNeighborFacingDuct)) {
+                    continue;
+                }
+                ForgeFluidHandlerAdapter fresh = new ForgeFluidHandlerAdapter(level, neighborPos, sideOfNeighborFacingDuct, entity.fluidType);
+                entity.adapterCache.put(dir, fresh);
+                entity.adapterKeys.put(dir, new AdapterKey(neighborPos, state, neighbor));
+                subscribeNow = true; // сразу после (пере)создания — подписываем немедленно
             }
 
             ForgeFluidHandlerAdapter adapter = entity.adapterCache.get(dir);
-            if (adapter == null) {
-                adapter = new ForgeFluidHandlerAdapter(level, neighborPos, sideOfNeighborFacingDuct, entity.fluidType);
-                entity.adapterCache.put(dir, adapter);
-            }
+            if (adapter == null) continue;
 
-            adapter.trySubscribe(entity.fluidType, serverLevel, pos, dir.getOpposite());
+            // Прямой перенос к соседу — каждый тик: троттлинг делит пропускную способность,
+            // а не только стоимость скана. На троттлинге остаётся только подписка в сеть.
             adapter.tryProvide(entity.fluidType, serverLevel, pos, dir.getOpposite());
+            if (subscribeNow) {
+                adapter.trySubscribe(entity.fluidType, serverLevel, pos, dir.getOpposite());
+            }
         }
     }
 
@@ -319,12 +317,7 @@ public class FluidDuctBlockEntity extends BlockEntity implements IFluidPipeMK2 {
      * на Fabric — через Fabric Transfer API FluidStorage.SIDED.
      */
     private static boolean checkNeighborFluidHandler(Level level, BlockEntity neighbor, Direction side) {
-        //? if forge {
-        return neighbor.getCapability(ForgeCapabilities.FLUID_HANDLER, side).isPresent();
-         //?}
-        //? if fabric {
-        /*return FluidStorage.SIDED.find(level, neighbor.getBlockPos(), neighbor.getBlockState(), neighbor, side) != null;
-        *///?}
+        return com.hbm_m.api.fluids.FluidCapabilityAccess.hasFluidHandler(level, neighbor.getBlockPos(), side);
     }
 
     // =====================================================================================
@@ -348,8 +341,7 @@ public class FluidDuctBlockEntity extends BlockEntity implements IFluidPipeMK2 {
     // =====================================================================================
 
     @Override
-    protected void saveAdditional(@NotNull CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void writeNbtData(@NotNull CompoundTag tag, @Nullable HolderLookup.Provider registries) {
         ResourceLocation loc = BuiltInRegistries.FLUID.getKey(fluidType);
         if (loc != null) {
             tag.putString(NBT_FLUID_TYPE, loc.toString());
@@ -357,50 +349,68 @@ public class FluidDuctBlockEntity extends BlockEntity implements IFluidPipeMK2 {
     }
 
     @Override
-    public void load(@NotNull CompoundTag tag) {
+    protected void readNbtData(@NotNull CompoundTag tag, @Nullable HolderLookup.Provider registries) {
         Fluid before = this.fluidType;
-        super.load(tag);
         if (tag.contains(NBT_FLUID_TYPE)) {
             Fluid f = BuiltInRegistries.FLUID.get(ResourceLocation.tryParse(tag.getString(NBT_FLUID_TYPE)));
             this.fluidType = f != null ? f : Fluids.EMPTY;
         }
-        adapterCache.clear();
+        invalidateAdapterCache();
         if (level != null && level.isClientSide && !Objects.equals(before, this.fluidType)) {
             refreshClientTintMesh();
         }
     }
 
-    // =====================================================================================
-    // Client sync
-    // =====================================================================================
-
-    @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag();
-        saveAdditional(tag);
-        return tag;
-    }
-
-    @Override
-    public Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    /**
+   /**
      * Триггер перестройки tint-меша после смены типа жидкости на клиенте.
      * Embeddium/Sodium кэшируют chunk quads — нужно явное расписание.
      */
     private void refreshClientTintMesh() {
         if (level == null || !level.isClientSide) return;
-        //? if forge {
         requestModelDataUpdate();
-         //?}
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_IMMEDIATE);
         DoorChunkInvalidationHelper.scheduleChunkInvalidation(worldPosition);
     }
 
     // =====================================================================================
-    // Capabilities — duct не экспонирует IFluidHandler напрямую.
-    // Взаимодействие с Forge-машинами идёт через ForgeFluidHandlerAdapter в tick().
+    // Устройство настройки: тип жидкости + Ctrl-массовая вставка по сети труб (оригинал
+    // TileEntityPipeBaseNT: TOOL_CTRL → changeTypeRecursively, индекс >= длины → очистка).
     // =====================================================================================
+
+    @Override
+    public CompoundTag getSettings(Level level, BlockPos pos) {
+        CompoundTag nbt = new CompoundTag();
+        if (fluidType != Fluids.EMPTY) {
+            net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+            list.add(net.minecraft.nbt.StringTag.valueOf(BuiltInRegistries.FLUID.getKey(fluidType).toString()));
+            nbt.put("fluids", list);
+        }
+        return nbt;
+    }
+
+    @Override
+    public void pasteSettings(CompoundTag nbt, int index, Level level, net.minecraft.world.entity.player.Player player, BlockPos pos) {
+        net.minecraft.nbt.ListTag list = nbt.getList("fluids", net.minecraft.nbt.Tag.TAG_STRING);
+        if (list.isEmpty()) return;
+
+        // Оригинал: индекс за пределами списка = тип NONE (очистка трубы).
+        Fluid fluid = Fluids.EMPTY;
+        if (index < list.size()) {
+            fluid = com.hbm_m.interfaces.IFluidCopiable.fluidFromString(list.getString(index));
+        }
+
+        if (player != null && com.hbm_m.network.CopyToolKeyState.get(player.getUUID()).ctrl) {
+            com.hbm_m.block.machines.FluidDuctBlock.paintConnectedDuctNetwork(level, pos, fluid);
+        } else {
+            setFluidType(fluid);
+        }
+    }
+
+    @Override
+    public String[] infoForDisplay(Level level, BlockPos pos) {
+        if (fluidType == Fluids.EMPTY) return new String[0];
+        return new String[] {
+                com.hbm_m.inventory.fluid.FluidType.forFluid(fluidType).getUnlocalizedName()
+        };
+    }
 }

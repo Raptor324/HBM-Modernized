@@ -1,5 +1,7 @@
 package com.hbm_m.client.render;
 
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.opengl.ARBDrawInstanced;
 import org.lwjgl.opengl.ARBInstancedArrays;
@@ -9,15 +11,6 @@ import org.lwjgl.opengl.GL33;
 import org.lwjgl.opengl.GLCapabilities;
 import org.lwjgl.glfw.GLFW;
 
-//? if forge {
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-//?}
-//? if fabric {
-/*import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-*///?}
-
 /**
  * Static GL compatibility helpers for instanced rendering.
  * <p>
@@ -25,11 +18,9 @@ import net.fabricmc.api.Environment;
  * renderer focused on batching logic. All methods are stateless and
  * thread-safe (they only query/call GL entry points).
  */
-//? if forge {
+
 @OnlyIn(Dist.CLIENT)
-//?}
-//? if fabric {
-/*@Environment(EnvType.CLIENT)*///?}
+
 public final class InstancedGlCompat {
 
     private InstancedGlCompat() {}

@@ -1,0 +1,7 @@
+{
+	"name": "Satellite",
+	"icon": [
+		"hbm:item.satellite"
+	],
+	"trigger": []
+}

@@ -12,6 +12,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import com.hbm_m.platform.ModItemStackHandler;
 
 public class MachineCombinationOvenMenu extends AbstractContainerMenu {
 
@@ -19,7 +20,7 @@ public class MachineCombinationOvenMenu extends AbstractContainerMenu {
 
     private static final int SLOT_INPUT = MachineCombinationOvenBlockEntity.SLOT_INPUT;
     private static final int SLOT_OUTPUT = MachineCombinationOvenBlockEntity.SLOT_OUTPUT;
-    private static final int MACHINE_SLOT_COUNT = 2;
+    private static final int MACHINE_SLOT_COUNT = MachineCombinationOvenBlockEntity.INVENTORY_SIZE;
     private static final int PLAYER_INV_START = MACHINE_SLOT_COUNT;
     private static final int PLAYER_INV_END = MACHINE_SLOT_COUNT + 36;
 
@@ -31,16 +32,28 @@ public class MachineCombinationOvenMenu extends AbstractContainerMenu {
         super(ModMenuTypes.COMBINATION_OVEN_MENU.get(), id);
         this.blockEntity = blockEntity;
 
-        var container = new ModItemStackHandlerContainer(blockEntity.getInventory(), blockEntity::setChanged);
+        // На клиенте тайл может отсутствовать (реплей Flashback) — подставляем пустую заглушку,
+        // чтобы конструктор дошёл до конца и пакет открытия меню не уронил клиент
+        var container = new ModItemStackHandlerContainer(
+                blockEntity != null ? blockEntity.getInventory() : new ModItemStackHandler.Dummy(MACHINE_SLOT_COUNT),
+                blockEntity != null ? blockEntity::setChanged : null);
 
-        // Eingangsslot - Koordinaten aus dem 1.7.10-Original (ContainerFurnaceCombo, Slot 0).
+        // Input slot - coordinates from the 1.7.10 original (ContainerFurnaceCombo, slot 0).
         this.addSlot(new Slot(container, SLOT_INPUT, 26, 36));
 
-        // Ausgabeslot - Koordinaten aus dem 1.7.10-Original (ContainerFurnaceCombo, SlotSmelting 1).
+        // Output slot - coordinates from the 1.7.10 original (ContainerFurnaceCombo, SlotSmelting 1).
         this.addSlot(new Slot(container, SLOT_OUTPUT, 89, 36) {
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return false; // Nur Entnahme - wird von der Maschine befuellt.
+                return false; // Extraction only - filled by the machine.
+            }
+        });
+
+        this.addSlot(new Slot(container, MachineCombinationOvenBlockEntity.SLOT_CONTAINER_IN, 136, 18));
+        this.addSlot(new Slot(container, MachineCombinationOvenBlockEntity.SLOT_CONTAINER_OUT, 136, 54) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return false;
             }
         });
 
@@ -63,7 +76,12 @@ public class MachineCombinationOvenMenu extends AbstractContainerMenu {
         if (blockEntity instanceof MachineCombinationOvenBlockEntity combinationOven) {
             return combinationOven;
         }
-        throw new IllegalStateException("No MachineCombinationOvenBlockEntity found at " + pos + " for menu " + RefStrings.MODID + ":combination_oven_menu");
+        // На клиенте тайл может отсутствовать (реплей Flashback) — не крашим пакет, возвращаем null.
+        // На сервере отсутствие тайла — реальный баг, поэтому там падаем как раньше.
+        if (inventory.player.level().isClientSide) {
+            return null;
+        }
+        throw new MenuBlockEntityMissingException("No MachineCombinationOvenBlockEntity found at " + pos + " for menu " + RefStrings.MODID + ":combination_oven_menu");
     }
 
     public MachineCombinationOvenBlockEntity getBlockEntity() {
@@ -72,11 +90,7 @@ public class MachineCombinationOvenMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        if (blockEntity == null || blockEntity.getLevel() != player.level()) {
-            return false;
-        }
-        BlockPos pos = blockEntity.getBlockPos();
-        return player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) <= 64.0D;
+        return MenuReach.stillValid(player, blockEntity);
     }
 
     @Override

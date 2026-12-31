@@ -1,0 +1,35 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "all": "hbm_m:block/crane_in",
+    "overlay": "hbm_m:block/crane_router_overlay",
+    "particle": "hbm_m:block/crane_in"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "down": { "texture": "#all", "cullface": "down" },
+        "up": { "texture": "#all", "cullface": "up" },
+        "north": { "texture": "#all", "cullface": "north" },
+        "south": { "texture": "#all", "cullface": "south" },
+        "west": { "texture": "#all", "cullface": "west" },
+        "east": { "texture": "#all", "cullface": "east" }
+      }
+    },
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "down": { "texture": "#overlay", "cullface": "down", "tintindex": 0 },
+        "up": { "texture": "#overlay", "cullface": "up", "tintindex": 1 },
+        "north": { "texture": "#overlay", "cullface": "north", "tintindex": 2 },
+        "south": { "texture": "#overlay", "cullface": "south", "tintindex": 3 },
+        "west": { "texture": "#overlay", "cullface": "west", "tintindex": 4 },
+        "east": { "texture": "#overlay", "cullface": "east", "tintindex": 5 }
+      }
+    }
+  ]
+}

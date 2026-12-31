@@ -1,0 +1,13 @@
+{
+	"name": "Ore Acidizer",
+	"icon": [
+		"hbm:tile.machine_crystallizer",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_crystallizer"
+		]
+	]
+}

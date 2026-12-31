@@ -1,0 +1,25 @@
+{
+	"name": "White Phosphorus Munitions",
+	"icon": [
+		"hbm:item.ammo_standard",
+		1,
+		62
+	],
+	"trigger": [
+		[
+			"hbm:item.ammo_standard",
+			1,
+			49
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			57
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			62
+		]
+	]
+}

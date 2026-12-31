@@ -1,5 +1,8 @@
 package com.hbm_m.blockentity.machines;
 
+import com.hbm_m.platform.PlatformHooks;
+import com.hbm_m.platform.FluidHooks;
+
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -14,8 +17,9 @@ import com.hbm_m.inventory.fluid.tank.FluidTank;
 import com.hbm_m.inventory.menu.MachineCrystallizerMenu;
 import com.hbm_m.item.fekal_electric.ItemCreativeBattery;
 import com.hbm_m.item.liquids.FluidIdentifierItem;
+import com.hbm_m.platform.recipe.RecipeHooks;
 import com.hbm_m.recipe.CrystallizerRecipe;
-import com.hbm_m.recipe.CrystallizerRecipes;
+import com.hbm_m.recipe.index.CachedRecipeResolver;
 
 import dev.architectury.fluid.FluidStack;
 
@@ -35,47 +39,40 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
-//? if forge {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.fluids.FluidUtil;
+import com.hbm_m.platform.StackNbt;
+import com.hbm_m.platform.ModItemStackHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
 
-//? if fabric {
-/*import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
-import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
-*///?}
 
-/**
- * Crystallizer BlockEntity — рудный окислитель, порт с 1.7.10.
- *
- * <p>Слоты:</p>
- * <ul>
- *   <li>0 — вход (руда / предмет)</li>
- *   <li>1 — батарея</li>
- *   <li>2 — выход (кристалл)</li>
- *   <li>3 — слот заливки жидкости (ведро/контейнер с кислотой)</li>
- *   <li>4 — слот выхода жидкости (опустевший контейнер)</li>
- *   <li>5, 6 — апгрейды (пока не реализовано)</li>
- *   <li>7 — слот идентификатора жидкости (пока не реализовано)</li>
- * </ul>
- *
- * <p>Логика обработки:</p>
- * <ol>
- *   <li>Зарядка от батареи в слоте 1.</li>
- *   <li>Перенос жидкости из контейнера в слоте 3 в внутренний бак.</li>
- *   <li>Поиск рецепта в {@link CrystallizerRecipes} по входу и текущей жидкости в баке.</li>
- *   <li>Если рецепт найден и есть энергия / кислота / место в выходе — крутим прогресс.</li>
- *   <li>По достижении {@code duration} — выдаём результат, тратим кислоту,
- *       с учётом productivity тратим (или не тратим) вход.</li>
- * </ol>
- */
+
 public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
-        implements com.hbm_m.api.fluids.IFluidStandardReceiverMK2 {
+        implements com.hbm_m.api.fluids.IFluidStandardReceiverMK2,
+        com.hbm_m.interfaces.IUpgradeInfoProvider,
+        com.hbm_m.interfaces.IFluidCopiable {
+
+    /** Original {@code setInventorySlotContents}: inserting an upgrade plays the socket sound. */
+    @Override
+    protected com.hbm_m.platform.ModItemStackHandler createInventoryHandler(int size) {
+        return new com.hbm_m.platform.ModItemStackHandler(size) {
+            @Override
+            protected void onContentsChanged(int slot) {
+                setChanged();
+                if (isCriticalSlot(slot)) sendUpdateToClient();
+                net.minecraft.world.item.ItemStack stack = getStackInSlot(slot);
+                if (level != null && !level.isClientSide && slot >= 5 && slot <= 6
+                        && stack.getItem() instanceof com.hbm_m.item.industrial.ItemMachineUpgrade) {
+                    level.playSound(null, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5,
+                            com.hbm_m.sound.HbmSoundsNT.get("hbm:item.upgradePlug"), net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
+                }
+            }
+
+            @Override
+            public boolean isItemValid(int slot, @org.jetbrains.annotations.NotNull net.minecraft.world.item.ItemStack stack) {
+                return isItemValidForSlot(slot, stack);
+            }
+        };
+    }
+
 
     private static final String CRYSTALLIZER_SOUND_INSTANCE = "com.hbm_m.sound.CrystallizerSoundInstance";
 
@@ -90,12 +87,21 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
 
     private static final int SLOT_COUNT = 8;
     private static final long MAX_POWER = 1_000_000;
-    private static final long MAX_RECEIVE = 1_000;
+    /** Original nimmt bis maxPower beliebig schnell an. */
+    private static final long MAX_RECEIVE = MAX_POWER;
     private static final int TANK_CAPACITY = 8_000;
     private static final int DEFAULT_DURATION = 600;
+    /** Original: {@code demand = 1000}. */
     private static final int BASE_POWER_PER_TICK = 1_000;
 
-    private final FluidTank tank = new FluidTank(TANK_CAPACITY) {
+    /** Original getValidUpgrades: speed, effectiveness, overdrive up to 3 each. */
+    private static final java.util.Map<com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType, Integer> VALID_UPGRADES = java.util.Map.of(
+            com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.SPEED, 3,
+            com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.EFFECT, 3,
+            com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.OVERDRIVE, 3);
+    private final com.hbm_m.inventory.UpgradeManager upgradeManager = new com.hbm_m.inventory.UpgradeManager();
+
+    private final FluidTank tank = new FluidTank(ModFluids.PEROXIDE.getSource(), TANK_CAPACITY) {
         @Override
         public void onContentsChanged() {
             setChanged();
@@ -104,14 +110,19 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
             }
         }
     };
-    //? if forge {
-    // FluidTank itself is NOT an IFluidHandler; it exposes Forge handler via getCapability().
-    private final LazyOptional<IFluidHandler> tankHandler = tank.getCapability();
-    //?}
+
+    /** Фингерпринт HBM-бака: тип жидкости + заполнение (как в MachineSteamTurbineBlockEntity). */
+    private static long tankFingerprint(FluidTank tank) {
+        return (tank.getTankType() == null ? 0L : tank.getTankType().hashCode()) * 31L + tank.getFill();
+    }
 
     private int progress = 0;
     private int duration = DEFAULT_DURATION;
     private boolean isOn = false;
+    private float syncedCycleCount = 1.0F;
+
+    /** Кэш скана рецептов: подпись = фингерпринт входного стека + жидкости бака (CachedRecipeResolver CONTRACT 2). */
+    private final CachedRecipeResolver<CrystallizerRecipe> recipeResolver = new CachedRecipeResolver<>();
 
     // Client-side visual state for the rotating center part.
     public float angle = 0.0F;
@@ -155,49 +166,60 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         entity.applyFluidIdentifier();
         entity.transferFluidsFromItems();
 
-        // Поиск рецепта по входу + текущей жидкости в баке.
         ItemStack inputStack = entity.inventory.getStackInSlot(SLOT_INPUT);
-        FluidStack tankFluid = entity.getTankFluidStack();
-        CrystallizerRecipe recipe = CrystallizerRecipes.findRecipe(inputStack, tankFluid);
+        Fluid tankType = entity.tank.getTankType();
+        FluidStack tankFluid = (tankType == null || tankType == Fluids.EMPTY || tankType == ModFluids.NONE.getSource())
+                ? FluidStack.empty()
+                : FluidStack.create(tankType, Math.max(1, entity.tank.getFluidAmountMb()));
+        // Рецепты теперь data-driven (JSON) — поиск через RecipeManager (кросс-версионный RecipeHooks),
+        // кэшированный на тик+подпись через CachedRecipeResolver.
+        CrystallizerRecipe recipe = entity.recipeResolver.resolve(level, CrystallizerRecipe.Type.INSTANCE,
+                CachedRecipeResolver.sign(0L,
+                        StackNbt.fingerprint(inputStack),
+                        FluidHooks.fingerprint(tankFluid)),
+                (lvl, all) -> all.stream()
+                        .filter(r -> r.matchesInput(inputStack) && r.matchesAcid(tankFluid))
+                        .findFirst()
+                        .orElse(null));
 
         boolean wasOn = entity.isOn;
         entity.isOn = false;
 
-        if (recipe != null) {
-            // Длительность с учётом апгрейда скорости (пока заглушка — берём из рецепта).
-            entity.duration = entity.calcDuration(recipe);
+        entity.upgradeManager.checkSlots(entity.inventory, SLOT_UPGRADE_1, SLOT_UPGRADE_2, VALID_UPGRADES);
+        entity.duration = entity.calcDuration(recipe);
+        entity.syncedCycleCount = entity.getCycleCount();
 
-            if (entity.canProcess(recipe)) {
-                int powerCost = entity.getPowerRequired();
-                entity.setEnergyStored(entity.getEnergyStored() - powerCost);
+        // 1:1 Original: up to getCycleCount() cycles per tick (Overdrive)
+        for (int i = 0; i < entity.getCycleCount(); i++) {
+
+            if (recipe != null && entity.canProcess(recipe)) {
                 entity.progress++;
+                entity.setEnergyStored(entity.getEnergyStored() - entity.getPowerRequired());
                 entity.isOn = true;
 
-                if (entity.progress >= entity.duration) {
+                if (entity.progress > entity.duration) {
                     entity.progress = 0;
                     entity.processItem(recipe);
+                    // after consumption, the recipe may no longer be valid
+                    ItemStack in = entity.inventory.getStackInSlot(SLOT_INPUT);
+                    if (in.isEmpty() || in.getCount() < recipe.getInputCount()) recipe = null;
                 }
-                entity.setChanged();
-                entity.sendUpdateToClient();
+                // Анти-sync-spam: пакет только при изменении отрисовываемого состояния (P6).
+                // Танк в ло: заливка бочки через FluidLoaderRegistry идёт через setFill
+                // (молчаливый backend.setFluid) — без фингерпринта гейдж в GUI не обновился бы,
+                // пока машина не включится (isOn → синк каждый тик).
+                entity.syncIfStateChanged(entity.getEnergyStored() ^ tankFingerprint(entity.tank),
+                        (long) entity.progress | ((long) entity.duration << 32));
             } else {
-                if (entity.progress != 0) {
-                    entity.progress = 0;
-                    entity.setChanged();
-                }
-            }
-        } else {
-            if (entity.progress != 0) {
                 entity.progress = 0;
-                entity.setChanged();
             }
         }
+        if (entity.isOn) entity.sendUpdateToClient();
 
-        // Обновим клиента, если поменялся статус "вкл/выкл" (для рендера и индикаторов).
         if (wasOn != entity.isOn) {
             entity.sendUpdateToClient();
         }
     }
-
 
     /**
      * Client-side visuals: rotate the center part while the machine works and spawn
@@ -209,25 +231,19 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         prevAngle = angle;
 
         if (isOn) {
-            angle += 5.0F;
+            angle += 5.0F * syncedCycleCount;
             if (angle >= 360.0F) {
                 angle -= 360.0F;
                 prevAngle -= 360.0F;
             }
 
-            // The original 1.7.10 machine used small white smoke/steam puffs, not the
-            // large campfire smoke that exists in newer Minecraft versions. CLOUD is
-            // visually closer: small white squares that drift upward and fade out.
-            if (level.random.nextInt(4) == 0) {
-                double x = pos.getX() + 0.5D + (level.random.nextDouble() - 0.5D) * 0.85D;
+            // Original: rand.nextInt(20) == 0 && distance(x+0.5, y+6, z+0.5) < 50 -> "cloud" at (x+rand, y+6.5, z+rand), (0, 0.1, 0)
+            if (level.random.nextInt(20) == 0
+                    && level.getNearestPlayer(pos.getX() + 0.5D, pos.getY() + 6.0D, pos.getZ() + 0.5D, 50.0D, false) != null) {
+                double x = pos.getX() + level.random.nextDouble();
                 double y = pos.getY() + 6.5D;
-                double z = pos.getZ() + 0.5D + (level.random.nextDouble() - 0.5D) * 0.85D;
-
-                double vx = (level.random.nextDouble() - 0.5D) * 0.010D;
-                double vy = 0.025D + level.random.nextDouble() * 0.015D;
-                double vz = (level.random.nextDouble() - 0.5D) * 0.010D;
-
-                level.addParticle(ParticleTypes.CLOUD, x, y, z, vx, vy, vz);
+                double z = pos.getZ() + level.random.nextDouble();
+                level.addParticle(ParticleTypes.CLOUD, x, y, z, 0.0D, 0.1D, 0.0D);
             }
         }
     }
@@ -242,37 +258,27 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         }
     }
 
-    /**
-     * Проверяет, можно ли запустить или продолжить крафт.
-     */
     private boolean canProcess(CrystallizerRecipe recipe) {
         ItemStack inputStack = inventory.getStackInSlot(SLOT_INPUT);
 
-        // Хватает ли количества входного предмета.
         if (inputStack.getCount() < recipe.getInputCount()) return false;
 
-        // Хватает ли энергии на тик.
         if (getEnergyStored() < getPowerRequired()) return false;
 
-        // Хватает ли кислоты в баке.
         if (recipe.getAcid() != null && tank.getFluidAmountMb() < recipe.getAcidAmount()) {
             return false;
         }
 
-        // Поместится ли результат в выходной слот.
         ItemStack outSlot = inventory.getStackInSlot(SLOT_OUTPUT);
         ItemStack out = recipe.getOutput();
         if (!outSlot.isEmpty()) {
-            if (!ItemStack.isSameItemSameTags(outSlot, out)) return false;
+            if (!StackNbt.sameItemSameTags(outSlot, out)) return false;
             if (outSlot.getCount() + out.getCount() > outSlot.getMaxStackSize()) return false;
         }
 
         return true;
     }
 
-    /**
-     * Завершение крафта: выдать выход, слить кислоту, потратить вход (с учётом productivity).
-     */
     private void processItem(CrystallizerRecipe recipe) {
         ItemStack out = recipe.getOutput().copy();
         ItemStack outSlot = inventory.getStackInSlot(SLOT_OUTPUT);
@@ -282,32 +288,19 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
             outSlot.grow(out.getCount());
         }
 
-        // Слить кислоту, если рецепт её требует.
         if (recipe.getAcid() != null && recipe.getAcidAmount() > 0) {
             tank.drainMb(recipe.getAcidAmount());
         }
 
-        // Productivity: шанс не тратить вход. С апгрейдом EFFECT шанс растёт
-        // (пока без апгрейдов — берём базовое значение из рецепта).
-        float freeChance = recipe.getProductivity();
-        if (freeChance <= 0f || level.random.nextFloat() >= freeChance) {
+        // Original getFreeChance: only with effectiveness upgrade, min(level * productivity, 0.99)
+        float freeChance = getFreeChance(recipe);
+        if (freeChance == 0f || freeChance < level.random.nextFloat()) {
             inventory.getStackInSlot(SLOT_INPUT).shrink(recipe.getInputCount());
         }
 
         setChanged();
     }
 
-    /**
-     * Применяет жидкостный идентификатор из слота 7 к баку.
-     *
-     * <p>Если в слоте лежит {@link IItemFluidIdentifier} (или {@link FluidIdentifierItem}),
-     * берётся первичный тип жидкости и сравнивается с текущим типом бака. Если они различаются —
-     * бак переключается на новый тип, имеющаяся жидкость сливается.</p>
-     *
-     * <p>Вызывается каждый тик, поэтому достаточно положить идентификатор в слот один раз
-     * (даже на 1 тик): машина переключится мгновенно, после чего идентификатор можно забрать
-     * без последствий — бак сохраняет свой тип.</p>
-     */
     private void applyFluidIdentifier() {
         ItemStack idStack = inventory.getStackInSlot(SLOT_FLUID_ID);
         if (idStack.isEmpty()) return;
@@ -317,12 +310,10 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
 
         Fluid currentType = tank.getTankType();
 
-        // Если тип уже совпадает — ничего не делаем (не трогаем содержимое бака).
         if (VanillaFluidEquivalence.sameSubstance(resolved, currentType)) {
             return;
         }
 
-        // Переключаем тип бака. Если в нём есть «старая» жидкость — она сливается.
         tank.assignTypeAndZeroFluid(resolved);
         setChanged();
         if (level != null && !level.isClientSide) {
@@ -330,14 +321,9 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         }
     }
 
-    /**
-     * Извлекает первичный тип жидкости из идентификатора. Возвращает {@code null}, если стэк
-     * не идентификатор или его тип нельзя превратить в реальный {@link Fluid}.
-     */
     @Nullable
     private Fluid resolveIdentifierFluid(ItemStack stack) {
         if (stack.getItem() instanceof FluidIdentifierItem) {
-            // У FluidIdentifierItem уже есть удобный resolver: возвращает {@code ModFluids.NONE} вместо EMPTY.
             return FluidIdentifierItem.resolvePrimaryForTank(stack);
         }
         if (stack.getItem() instanceof IItemFluidIdentifier idItem) {
@@ -348,156 +334,21 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         return null;
     }
 
-    /**
-     * Постепенная перекачка жидкости из контейнера в слоте 3 в внутренний бак.
-     *
-     * <p>Логика: каждый тик пытаемся высосать максимум из контейнера в бак (но не более
-     * того, что влезает). Если бак не принимает (тип жидкости не совпадает или нет места) —
-     * ничего не делаем. Когда контейнер становится пуст — перемещаем его в слот 4 (выход).</p>
-     *
-     * <p>Это решает проблему с большими бочками (16 000 mB), которые не помещаются в бак
-     * за один присест: бочка остаётся в верхнем слоте и продолжает доливать по мере того,
-     * как машина расходует кислоту.</p>
-     */
     private void transferFluidsFromItems() {
         ItemStack fillStack = inventory.getStackInSlot(SLOT_FLUID_INPUT);
         if (fillStack.isEmpty()) return;
 
-        //? if forge {
-        IFluidHandler tankH = tankHandler.orElse(null);
-        if (tankH == null) return;
-
-        // Без жидкостного идентификатора бак не принимает ничего — как в оригинале 1.7.10.
-        // Если тип бака не задан (Fluids.EMPTY или ModFluids.NONE) — выходим, пусть игрок
-        // сначала поставит идентификатор в слот 7.
-        Fluid currentType = tank.getTankType();
-        if (currentType == Fluids.EMPTY || currentType == ModFluids.NONE.getSource()) {
-            return;
+        // Original TileEntityMachineCrystallizer: tank.loadTank(3, 4, slots) - via the loader chain, thus including
+        // HBM containers from FluidContainerRegistry (canisters, tanks, barrels...) without a platform capability;
+        // capability containers (buckets, other mods) are handled there via FluidLoaderStandard.
+        ItemStack[] slots = new ItemStack[inventory.getSlots()];
+        for (int i = 0; i < slots.length; i++) slots[i] = inventory.getStackInSlot(i);
+        if (tank.loadTank(SLOT_FLUID_INPUT, SLOT_FLUID_OUTPUT, slots)) {
+            inventory.setStackInSlot(SLOT_FLUID_INPUT, slots[SLOT_FLUID_INPUT]);
+            inventory.setStackInSlot(SLOT_FLUID_OUTPUT, slots[SLOT_FLUID_OUTPUT]);
+            setChanged();
         }
-
-        // Берём отдельный стак на 1 предмет — чтобы не модифицировать целый стак сразу.
-        // (Хотя в слот мы и так пускаем максимум 1, на всякий случай страхуемся.)
-        ItemStack singleItem = fillStack.copy();
-        singleItem.setCount(1);
-
-        var itemCapOpt = singleItem.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER_ITEM);
-        var itemHandler = itemCapOpt.orElse(null);
-        if (itemHandler == null) return;
-
-        // Сосём из контейнера столько, сколько влезает в бак.
-        net.minecraftforge.fluids.FluidStack drained = itemHandler.drain(
-                tankH.getTankCapacity(0), IFluidHandler.FluidAction.SIMULATE);
-        if (drained.isEmpty()) {
-            // Контейнер уже пуст — пробуем переместить его в выходной слот (со стэкованием).
-            tryMoveContainerToOutput(itemHandler.getContainer(), fillStack);
-            return;
-        }
-
-        int filled = tankH.fill(drained, IFluidHandler.FluidAction.SIMULATE);
-        if (filled <= 0) return; // бак не принимает (другая жидкость / нет места).
-
-        // Реально переливаем filled mB.
-        net.minecraftforge.fluids.FluidStack actuallyDrained = itemHandler.drain(filled, IFluidHandler.FluidAction.EXECUTE);
-        tankH.fill(actuallyDrained, IFluidHandler.FluidAction.EXECUTE);
-
-        // Контейнер мог обновиться (новый NBT, например).
-        ItemStack updatedContainer = itemHandler.getContainer();
-
-        // Если после слива контейнер пуст — выгоняем его в выходной слот.
-        var afterCapOpt = updatedContainer.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER_ITEM);
-        var afterHandler = afterCapOpt.orElse(null);
-        boolean nowEmpty = afterHandler == null
-                || afterHandler.drain(1, IFluidHandler.FluidAction.SIMULATE).isEmpty();
-
-        if (nowEmpty) {
-            tryMoveContainerToOutput(updatedContainer, fillStack);
-        } else {
-            // Контейнер ещё не пустой — оставляем во входном слоте.
-            inventory.setStackInSlot(SLOT_FLUID_INPUT, updatedContainer);
-        }
-        setChanged();
-        //?}
-
-        //? if fabric {
-        /*ItemStack one = fillStack.copy();
-        one.setCount(1);
-
-        Storage<FluidVariant> itemStorage = FluidStorage.ITEM.find(one, null);
-        if (itemStorage == null) return;
-
-        try (Transaction tx = Transaction.openOuter()) {
-            long moved = net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil.move(
-                    itemStorage,
-                    tank.getStorage(),
-                    v -> true,
-                    Long.MAX_VALUE,
-                    tx
-            );
-            if (moved > 0) {
-                tx.commit();
-                inventory.setStackInSlot(SLOT_FLUID_INPUT, ItemStack.EMPTY);
-                inventory.setStackInSlot(SLOT_FLUID_OUTPUT, one);
-                setChanged();
-            }
-        }
-        *///?}
     }
-
-    //? if forge {
-    /**
-     * Пытается положить опустошённый контейнер в выходной слот.
-     *
-     * <p>Сценарии:</p>
-     * <ul>
-     *   <li>Контейнер исчез (например, ведро в Forge — drain уничтожает ведро) → просто
-     *       убираем 1 предмет из входного слота, в выход ничего не кладём.</li>
-     *   <li>Выходной слот пуст → кладём контейнер туда.</li>
-     *   <li>В выходе уже лежит идентичный пустой контейнер с местом до maxStackSize →
-     *       стэкуем (увеличиваем count).</li>
-     *   <li>В выходе лежит другой предмет или стэк уже полон → не делаем ничего,
-     *       контейнер остаётся во входном слоте до тех пор пока выход не освободится.</li>
-     * </ul>
-     */
-    private void tryMoveContainerToOutput(ItemStack emptyContainer, ItemStack originalFillStack) {
-        // Случай 0 — контейнер исчез.
-        if (emptyContainer.isEmpty()) {
-            ItemStack remaining = originalFillStack.copy();
-            remaining.shrink(1);
-            inventory.setStackInSlot(SLOT_FLUID_INPUT, remaining);
-            return;
-        }
-
-        ItemStack outSlot = inventory.getStackInSlot(SLOT_FLUID_OUTPUT);
-
-        // Случай 1 — выход пустой.
-        if (outSlot.isEmpty()) {
-            ItemStack remaining = originalFillStack.copy();
-            remaining.shrink(1);
-            inventory.setStackInSlot(SLOT_FLUID_INPUT, remaining);
-            inventory.setStackInSlot(SLOT_FLUID_OUTPUT, emptyContainer);
-            return;
-        }
-
-        // Случай 2 — выход содержит такой же предмет с местом → стэкуем.
-        if (ItemStack.isSameItemSameTags(outSlot, emptyContainer)) {
-            int max = outSlot.getMaxStackSize();
-            int totalAfter = outSlot.getCount() + emptyContainer.getCount();
-            if (totalAfter <= max) {
-                ItemStack newOut = outSlot.copy();
-                newOut.setCount(totalAfter);
-                inventory.setStackInSlot(SLOT_FLUID_OUTPUT, newOut);
-
-                ItemStack remaining = originalFillStack.copy();
-                remaining.shrink(1);
-                inventory.setStackInSlot(SLOT_FLUID_INPUT, remaining);
-            }
-            // Если totalAfter > max — выход полон, ждём, контейнер остаётся во входе.
-            return;
-        }
-
-        // Случай 3 — выход занят другим предметом → ждём, контейнер остаётся во входе.
-    }
-    //?}
 
     private void chargeFromBattery() {
         ItemStack stack = inventory.getStackInSlot(SLOT_BATTERY);
@@ -508,11 +359,30 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         chargeFromBatterySlot(SLOT_BATTERY);
     }
 
-    private int calcDuration(CrystallizerRecipe recipe) {
-        return recipe.getDuration();
+    /** Original {@code getDuration}: base duration (600 without recipe), speed upgrades reduce by 25% each down to 25%. */
+    private int calcDuration(@Nullable CrystallizerRecipe recipe) {
+        int base = recipe != null ? recipe.getDuration() : DEFAULT_DURATION;
+        int speed = upgradeManager.getLevel(com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.SPEED);
+        if (speed > 0) {
+            return (short) Math.ceil((base * Math.max(1F - 0.25F * speed, 0.25F)));
+        }
+        return (short) base;
     }
 
-    /** Снимок бака для сопоставления с рецептами (Architectury {@link FluidStack}, миллибакеты). */
+    public float getFreeChance(CrystallizerRecipe recipe) {
+        int efficiency = upgradeManager.getLevel(com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.EFFECT);
+        if (efficiency > 0) {
+            return Math.min(efficiency * recipe.getProductivity(), 0.99F);
+        }
+        return 0;
+    }
+
+    /** Original {@code getCycleCount}: 1 + 2 per overdrive level, at most 7. */
+    public float getCycleCount() {
+        int speed = upgradeManager.getLevel(com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.OVERDRIVE);
+        return Math.min(1 + speed * 2, 7);
+    }
+
     private FluidStack getTankFluidStack() {
         var fluid = tank.getStoredFluid();
         int amount = tank.getFluidAmountMb();
@@ -522,19 +392,11 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         return FluidStack.create(fluid, amount);
     }
 
-    private boolean canProcess() {
-        if (inventory.getStackInSlot(SLOT_INPUT).isEmpty()) return false;
-        if (getEnergyStored() < getPowerRequired()) return false;
-        // Заглушка: CrystallizerRecipes.getOutput - всегда null
-        return false;
-    }
-
-    private void processItem() {
-        // Заглушка: логика крафтов
-    }
-
+    /** Original: {@code demand + speed * demand + effect * demand * 2}. */
     public int getPowerRequired() {
-        return BASE_POWER_PER_TICK;
+        int speed = upgradeManager.getLevel(com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.SPEED);
+        int effect = upgradeManager.getLevel(com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.EFFECT);
+        return BASE_POWER_PER_TICK + speed * BASE_POWER_PER_TICK + effect * BASE_POWER_PER_TICK * 2;
     }
 
     public int getDuration() {
@@ -563,14 +425,6 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         return data;
     }
 
-    // ───────────────────────────── IFluidStandardReceiverMK2 ─────────────────────────────
-    // Регистрирует окислитель как приёмник в жидкостной сети MK2 (используется
-    // UniversalMachinePartBlockEntity в углах нижнего слоя). Без этого интерфейса сеть не
-    // знает что наш бак готов принять жидкость, пока в баке пусто — collectControllerFluidTypes
-    // в part-BE возвращал бы пустое множество (он смотрит только на залитую жидкость через
-    // getFluidInTank). С интерфейсом same путь идёт через mk2.getAllTanks() → tank.getTankType(),
-    // которое корректно выдаёт настроенный тип даже при пустом баке.
-
     private final FluidTank[] receivingTanksArr = new FluidTank[] { tank };
 
     @Override
@@ -584,21 +438,52 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
     }
 
     @Override
+    public FluidTank getTankToPaste() {
+        return tank;
+    }
+
+    @Override
+    public boolean canProvideInfo(com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType type, int level, boolean extendedInfo) {
+        return type == com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.SPEED
+                || type == com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.EFFECT
+                || type == com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.OVERDRIVE;
+    }
+
+    @Override
+    public void provideInfo(com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType type, int level,
+                            java.util.List<Component> info, boolean extendedInfo) {
+        info.add(com.hbm_m.interfaces.IUpgradeInfoProvider.getStandardLabel(com.hbm_m.block.ModBlocks.CRYSTALLIZER.get()));
+        if (type == com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.SPEED) {
+            info.add(Component.translatable(KEY_DELAY, "-" + (level * 25) + "%").withStyle(net.minecraft.ChatFormatting.GREEN));
+            info.add(Component.translatable(KEY_CONSUMPTION, "+" + (level * 100) + "%").withStyle(net.minecraft.ChatFormatting.RED));
+        }
+        if (type == com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.EFFECT) {
+            info.add(Component.translatable(KEY_EFFICIENCY, "x" + level).withStyle(net.minecraft.ChatFormatting.GREEN));
+            info.add(Component.translatable(KEY_CONSUMPTION, "+" + (level * 200) + "%").withStyle(net.minecraft.ChatFormatting.RED));
+        }
+        if (type == com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.OVERDRIVE) {
+            boolean blink = (System.currentTimeMillis() / 500L) % 2L == 0L;
+            info.add(Component.literal("YES").withStyle(blink ? net.minecraft.ChatFormatting.RED : net.minecraft.ChatFormatting.DARK_GRAY));
+        }
+    }
+
+    @Override
+    public java.util.Map<com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType, Integer> getValidUpgrades() {
+        return VALID_UPGRADES;
+    }
+
+    @Override
     public boolean isLoaded() {
-        // Точная проверка — позиция действительно в загруженном чанке.
         return level != null && !isRemoved() && level.isLoaded(worldPosition);
     }
-    // ─────────────────────────────────────────────────────────────────────────────────────
-
+   
     /**
      * The controller BlockEntity is only one block, but the animated spinner/fluid BER is
      * rendered across the whole 3x3x6 multiblock. Without the expanded render bounds,
      * Minecraft frustum-culls the BER when the controller block itself leaves the camera
      * frustum, which makes the spinner and fluid disappear at steep viewing angles.
      */
-    //? if forge {
     @Override
-    //?}
     public AABB getRenderBoundingBox() {
         BlockState state = getBlockState();
         if (state.getBlock() instanceof MachineCrystallizerBlock block
@@ -625,8 +510,17 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (slot == SLOT_INPUT) {
-            // Принимаем только то, что подходит хотя бы под один рецепт с текущей жидкостью.
-            return CrystallizerRecipes.findRecipe(stack, getTankFluidStack()) != null;
+            if (level == null) return false;
+            Fluid tankType = tank.getTankType();
+            FluidStack tankFluid = (tankType == null || tankType == Fluids.EMPTY || tankType == ModFluids.NONE.getSource())
+                    ? FluidStack.empty()
+                    : FluidStack.create(tankType, 1);
+            for (CrystallizerRecipe r : RecipeHooks.getAllRecipes(level, CrystallizerRecipe.Type.INSTANCE)) {
+                if (r.matchesInput(stack) && r.matchesAcid(tankFluid)) {
+                    return true;
+                }
+            }
+            return false;
         }
         if (slot == SLOT_BATTERY) {
             if (stack.getItem() instanceof ItemCreativeBattery) return true;
@@ -636,15 +530,9 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
             return false;
         }
         if (slot == SLOT_FLUID_INPUT) {
-            //? if forge {
-            return stack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).isPresent();
-            //?}
-            //? if fabric {
-            /*return FluidStorage.ITEM.find(stack, null) != null;
-            *///?}
+            return com.hbm_m.api.fluids.FluidItemAccess.isFluidContainer(stack);
         }
         if (slot == SLOT_FLUID_ID) {
-            // Принимаем только мульти-жидкостный идентификатор.
             return stack.getItem() instanceof IItemFluidIdentifier;
         }
         return true;
@@ -661,23 +549,25 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries);
         tag.put("tank", tank.writeNBT(new CompoundTag()));
         tag.putInt("progress", progress);
         tag.putInt("duration", duration);
         tag.putBoolean("isOn", isOn);
+        tag.putFloat("cycleCount", syncedCycleCount);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
         if (tag.contains("tank")) {
             tank.readNBT(tag.getCompound("tank"));
         }
         progress = tag.getInt("progress");
         duration = tag.contains("duration") ? tag.getInt("duration") : DEFAULT_DURATION;
         isOn = tag.getBoolean("isOn");
+        syncedCycleCount = tag.contains("cycleCount") ? Math.max(1.0F, tag.getFloat("cycleCount")) : 1.0F;
     }
 
     @Override
@@ -688,19 +578,42 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         }
     }
 
-    //? if forge {
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.FLUID_HANDLER) {
-            return tankHandler.cast();
+    protected BlockPos[] getExtraEnergyPorts() {
+        if (level == null || level.isClientSide) return new BlockPos[0];
+        if (!(getBlockState().getBlock() instanceof MachineCrystallizerBlock block)) return new BlockPos[0];
+
+        var helper = block.getStructureHelper();
+        Direction facing = getBlockState().getValue(HorizontalDirectionalBlock.FACING);
+
+        java.util.List<BlockPos> ports = new java.util.ArrayList<>();
+        for (BlockPos localPos : helper.getStructureMap().keySet()) {
+            if (helper.resolvePartRole(localPos, block).canReceiveEnergy()) {
+                ports.add(helper.getRotatedPos(worldPosition, localPos, facing));
+            }
         }
-        return super.getCapability(cap, side);
+        return ports.toArray(new BlockPos[0]);
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        tankHandler.invalidate();
+    public void pasteSettings(CompoundTag nbt, int index, Level level, Player player, BlockPos pos) {
+        com.hbm_m.interfaces.IFluidCopiable.super.pasteSettings(nbt, index, level, player, pos);
+        setChanged();
+        sendUpdateToClient();
     }
-    //?}
+
+    @Override
+    protected void setupFluidCapability() {
+        setFluidHandler(tank);
+    }
+
+    /** Original {@code ISidedInventory}: slots {0, 2}; only input goes in, only output comes out. */
+    @Override
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { 0, 2 }; }
+            @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot == 0 && isItemValidForSlot(slot, stack); }
+            @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot == 2; }
+        };
+    }
 }

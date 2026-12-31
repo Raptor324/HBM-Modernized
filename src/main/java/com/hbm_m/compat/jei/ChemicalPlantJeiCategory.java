@@ -1,35 +1,33 @@
 package com.hbm_m.compat.jei;
 
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import java.util.ArrayList;
 import java.util.List;
 
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.item.ModItems;
-import com.hbm_m.item.industrial.ItemBlueprintFolder;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.recipe.ChemicalPlantRecipe;
 import com.hbm_m.recipe.ChemicalPlantRecipe.CountedIngredient;
-import com.hbm_m.recipe.ChemicalPlantRecipe.FluidIngredient;
 
 import dev.architectury.fluid.FluidStack;
-import dev.architectury.hooks.fluid.forge.FluidStackHooksForge;
-import mezz.jei.api.forge.ForgeTypes;
+
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.Fluids;
 
 /**
- * JEI port of {@code ChemicalPlantRecipeHandler} (extends {@code NEIGenericRecipeHandler}).
+ * JEI port of ChemicalPlantRecipeHandler.
  */
-//? if forge {
+
+@OnlyIn(Dist.CLIENT)
+
 public class ChemicalPlantJeiCategory extends JeiGenericRecipeCategory<ChemicalPlantRecipe> {
 
     public static final RecipeType<ChemicalPlantRecipe> RECIPE_TYPE =
@@ -69,28 +67,9 @@ public class ChemicalPlantJeiCategory extends JeiGenericRecipeCategory<ChemicalP
         return recipe.requiresBlueprint();
     }
 
-    @Override
-    protected int getInputXOffset(ChemicalPlantRecipe recipe, int inputCount) {
-        if (inputCount > 12) return -9;
-        if (inputCount > 9) return 18;
-        return 0;
-    }
-
-    @Override
-    protected int getOutputXOffset(ChemicalPlantRecipe recipe, int outputCount) {
-        return getOffset(getInputCount(recipe));
-    }
-
-    @Override
-    protected int getMachineXOffset(ChemicalPlantRecipe recipe) {
-        return getOffset(getInputCount(recipe));
-    }
-
-    private static int getOffset(int inputCount) {
-        if (inputCount > 12) return 27;
-        if (inputCount > 9) return 18;
-        return 0;
-    }
+    // No X offsets: the original ChemicalPlantRecipeHandler does NOT override getInputXOffset/
+    // getOutputXOffset/getMachineXOffset (unlike AssemblyMachineRecipeHandler) —
+    // all slots sit at the base positions of NEIGenericRecipeHandler.
 
     @Override
     protected void addInputSlots(IRecipeLayoutBuilder builder, ChemicalPlantRecipe recipe, int inputXOffset) {
@@ -108,16 +87,37 @@ public class ChemicalPlantJeiCategory extends JeiGenericRecipeCategory<ChemicalP
             slotIndex++;
         }
 
-        for (FluidIngredient fluidInput : recipe.getFluidInputs()) {
-            FluidStack fluid = toFluidStack(fluidInput);
+        for (int fi = 0; fi < recipe.getFluidInputs().size(); fi++) {
+            FluidStack fluid = recipe.getFluidInputs().get(fi);
             if (fluid.isEmpty()) {
                 continue;
             }
-            addItemSlot(builder, RecipeIngredientRole.INPUT,
+            IRecipeSlotBuilder fluidSlot = null;
+            //? if forge {
+            fluidSlot = addItemSlot(builder, RecipeIngredientRole.INPUT,
                     positions[slotIndex][0] + inputXOffset, positions[slotIndex][1])
                     .setFluidRenderer(FLUID_RENDERER_CAPACITY, false, 16, 16)
-                    .setCustomRenderer(ForgeTypes.FLUID_STACK, new HbmFluidJeiRenderer(16, 16))
-                    .addIngredient(ForgeTypes.FLUID_STACK, FluidStackHooksForge.toForge(fluid));
+                    .setCustomRenderer(JeiTypes.FLUID, new HbmFluidJeiRenderer(16, 16))
+                    .addIngredient(JeiTypes.FLUID, new net.minecraftforge.fluids.FluidStack(fluid.getFluid(), (int) fluid.getAmount(), fluid.getTag()));
+            //?} elif neoforge {
+            /*fluidSlot = addItemSlot(builder, RecipeIngredientRole.INPUT,
+                    positions[slotIndex][0] + inputXOffset, positions[slotIndex][1])
+                    .setFluidRenderer(FLUID_RENDERER_CAPACITY, false, 16, 16)
+                    .setCustomRenderer(JeiTypes.FLUID, new HbmFluidJeiRenderer(16, 16))
+                    .addIngredient(JeiTypes.FLUID, new net.minecraftforge.fluids.FluidStack(fluid.getFluid(), (int) fluid.getAmount()));
+            *///?}
+            // Original ItemFluidIcon.addInformation: red line "<N>PU" plus blinking
+            // "Pressurized, use compressor!" line (RED/DARK_RED, 500ms blink) for pressurized inputs.
+            int pressure = recipe.getFluidInputPressure(fi);
+            if (fluidSlot != null && pressure > 0) {
+                Component pu = Component.literal(pressure + "PU").withStyle(net.minecraft.ChatFormatting.RED);
+                fluidSlot.addRichTooltipCallback((view, tooltip) -> {
+                    tooltip.add(pu);
+                    boolean blink = (System.currentTimeMillis() / 500) % 2 == 0;
+                    tooltip.add(Component.translatable("gui.hbm_m.fluid_tank.pressurized")
+                            .withStyle(blink ? net.minecraft.ChatFormatting.RED : net.minecraft.ChatFormatting.DARK_RED));
+                });
+            }
             slotIndex++;
         }
     }
@@ -142,11 +142,19 @@ public class ChemicalPlantJeiCategory extends JeiGenericRecipeCategory<ChemicalP
             if (fluid.isEmpty()) {
                 continue;
             }
+            //? if forge {
             addItemSlot(builder, RecipeIngredientRole.OUTPUT,
                     positions[slotIndex][0] + outputXOffset, positions[slotIndex][1])
                     .setFluidRenderer(FLUID_RENDERER_CAPACITY, false, 16, 16)
-                    .setCustomRenderer(ForgeTypes.FLUID_STACK, new HbmFluidJeiRenderer(16, 16))
-                    .addIngredient(ForgeTypes.FLUID_STACK, FluidStackHooksForge.toForge(fluid));
+                    .setCustomRenderer(JeiTypes.FLUID, new HbmFluidJeiRenderer(16, 16))
+                    .addIngredient(JeiTypes.FLUID, new net.minecraftforge.fluids.FluidStack(fluid.getFluid(), (int) fluid.getAmount(), fluid.getTag()));
+            //?} elif neoforge {
+            /*addItemSlot(builder, RecipeIngredientRole.OUTPUT,
+                    positions[slotIndex][0] + outputXOffset, positions[slotIndex][1])
+                    .setFluidRenderer(FLUID_RENDERER_CAPACITY, false, 16, 16)
+                    .setCustomRenderer(JeiTypes.FLUID, new HbmFluidJeiRenderer(16, 16))
+                    .addIngredient(JeiTypes.FLUID, new net.minecraftforge.fluids.FluidStack(fluid.getFluid(), (int) fluid.getAmount()));
+            *///?}
             slotIndex++;
         }
     }
@@ -157,8 +165,7 @@ public class ChemicalPlantJeiCategory extends JeiGenericRecipeCategory<ChemicalP
             return;
         }
 
-        ItemStack folder = new ItemStack(ModItems.BLUEPRINT_FOLDER.get());
-        ItemBlueprintFolder.writeBlueprintPool(folder, recipe.getBlueprintPool());
+        ItemStack folder = com.hbm_m.item.industrial.ItemBlueprints.make(recipe.getBlueprintPool());
         addUnframedSlot(builder, RecipeIngredientRole.RENDER_ONLY, 75 + machineXOffset, 10)
                 .addItemStack(folder);
     }
@@ -180,8 +187,8 @@ public class ChemicalPlantJeiCategory extends JeiGenericRecipeCategory<ChemicalP
 
     private static int countFluidInputs(ChemicalPlantRecipe recipe) {
         int count = 0;
-        for (FluidIngredient fluidInput : recipe.getFluidInputs()) {
-            if (!toFluidStack(fluidInput).isEmpty()) {
+        for (FluidStack fluid : recipe.getFluidInputs()) {
+            if (!fluid.isEmpty()) {
                 count++;
             }
         }
@@ -207,16 +214,4 @@ public class ChemicalPlantJeiCategory extends JeiGenericRecipeCategory<ChemicalP
         }
         return count;
     }
-
-    private static FluidStack toFluidStack(FluidIngredient fluidInput) {
-        Fluid fluid = BuiltInRegistries.FLUID.get(fluidInput.fluidId());
-        if (fluid == null || fluid == Fluids.EMPTY) {
-            return FluidStack.empty();
-        }
-        return FluidStack.create(fluid, fluidInput.amount());
-    }
 }
-//?} else {
-/*public final class ChemicalPlantJeiCategory {
-    private ChemicalPlantJeiCategory() {}
-}*///?}

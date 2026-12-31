@@ -1,0 +1,13 @@
+{
+	"name": "Beamline",
+	"icon": [
+		"hbm:tile.pa_beamline",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.pa_beamline"
+		]
+	]
+}

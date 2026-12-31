@@ -6,6 +6,7 @@ import java.util.function.Supplier;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.hbm_m.api.block.IToolable;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.block.entity.doors.DoorBlockEntity;
 import com.hbm_m.block.entity.doors.DoorDecl;
@@ -42,7 +43,34 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public class DoorBlock extends BaseEntityBlock implements IMultiblockController {
+public class DoorBlock extends BaseEntityBlock implements IMultiblockController, com.hbm_m.api.bomb.IBomb, IToolable {
+
+    /** 1:1 {@code BlockDoorGeneric.onScrew}: Shift-Rechtsklick mit Schraubendreher schaltet Skins durch. */
+    @Override
+    public boolean onScrew(Level world, Player player, BlockPos pos, Direction side, float fX, float fY, float fZ, InteractionHand hand, ToolType tool) {
+        if (tool != ToolType.SCREWDRIVER || !player.isShiftKeyDown()) return false;
+        BlockEntity be = world.getBlockEntity(pos);
+        DoorBlockEntity door = be instanceof DoorBlockEntity d ? d.getController() : null;
+        if (door == null || door.getDoorDecl() == null || !door.getDoorDecl().hasSkins()) return false;
+        if (world.isClientSide) return true;
+        return door.cycleSkinIndex();
+    }
+
+    /** audit10: 1:1 {@code BlockDoorGeneric.explode} - Zuender schalten fernsteuerbare Tueren um. */
+    @Override
+    public BombReturnCode explode(Level world, BlockPos pos) {
+        BlockEntity be = world.getBlockEntity(pos);
+        if (be instanceof DoorBlockEntity door && !door.isController() && door.getControllerPos() != null) {
+            be = world.getBlockEntity(door.getControllerPos());
+        }
+        if (!(be instanceof DoorBlockEntity door)) return BombReturnCode.ERROR_INCOMPATIBLE;
+        DoorDecl decl = door.getDoorDecl();
+        if (decl == null || !decl.remoteControllable()) return BombReturnCode.ERROR_INCOMPATIBLE;
+        if (door.tryToggle((Player) null)) {
+            return BombReturnCode.TRIGGERED;
+        }
+        return BombReturnCode.ERROR_INCOMPATIBLE;
+    }
 
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<PartRole> PART_ROLE = EnumProperty.create("part_role", PartRole.class);
@@ -61,7 +89,7 @@ public class DoorBlock extends BaseEntityBlock implements IMultiblockController 
         
         DoorDecl decl = DoorDeclRegistry.getById(doorDeclId);
         
-        Supplier<BlockState> phantomSupplier = () -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState();
+        Supplier<BlockState> phantomSupplier = () -> com.hbm_m.block.UniversalMachinePartBlock.doorPart(this);
         
         if (decl != null && decl.getStructureDefinition() != null) {
             DoorDecl.DoorStructureDefinition def = decl.getStructureDefinition();
@@ -94,9 +122,9 @@ public class DoorBlock extends BaseEntityBlock implements IMultiblockController 
            .setValue(OPEN, false));
    }
 
-    private static Map<BlockPos, Supplier<BlockState>> createStructureForDoor(String doorDeclId) {
+    private Map<BlockPos, Supplier<BlockState>> createStructureForDoor(String doorDeclId) {
         Map<BlockPos, Supplier<BlockState>> structureMap = new HashMap<>();
-        Supplier<BlockState> phantomSupplier = () -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState();
+        Supplier<BlockState> phantomSupplier = () -> com.hbm_m.block.UniversalMachinePartBlock.doorPart(this);
 
         int[] dimensions = getDoorDimensions(doorDeclId);
         
@@ -126,6 +154,7 @@ public class DoorBlock extends BaseEntityBlock implements IMultiblockController 
         return false;
     }
 
+    //? if < 1.21.1 {
     @Override
     public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
         return switch (type) {
@@ -133,6 +162,15 @@ public class DoorBlock extends BaseEntityBlock implements IMultiblockController 
             default -> false;
         };
     }
+    //?} else {
+    /*@Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return switch (type) {
+            case LAND, AIR -> state.getValue(OPEN);
+            default -> false;
+        };
+    }
+    *///?}
 
     public static int[] getDoorDimensions(String doorDeclId) {
         DoorDecl decl = DoorDeclRegistry.getById(doorDeclId);
@@ -168,25 +206,46 @@ public class DoorBlock extends BaseEntityBlock implements IMultiblockController 
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        // Клиентский тикер двигает openTicks синхронно с сервером (тиковая
+        // анимация с интерполяцией по partialTick, как в 1.7.10) — иначе
+        // створка дёргает на стыках синк-пакетов.
         if (level.isClientSide) {
-            return null;
+            return createTickerHelper(type, ModBlockEntities.DOOR_ENTITY.get(),
+                    (world, pos, blockState, blockEntity) -> DoorBlockEntity.clientTick(world, pos, blockState, (DoorBlockEntity) blockEntity));
         }
-        return createTickerHelper(type, ModBlockEntities.DOOR_ENTITY.get(), 
+        return createTickerHelper(type, ModBlockEntities.DOOR_ENTITY.get(),
                 (world, pos, blockState, blockEntity) -> DoorBlockEntity.serverTick(world, pos, blockState, (DoorBlockEntity) blockEntity));
     }
 
+    //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (hasScrewdriver(player)) {
+        return hbmOnUse(state, level, pos, player, hand, hit);
+    }
+    //?} else {
+    /*@Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        return hbmOnUse(state, level, pos, player, InteractionHand.MAIN_HAND, hit);
+    }
+    *///?}
+
+    private InteractionResult hbmOnUse(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        BlockEntity be = level.getBlockEntity(pos);
+        DoorBlockEntity doorBE = be instanceof DoorBlockEntity d ? d.getController() : null;
+        if (doorBE == null) return InteractionResult.PASS;
+
+        boolean pickAttempt = !player.isSecondaryUseActive() && (
+                player.getMainHandItem().is(ModItems.SCREWDRIVER.get())
+                || player.getMainHandItem().is(ModItems.SCREWDRIVER_DESH.get()));
+        if (doorBE.isLocked() && pickAttempt) {
+            doorBE.tryToggle(player);
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (!level.isClientSide) {
-            BlockEntity be = level.getBlockEntity(pos);
-            if (be instanceof DoorBlockEntity doorBE) {
-                doorBE.toggle();
-            }
+
+        if (doorBE.tryToggle(player)) {
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.PASS;
     }
 
     private static boolean hasScrewdriver(Player player) {
@@ -206,12 +265,21 @@ public class DoorBlock extends BaseEntityBlock implements IMultiblockController 
         }
         
         BlockEntity be = level.getBlockEntity(pos);
-        boolean isOpen;
+        // Пошаговая коллизия (порт 1.7.10): контроллер отдаёт СВОЮ клетку на текущий
+        // тик (фантомы — свои, см. UniversalMachinePartBlock). Ваниль опрашивает
+        // коллизию поклеточно, поэтому раздавать её обязан каждый блок структуры.
         if (be instanceof DoorBlockEntity doorBE) {
-            isOpen = doorBE.getState() != 0; 
-        } else {
-            isOpen = state.getValue(OPEN);
+            Map<BlockPos, VoxelShape> shapes = doorBE.getProgressCollisionShapes();
+            if (shapes != null) {
+                // null/empty клетка = ретрактнулась (нет в карте) → проходима.
+                // shapes == null (нет символьной схемы) — единственный легаси-путь ниже.
+                VoxelShape cell = shapes.get(BlockPos.ZERO);
+                return cell == null || cell.isEmpty() ? Shapes.empty()
+                        : MultiblockStructureHelper.rotateShape(cell, state.getValue(FACING));
+            }
         }
+
+        boolean isOpen = state.getValue(OPEN);
 
         if (isOpen) {
             DoorDecl decl = DoorDeclRegistry.getById(doorDeclId);
@@ -235,35 +303,41 @@ public class DoorBlock extends BaseEntityBlock implements IMultiblockController 
         }
         
         DoorDecl decl = DoorDeclRegistry.getById(doorDeclId);
-        
+
+        // Рамка выделения = единая рамка всей двери в момент t (перестраивается по
+        // тикам) — для всех дверей с BE. Фантомы возвращают ту же рамку (см.
+        // UniversalMachinePartBlock.getShape), поэтому у двери ОДИН общий контур.
+        BlockEntity be = level.getBlockEntity(pos);
+        if (be instanceof DoorBlockEntity doorBE) {
+            VoxelShape unified = doorBE.getUnifiedSelectionShape();
+            if (unified != null) return unified;
+        }
+
         if (decl != null && decl.isDynamicShape()) {
-            BlockEntity be = level.getBlockEntity(pos);
-            if (be instanceof DoorBlockEntity doorBE) {
-                return generateDynamicFullShape(state, level, pos, doorBE);
-            }
+            return generateDynamicFullShape(state, level, pos);
         }
 
         return this.shapeCache.computeIfAbsent(state.getValue(FACING),
                 facing -> getStructureHelper().generateShapeFromParts(facing));
     }
 
-    private VoxelShape generateDynamicFullShape(BlockState state, BlockGetter level, BlockPos pos, DoorBlockEntity doorBE) {
+    /** Статичный fallback (нет BE — например, item-форма): полная закрытая структура. */
+    private VoxelShape generateDynamicFullShape(BlockState state, BlockGetter level, BlockPos pos) {
         Direction facing = state.getValue(FACING);
-        DoorDecl decl = doorBE.getDoorDecl();
+        DoorDecl decl = DoorDeclRegistry.getById(doorDeclId);
         if (decl == null || decl.getStructureDefinition() == null) return Shapes.empty();
-    
+
         VoxelShape combined = Shapes.empty();
-        boolean isOpen = doorBE.getState() != 0;
-        Map<BlockPos, VoxelShape> currentMap = isOpen ? decl.getStructureDefinition().getOpenShapes() : decl.getStructureDefinition().getClosedShapes();
-    
+        Map<BlockPos, VoxelShape> currentMap = decl.getStructureDefinition().getClosedShapes();
+
         for (Map.Entry<BlockPos, VoxelShape> entry : currentMap.entrySet()) {
             VoxelShape partShape = entry.getValue();
             if (partShape.isEmpty()) continue;
-    
+
             BlockPos relativePos = entry.getKey();
             BlockPos rotatedPos = MultiblockStructureHelper.rotate(relativePos, facing);
             VoxelShape rotatedShape = MultiblockStructureHelper.rotateShape(partShape, facing);
-            
+
             combined = Shapes.or(combined, rotatedShape.move(rotatedPos.getX(), rotatedPos.getY(), rotatedPos.getZ()));
         }
         return combined.optimize();
@@ -339,10 +413,31 @@ public class DoorBlock extends BaseEntityBlock implements IMultiblockController 
     }
 
     @Override
+    public void onProjectileHit(Level level, BlockState state, net.minecraft.world.phys.BlockHitResult hit,
+                                net.minecraft.world.entity.projectile.Projectile projectile) {
+        com.hbm_m.compat.sbw.SbwCompat.onDoorHit(level, hit.getBlockPos(), projectile);
+    }
+
+    // BlockDummyable.onBlockHarvested also drops the door with an unsuitable tool.
+    @Override
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos,
+            net.minecraft.world.entity.player.Player player, boolean willHarvest, net.minecraft.world.level.material.FluidState fluid) {
+        boolean removed = super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+        if (removed && !level.isClientSide && !willHarvest && !player.getAbilities().instabuild && !(this instanceof BlastDoorBlock)) {
+            Block.dropResources(state, level, pos);
+        }
+        return removed;
+    }
+
+    @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!state.is(newState.getBlock()) && !level.isClientSide) {
-            Direction facing = state.getValue(FACING);
-            structureHelper.destroyStructure(level, pos, facing);
+        if (!state.is(newState.getBlock())) {
+            if (level.isClientSide) {
+                com.hbm_m.platform.CommonRenderHooks.onMultiblockPartRemoved(level, pos, pos);
+            } else {
+                Direction facing = state.getValue(FACING);
+                structureHelper.destroyStructure(level, pos, facing);
+            }
         }
         super.onRemove(state, level, pos, newState, isMoving);
     }
@@ -375,4 +470,13 @@ public class DoorBlock extends BaseEntityBlock implements IMultiblockController 
     public VoxelShape getBlockSupportShape(BlockState pState, BlockGetter pLevel, BlockPos pPos) {
         return Shapes.empty();
     }
+
+    //? if >1.20.1 {
+    /*public static final com.mojang.serialization.MapCodec<DoorBlock> CODEC = simpleCodec(props -> new DoorBlock(props, "large_vehicle_door"));
+
+    @Override
+    protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.BaseEntityBlock> codec() {
+        return CODEC;
+    }
+    *///?}
 }

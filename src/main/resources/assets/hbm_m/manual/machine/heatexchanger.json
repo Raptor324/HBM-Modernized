@@ -1,0 +1,13 @@
+{
+	"name": "Heat Exchanging Heater",
+	"icon": [
+		"hbm:tile.heater_heatex",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.heater_heatex"
+		]
+	]
+}

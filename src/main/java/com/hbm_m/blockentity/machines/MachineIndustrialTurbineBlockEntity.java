@@ -10,6 +10,9 @@ import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.interfaces.IEnergyModeHolder;
 import com.hbm_m.inventory.fluid.ModFluids;
 import com.hbm_m.inventory.fluid.tank.FluidTank;
+import com.hbm_m.inventory.fluid.FluidType;
+import com.hbm_m.inventory.fluid.trait.FT_Coolable;
+import com.hbm_m.inventory.fluid.trait.FT_Coolable.CoolingType;
 import com.hbm_m.sound.ClientSoundBootstrap;
 import com.hbm_m.sound.ModSounds;
 
@@ -24,66 +27,67 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-//? if forge {
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
+import com.hbm_m.platform.HbmCap;
+import com.hbm_m.platform.LazyCap;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
-//? if fabric {
-/*import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-*///?}
+import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 
 /**
  * Industrial Turbine BlockEntity - converts steam to energy (HE).
- * Kein Inventar/GUI - Dampf kommt ausschließlich über Rohre an den UNIVERSAL_CONNECTOR-
- * Phantomblöcken der Multiblock-Struktur an (gleiches Prinzip wie bei Chungus).
+ * No inventory/GUI - steam arrives exclusively via pipes at the UNIVERSAL_CONNECTOR
+ * phantom blocks of the multiblock structure (same principle as Chungus).
  *
- * Stats:
- * - Steam tank: 64,000 mB (input)
- * - Spent steam tank: 64,000 mB (output)
- * - Energy output: up to 500 HE/t depending on steam type
+ * Steam throughput, output fluid, and energy come from the respective steam's
+ * {@code FT_Coolable} trait, as in the original ({@code TileEntityTurbineBase}). Thus the output is
+ * the next lower tier, not always spent steam - enabling a cascade: ultra-dense steam to
+ * super-dense steam to dense steam to steam to spent steam. The ratios come from there as well
+ * (steam converts 100 mB to 1 mB spent steam, the hotter tiers 1 to 10).
+ * <p>
+ * Consumption per tick: 20% of tank contents ({@code consumptionPercent}), efficiency 1.0.
+ * <p>
+ * <p><b>The lever</b> cycles the steam tier as in the original - and because this turbine has
+ * {@code doesResizeCompressor() == true}, <b>the tanks shrink to one-tenth each step</b>.
+ * This is not a side effect, it is the whole point: hotter steam carries much more energy per
+ * millibucket, so less volume is needed. When resetting back to regular steam, the tanks
+ * expand 1000x again.</p>
+ *
+ * <p>Switching is only allowed when idle.</p>
  */
 @SuppressWarnings("UnstableApiUsage")
 public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
-        implements IEnergyModeHolder, IFluidStandardReceiverMK2, IFluidStandardSenderMK2 {
+        implements IEnergyModeHolder, IFluidStandardReceiverMK2, IFluidStandardSenderMK2,
+        com.hbm_m.api.redstoneoverradio.IRORValueProvider {
 
-    // Capacity constants
-    private static final long ENERGY_CAPACITY = 500_000L;
-    private static final long ENERGY_EXTRACT_RATE = 10_000L;
-    private static final int STEAM_CAPACITY = 64_000;
-    private static final int SPENT_STEAM_CAPACITY = 64_000;
+    // Original TileEntityTurbineBase: no storage, powerBuffer is this tick's output
+    private static final long ENERGY_CAPACITY = 0L;
+    private static final long ENERGY_EXTRACT_RATE = Long.MAX_VALUE;
+    /** Original {@code inputTankSize} / {@code outputTankSize}. */
+    private static final int STEAM_CAPACITY = 750_000;
+    private static final int SPENT_STEAM_CAPACITY = 3_000_000;
 
     // Conversion constants
-    private static final double CONSUMPTION_PERCENT = 0.2D; // Anteil des Tankinhalts, der pro Tick verbraucht wird
-    private static final long ENERGY_PER_MB_STEAM = 100;    // HE per mB of steam (regular)
-    private static final long ENERGY_PER_MB_HOT = 200;      // HE per mB of hot steam
-    private static final long ENERGY_PER_MB_SUPERHOT = 400;  // HE per mB of super hot steam
-    private static final long ENERGY_PER_MB_ULTRAHOT = 800;  // HE per mB of ultra hot steam
+    private static final double CONSUMPTION_PERCENT = 0.2D; // Fraction of tank contents consumed per tick
+    /** Original: {@code TileEntityMachineIndustrialTurbine.efficiency = 1D}. */
+    private static final double EFFICIENCY = 1.0D;
 
-    // Flywheel (Spin-up/Spin-down-Trägheit der Turbine). Werte sind an ENERGY_CAPACITY angepasst
-    // und ggf. beim Playtesting nachzujustieren.
-    private static final double FLYWHEEL_MAX_ENERGY = ENERGY_CAPACITY * 4.0;
+    // Original flywheel: FLYWHEEL_MAX_ENERGY = 0.5e8 ("aka flywheel mass")
+    private static final double FLYWHEEL_MAX_ENERGY = 0.5e8;
     private double spin = 0.0;
     private long flywheelEnergy = 0L;
     private long maxPower = 0L;
+    public long lastPowerTarget = 0L;
+    public long powerBuffer = 0L;
+    public float rotor;
+    public float lastRotor;
 
     // Fluid tanks
     private final FluidTank steamTank;
     private final FluidTank spentSteamTank;
 
-    //? if forge {
-    private LazyOptional<IFluidHandler> lazySteamHandler;
-    private LazyOptional<IFluidHandler> lazySpentHandler;
-    //?}
+    private TurbineFluidHandler ports;
 
-    //? if fabric {
-    /*private final Storage<FluidVariant> steamStorage;
-    private final Storage<FluidVariant> spentStorage;
-    *///?}
 
     private boolean isActive = false;
     private float anim = 0.0F;
@@ -93,31 +97,25 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
         super(ModBlockEntities.INDUSTRIAL_TURBINE_BE.get(), pos, state,
               0, ENERGY_CAPACITY, 0L, ENERGY_EXTRACT_RATE);
 
-        // Standardmäßig auf normalen Dampf konformiert (wie spentSteamTank auf SPENTSTEAM), damit das
-        // Fluid-Netzwerk den Tank sofort erkennt, statt erst nach dem ersten manuellen Einfüllen
-        // (UniversalMachinePartBlockEntity#collectControllerFluidTypes ignoriert Tanks ohne Typ).
+        // Configured to normal steam by default (just like spentSteamTank to SPENTSTEAM) so the
+        // fluid network recognizes the tank immediately rather than only after the first manual fill
+        // (UniversalMachinePartBlockEntity#collectControllerFluidTypes ignores untyped tanks).
         this.steamTank = new FluidTank(ModFluids.STEAM.getSource(), STEAM_CAPACITY);
         this.spentSteamTank = new FluidTank(ModFluids.SPENTSTEAM.getSource(), SPENT_STEAM_CAPACITY);
 
-        //? if forge {
-        this.lazySteamHandler = LazyOptional.empty();
-        this.lazySpentHandler = LazyOptional.empty();
-        //?}
-        //? if fabric {
-        /*this.steamStorage = new TankStorage(steamTank, true, false);
-        this.spentStorage = new TankStorage(spentSteamTank, false, true);
-        *///?}
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, MachineIndustrialTurbineBlockEntity be) {
         be.prevAnim = be.anim;
 
         if (level.isClientSide()) {
-            if (be.isActive) {
-                be.anim += 0.15F;
-                if (be.anim > (float) (Math.PI * 2.0)) {
-                    be.anim -= (float) (Math.PI * 2.0);
-                }
+            // Original onClientTick: rotational speed from flywheel
+            be.lastRotor = be.rotor;
+            float speed = be.spin >= 0.5 ? 30 : (float) (Math.pow(be.spin * 2, 0.5) * 30);
+            be.rotor += speed;
+            if (be.rotor >= 360) {
+                be.lastRotor -= 360;
+                be.rotor -= 360;
             }
             ClientSoundBootstrap.updateSound(be, be.spin > 0.001D,
                     () -> be.createLoopingSoundReflect(ModSounds.LARGE_TURBINE.get()));
@@ -126,74 +124,137 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
 
         be.ensureNetworkInitialized();
 
-        boolean wasActive = be.isActive;
-
         be.processTurbine();
 
         // Push energy to network
         if (be.energy > 0 && level.getGameTime() % 10L == 0L) {
             be.updateEnergyDelta(be.getEnergyStored());
         }
-
-        if (wasActive != be.isActive) {
-            be.setChanged();
-            be.sendUpdateToClient();
-        }
     }
 
+    /**
+     * 1:1 port of {@code onLeverPull} with {@code doesResizeCompressor() == true}: advances to the
+     * next steam tier and scales tank capacities accordingly.
+     *
+     * @return false if currently operating
+     */
+    public boolean pullLever() {
+        if (operational) return false;
+
+        var in = steamTank.getTankType();
+
+        if (in == ModFluids.STEAM.getSource()) {
+            steamTank.setTankType(ModFluids.HOTSTEAM.getSource());
+            spentSteamTank.setTankType(ModFluids.STEAM.getSource());
+            shrinkTanks();
+        } else if (in == ModFluids.HOTSTEAM.getSource()) {
+            steamTank.setTankType(ModFluids.SUPERHOTSTEAM.getSource());
+            spentSteamTank.setTankType(ModFluids.HOTSTEAM.getSource());
+            shrinkTanks();
+        } else if (in == ModFluids.SUPERHOTSTEAM.getSource()) {
+            steamTank.setTankType(ModFluids.ULTRAHOTSTEAM.getSource());
+            spentSteamTank.setTankType(ModFluids.SUPERHOTSTEAM.getSource());
+            shrinkTanks();
+        } else if (in == ModFluids.ULTRAHOTSTEAM.getSource()) {
+            steamTank.setTankType(ModFluids.STEAM.getSource());
+            spentSteamTank.setTankType(ModFluids.SPENTSTEAM.getSource());
+            // Original: times 1000 - back to full size.
+            steamTank.changeTankSize(steamTank.getMaxFill() * 1000);
+            spentSteamTank.changeTankSize(spentSteamTank.getMaxFill() * 1000);
+        } else {
+            steamTank.setTankType(ModFluids.STEAM.getSource());
+            spentSteamTank.setTankType(ModFluids.SPENTSTEAM.getSource());
+        }
+
+        setChanged();
+        sendUpdateToClient();
+        return true;
+    }
+
+    /** Original: {@code changeTankSize(getMaxFill() / 10)} on each step up. */
+    private void shrinkTanks() {
+        steamTank.changeTankSize(Math.max(1, steamTank.getMaxFill() / 10));
+        spentSteamTank.changeTankSize(Math.max(1, spentSteamTank.getMaxFill() / 10));
+    }
+
+    /** Original: {@code operational} - not a toggle, indicates whether steam is currently being processed. */
+    private boolean operational = false;
+
+    public boolean isOperational() { return operational; }
+
     private void processTurbine() {
-        // 1. Dampf verbrauchen (20% des aktuellen Tankinhalts/Tick) und Energie-Potential in das Flywheel laden.
-        if (steamTank.getFill() > 0 && steamTank.getTankType() != null) {
-            long energyPerMb = getEnergyPerMb();
-            if (energyPerMb > 0) {
-                int steamAvailable = steamTank.getFill();
-                int steamToConsume = Math.min((int) Math.ceil(steamAvailable * CONSUMPTION_PERCENT), steamAvailable);
+        operational = false;
+        // 1. Consume steam (20% of current tank contents/tick) and charge energy potential into the flywheel.
+        //
+        // 1:1 from TileEntityTurbineBase: conversion ratio, output fluid, and energy come from the
+        // steam's FT_Coolable trait. Thus the output is the next lower steam tier (coolsTo), not
+        // always spent steam - enabling a turbine cascade (ultra-dense -> super-dense -> dense -> steam -> spent steam).
+        FT_Coolable trait = FluidType.getTrait(steamTank.getTankType(), FT_Coolable.class);
+        boolean valid = false;
 
-                int spentSpace = spentSteamTank.getMaxFill() - spentSteamTank.getFill();
-                steamToConsume = Math.min(steamToConsume, spentSpace);
+        if (trait != null && trait.amountReq > 0 && trait.amountProduced > 0) {
+            double eff = trait.getEfficiency(CoolingType.TURBINE) * EFFICIENCY;
 
-                if (steamToConsume > 0) {
-                    steamTank.drainMb(steamToConsume);
-                    spentSteamTank.fillMb(ModFluids.SPENTSTEAM.getSource(), steamToConsume);
+            if (eff > 0) {
+                valid = true;
+                spentSteamTank.setTankType(trait.coolsTo);
 
-                    maxPower = steamToConsume * energyPerMb;
-                    flywheelEnergy += maxPower;
+                int available = steamTank.getFill();
+                int inputOps = (int) (Math.min(Math.ceil(available * CONSUMPTION_PERCENT), available) / trait.amountReq);
+                int outputOps = (spentSteamTank.getMaxFill() - spentSteamTank.getFill()) / trait.amountProduced;
+                int ops = Math.min(inputOps, outputOps);
+
+                if (ops > 0) {
+                    operational = true;
+                    steamTank.drainMb(ops * trait.amountReq);
+                    spentSteamTank.fillMb(trait.coolsTo, ops * trait.amountProduced);
+
+                    // Original generatePower: target power from full tank capacity, flywheel += yield
+                    int maxOps = (int) Math.ceil((steamTank.getMaxFill() * CONSUMPTION_PERCENT) / trait.amountReq);
+                    maxPower = (long) (maxOps * trait.heatEnergy * eff);
+                    flywheelEnergy += (long) (ops * trait.heatEnergy * eff);
                 }
             }
         }
 
-        // 2. Flywheel-Trägheit: die Turbine fährt hoch/runter statt sofort volle Leistung zu liefern.
-        spin = flywheelEnergy / FLYWHEEL_MAX_ENERGY;
-
-        long energySpace = Math.max(0L, getMaxEnergyStored() - getEnergyStored());
-        long potentialOutput = (long) (Math.max(spin, 0.05D) * maxPower);
-        long output = Math.min(Math.min(potentialOutput, flywheelEnergy), energySpace);
-
-        boolean generating = output > 0;
-        if (generating) {
-            flywheelEnergy -= output;
-            setEnergyStored(getEnergyStored() + output);
-            setChanged();
-            sendUpdateToClient();
+        if (!valid) {
+            spentSteamTank.setTankType(ModFluids.NONE.getSource());
         }
 
-        isActive = generating || flywheelEnergy > 0;
+        // Original onServerTick
+        boolean wasSpinning = spin > 0;
+        spin = (double) flywheelEnergy / FLYWHEEL_MAX_ENERGY;
+        lastPowerTarget = Math.min((long) (Math.max(spin, 0.05) * maxPower), flywheelEnergy);
+        flywheelEnergy -= lastPowerTarget;
+        powerBuffer = lastPowerTarget;
+
+        // getPower() == getMaxPower() == powerBuffer
+        this.capacity = powerBuffer;
+        this.energy = powerBuffer;
+
+        isActive = spin > 0;
+        // P6: РїР°РєРµС‚ РєР»РёРµРЅС‚Сѓ С‚РѕР»СЊРєРѕ РїСЂРё РёР·РјРµРЅРµРЅРёРё РѕС‚СЂРёСЃРѕРІС‹РІР°РµРјРѕРіРѕ СЃРѕСЃС‚РѕСЏРЅРёСЏ (РІРєР»СЋС‡Р°СЏ Р±Р°РєРё РґР»СЏ ILookOverlay)
+        long tankHash = (((long) steamTank.getFill() * 31L + steamTank.getMaxFill()) * 31L + steamTank.getTankType().hashCode())
+                ^ (((long) spentSteamTank.getFill() * 31L + spentSteamTank.getMaxFill()) * 31L + spentSteamTank.getTankType().hashCode());
+        syncIfStateChanged(powerBuffer,
+                Double.doubleToLongBits(spin) ^ (isActive ? 0x1L : 0L) ^ (operational ? 0x2L : 0L) ^ tankHash);
     }
 
-    private long getEnergyPerMb() {
-        return getEnergyPerMb(steamTank.getTankType());
-    }
-
-    private long getEnergyPerMb(net.minecraft.world.level.material.Fluid fluid) {
-        if (fluid == ModFluids.ULTRAHOTSTEAM.getSource()) return ENERGY_PER_MB_ULTRAHOT;
-        if (fluid == ModFluids.SUPERHOTSTEAM.getSource()) return ENERGY_PER_MB_SUPERHOT;
-        if (fluid == ModFluids.HOTSTEAM.getSource()) return ENERGY_PER_MB_HOT;
-        if (fluid == ModFluids.STEAM.getSource()) return ENERGY_PER_MB_STEAM;
-        return 0;
+    /**
+     * Acceptance check for the fluid handler. Must enforce the same condition as processing
+     * since switching to {@link FT_Coolable} - otherwise the turbine accepts steam that it
+     * cannot subsequently process.
+     */
+    private boolean acceptsAsSteam(net.minecraft.world.level.material.Fluid fluid) {
+        FT_Coolable trait = FluidType.getTrait(fluid, FT_Coolable.class);
+        return trait != null
+                && trait.amountReq > 0
+                && trait.amountProduced > 0
+                && trait.getEfficiency(CoolingType.TURBINE) > 0;
     }
 
     public void drops() {
-        // Kein Inventar - nichts zu droppen.
+        // No inventory - nothing to drop.
     }
 
     @Override
@@ -214,7 +275,7 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return null; // Kein GUI - Dampf läuft ausschließlich über Rohrverbindungen.
+        return null; // No GUI - steam flows exclusively via pipe connections.
     }
 
     @Override
@@ -222,7 +283,7 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
         return 2; // OUTPUT only, so the energy network treats this as a generator.
     }
 
-    // --- MK2 Fluid-Netzwerk (UNIVERSAL_CONNECTOR-Phantomblöcke der Multiblock-Struktur) ---
+    // --- MK2 fluid network (UNIVERSAL_CONNECTOR phantom blocks of the multiblock structure) ---
 
     @Override
     public FluidTank[] getAllTanks() {
@@ -258,37 +319,32 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
         return isActive;
     }
 
-    /** 0.0 = Flywheel steht, 1.0 = volle Drehzahl. Steuert Sound-Pitch/Volume und Anim-Geschwindigkeit. */
+    /** 0.0 = flywheel stopped, 1.0 = full speed. Controls sound pitch/volume and animation speed. */
     public double getSpin() {
         return spin;
     }
 
-    private static final String TURBINE_LOOP_SOUND_FACTORY = "com.hbm_m.client.sound.TurbineLoopSoundFactory";
 
-    //? if forge {
     @OnlyIn(Dist.CLIENT)
-    //?}
-    //? if fabric {
-    /*@Environment(EnvType.CLIENT)*///?}
     private Object createLoopingSoundReflect(SoundEvent sound) {
-        try {
-            return Class.forName(TURBINE_LOOP_SOUND_FACTORY)
-                    .getMethod("create", MachineIndustrialTurbineBlockEntity.class, SoundEvent.class)
-                    .invoke(null, this, sound);
-        } catch (ReflectiveOperationException e) {
-            throw new RuntimeException(e);
-        }
+        // РљР»РёРµРЅС‚СЃРєР°СЏ loop-С„Р°Р±СЂРёРєР° С‡РµСЂРµР· Р·РІСѓРєРѕРІРѕР№ РјРѕСЃС‚ (Р±РµР· СЂРµС„Р»РµРєСЃРёРё).
+        return com.hbm_m.sound.ClientSoundBootstrap.createTurbineLoop(this, sound);
     }
 
     public float getAnim(float partialTicks) {
         return prevAnim + (anim - prevAnim) * partialTicks;
     }
 
+    /** Rotor angle in degrees (Original RenderIndustrialTurbine). */
+    public float getRotor(float partialTicks) {
+        return lastRotor + (rotor - lastRotor) * partialTicks;
+    }
+
     // --- NBT ---
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries);
         steamTank.writeToNBT(tag, "steam");
         spentSteamTank.writeToNBT(tag, "spent");
         tag.putBoolean("active", isActive);
@@ -297,11 +353,12 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
         tag.putLong("flywheelEnergy", flywheelEnergy);
         tag.putLong("maxPower", maxPower);
         tag.putDouble("spin", spin);
+        tag.putLong("power", powerBuffer);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
         steamTank.readFromNBT(tag, "steam");
         spentSteamTank.readFromNBT(tag, "spent");
         isActive = tag.getBoolean("active");
@@ -310,32 +367,34 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
         flywheelEnergy = tag.getLong("flywheelEnergy");
         maxPower = tag.getLong("maxPower");
         spin = tag.getDouble("spin");
+        powerBuffer = tag.getLong("power");
     }
 
     // --- Capabilities ---
 
-    //? if forge {
-    @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.FLUID_HANDLER) {
-            // UP = spent output, остальное = steam input
-            if (side == Direction.UP) return lazySpentHandler.cast();
-            return lazySteamHandler.cast();
-        }
-        return super.getCapability(cap, side);
-    }
-
     @Override
     protected void setupFluidCapability() {
-        lazySteamHandler = LazyOptional.of(() -> new SteamInputHandler(this));
-        lazySpentHandler = LazyOptional.of(() -> new SpentSteamOutputHandler(this));
+        ports = new TurbineFluidHandler(new SteamInputHandler(this), new SpentSteamOutputHandler(this));
+        setFluidHandler(ports);
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        lazySteamHandler.invalidate();
-        lazySpentHandler.invalidate();
+    public <T> LazyCap<T> getHbmCapability(HbmCap<T> cap, @Nullable Direction side) {
+        if (cap == HbmCap.FLUID_HANDLER && side != null && ports != null) return ports.port(side).cast();
+        return super.getHbmCapability(cap, side);
+    }
+
+    @Override
+    public @Nullable Object getFluidHandler(@Nullable Direction side) {
+        if (side != null && ports != null) return ports.port(side).orElse(null);
+        return super.getFluidHandler(side);
+    }
+
+    @Override
+    public void invalidateHbmCaps() {
+        super.invalidateHbmCaps();
+        if (ports != null) ports.invalidate();
+        ports = null;
     }
 
     private static class SteamInputHandler implements IFluidHandler {
@@ -360,12 +419,12 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
 
         @Override
         public boolean isFluidValid(int tank, @NotNull net.minecraftforge.fluids.FluidStack stack) {
-            return be.getEnergyPerMb(stack.getFluid()) > 0;
+            return be.acceptsAsSteam(stack.getFluid());
         }
 
         @Override
         public int fill(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
-            if (resource.isEmpty() || be.getEnergyPerMb(resource.getFluid()) <= 0) return 0;
+            if (resource.isEmpty() || !be.acceptsAsSteam(resource.getFluid())) return 0;
             if (be.steamTank.getFill() > 0 && be.steamTank.getTankType() != resource.getFluid()) return 0;
             int space = be.steamTank.getMaxFill() - be.steamTank.getFill();
             int toFill = Math.min(space, resource.getAmount());
@@ -441,93 +500,48 @@ public class MachineIndustrialTurbineBlockEntity extends BaseMachineBlockEntity
             return drained;
         }
     }
-    //?}
 
-    //? if fabric {
-    /*@Nullable
-    public Storage<FluidVariant> getFluidStorage(@Nullable Direction side) {
-        // UP: spent out, иначе steam in
-        if (side == Direction.UP) return spentStorage;
-        return steamStorage;
-    }
-    *///?}
 
 
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
         return new net.minecraft.world.phys.AABB(
-                worldPosition.offset(-2, -1, -4),
-                worldPosition.offset(3, 4, 8)
+            worldPosition.getX() - 3, worldPosition.getY(), worldPosition.getZ() - 3,
+            worldPosition.getX() + 4, worldPosition.getY() + 3, worldPosition.getZ() + 4
         );
     }
 
-    //? if fabric {
-    /*@SuppressWarnings("UnstableApiUsage")
-    private static final class TankStorage extends SnapshotParticipant<TankStorage.Snapshot>
-            implements SingleSlotStorage<FluidVariant> {
+    // Р­РЅРµСЂРіРѕРїРѕСЂС‚С‹ РјСѓР»СЊС‚РёР±Р»РѕРєР°: РїРѕР·РёС†РёРё С„Р°РЅС‚РѕРјРѕРІ СЃС‚СЂСѓРєС‚СѓСЂС‹, СЂР°РЅРµРµ СЂРµРіРёСЃС‚СЂРёСЂРѕРІР°РІС€РёРµСЃСЏ Р±Р»РѕРєРѕРј.
+    // РЇРґСЂРѕ (worldPosition) РїРѕРґРїРёСЃС‹РІР°РµС‚СЃСЏ РІ BaseMachineBlockEntity.ensureNetworkInitialized().
+    @Override
+    protected BlockPos[] getExtraEnergyPorts() {
+        if (level == null || level.isClientSide) return new BlockPos[0];
+        if (!(getBlockState().getBlock() instanceof com.hbm_m.block.machines.MachineIndustrialTurbineBlock block)) return new BlockPos[0];
 
-        private static final long DROPLETS_PER_MB = 81L;
+        var helper = block.getStructureHelper();
+        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
 
-        private final FluidTank tank;
-        private final boolean allowInsert;
-        private final boolean allowExtract;
-
-        private TankStorage(FluidTank tank, boolean allowInsert, boolean allowExtract) {
-            this.tank = tank;
-            this.allowInsert = allowInsert;
-            this.allowExtract = allowExtract;
-        }
-
-        @Override
-        public long insert(FluidVariant resource, long maxAmount, TransactionContext transaction) {
-            if (!allowInsert) return 0;
-            if (resource.isBlank() || maxAmount <= 0) return 0;
-
-            long spaceMb = tank.getMaxFill() - tank.getFill();
-            if (spaceMb <= 0) return 0;
-
-            if (tank.getFill() > 0 && tank.getTankType() != resource.getFluid()) {
-                return 0;
+        java.util.List<BlockPos> ports = new java.util.ArrayList<>();
+        for (BlockPos localPos : helper.getStructureMap().keySet()) {
+            if (helper.resolvePartRole(localPos, block).canReceiveEnergy()) {
+                ports.add(helper.getRotatedPos(worldPosition, localPos, facing));
             }
-
-            long toFillMb = Math.min(spaceMb, maxAmount / DROPLETS_PER_MB);
-            if (toFillMb <= 0) return 0;
-
-            updateSnapshots(transaction);
-            if (tank.getTankType() == net.minecraft.world.level.material.Fluids.EMPTY) {
-                tank.setTankType(resource.getFluid());
-            }
-            tank.fill(tank.getFill() + (int) toFillMb);
-            return toFillMb * DROPLETS_PER_MB;
         }
-
-        @Override
-        public long extract(FluidVariant resource, long maxAmount, TransactionContext transaction) {
-            if (!allowExtract) return 0;
-            if (resource.isBlank() || maxAmount <= 0) return 0;
-            if (tank.getFill() <= 0) return 0;
-            if (tank.getTankType() != resource.getFluid()) return 0;
-
-            long toDrainMb = Math.min(tank.getFill(), (int) (maxAmount / DROPLETS_PER_MB));
-            if (toDrainMb <= 0) return 0;
-
-            updateSnapshots(transaction);
-            tank.fill(tank.getFill() - (int) toDrainMb);
-            return toDrainMb * DROPLETS_PER_MB;
-        }
-
-        @Override public boolean isResourceBlank() { return tank.getFill() <= 0 || tank.getTankType() == net.minecraft.world.level.material.Fluids.EMPTY; }
-        @Override public FluidVariant getResource() { return isResourceBlank() ? FluidVariant.blank() : FluidVariant.of(tank.getTankType()); }
-        @Override public long getAmount() { return (long) tank.getFill() * DROPLETS_PER_MB; }
-        @Override public long getCapacity() { return (long) tank.getMaxFill() * DROPLETS_PER_MB; }
-
-        @Override protected Snapshot createSnapshot() { return new Snapshot(tank.getTankType(), tank.getFill()); }
-        @Override protected void readSnapshot(Snapshot snapshot) {
-            tank.setTankType(snapshot.type);
-            tank.fill(snapshot.amountMb);
-        }
-        @Override protected void onFinalCommit() {}
-
-        private record Snapshot(net.minecraft.world.level.material.Fluid type, int amountMb) {}
+        return ports.toArray(new BlockPos[0]);
     }
-    *///?}
+    // в”Ђв”Ђ Redstone-over-Radio (1:1 TileEntityMachineIndustrialTurbine) в”Ђв”Ђ
+
+    @Override
+    public String[] getFunctionInfo() {
+        return new String[] {
+                PREFIX_VALUE + "output",
+                PREFIX_VALUE + "flywheel"
+        };
+    }
+
+    @Override
+    public String provideRORValue(String name) {
+        if ((PREFIX_VALUE + "output").equals(name))   return "" + (int) this.powerBuffer;
+        if ((PREFIX_VALUE + "flywheel").equals(name)) return "" + (int) (spin * 100);
+        return null;
+    }
 }

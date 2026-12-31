@@ -26,7 +26,7 @@ public interface IFluidStandardReceiverMK2 extends IFluidReceiverMK2 {
         if (fluid == null || fluid == Fluids.EMPTY || fluid == ModFluids.NONE.getSource()) return false;
         Fluid cfg = t.getTankType();
         if (t.getFill() <= 0 && !FluidTank.isFluidTypeExplicitlySet(cfg)) {
-            return true;
+            return !t.isStrictType();
         }
         return VanillaFluidEquivalence.sameSubstance(cfg, fluid);
     }
@@ -41,6 +41,16 @@ public interface IFluidStandardReceiverMK2 extends IFluidReceiverMK2 {
 
     static long receiverFillReceivingTankMb(FluidTank t, Fluid networkFluid, long amountMb) {
         if (amountMb <= 0) return 0L;
+        // MK2 callers have checked the network pressure. The container fill API only accepts zero pressure.
+        if (t.getPressure() != 0) {
+            if (!FluidTank.isFluidTypeExplicitlySet(t.getTankType())
+                    || !VanillaFluidEquivalence.sameSubstance(t.getTankType(), networkFluid)) return 0L;
+            int before = t.getFill();
+            int accepted = (int) Math.min(amountMb, t.getMaxFill() - before);
+            if (accepted <= 0) return 0L;
+            t.setFill(before + accepted);
+            return t.getFill() - before;
+        }
         long done = 0L;
         long left = amountMb;
         Fluid fillFluid = receiverResolveFillFluid(t, networkFluid);

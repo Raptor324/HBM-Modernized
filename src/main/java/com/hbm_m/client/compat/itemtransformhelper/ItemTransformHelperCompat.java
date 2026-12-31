@@ -1,5 +1,4 @@
-//? if forge {
-package com.hbm_m.client.compat;
+package com.hbm_m.client.compat.itemtransformhelper;
 
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.main.MainRegistry;
@@ -9,13 +8,20 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraftforge.client.model.BakedModelWrapper;
+
+//? if forge {
 import net.minecraftforge.fml.ModList;
+//?} else {
+/*import net.neoforged.fml.ModList;
+*///?}
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
  * Item Transform Helper wraps every {@link BakedModel} in a thin delegate that does not forward
@@ -24,6 +30,7 @@ import java.util.Map;
  * after baking (always, not only when ITH is loaded) so BEWLR display transforms behave the same
  * with or without the helper mod.
  */
+@OnlyIn(Dist.CLIENT)
 public final class ItemTransformHelperCompat {
 
     private static final String MOD_ID = "itemtransformhelper";
@@ -48,10 +55,11 @@ public final class ItemTransformHelperCompat {
     /**
      * Run on {@link net.minecraftforge.client.event.ModelEvent.BakingCompleted} (LOWEST), after ITH.
      */
-    public static void installDisplayTransformGuards(Map<ResourceLocation, BakedModel> models) {
-        Map<ResourceLocation, BakedModel> replacements = new HashMap<>();
-        for (Map.Entry<ResourceLocation, BakedModel> entry : models.entrySet()) {
-            if (!RefStrings.MODID.equals(entry.getKey().getNamespace())) {
+    // Generic key type: ResourceLocation on 1.20.1, ModelResourceLocation on 1.21.1.
+    public static <K> void installDisplayTransformGuards(Map<K, BakedModel> models) {
+        Map<K, BakedModel> replacements = new HashMap<>();
+        for (Map.Entry<K, BakedModel> entry : models.entrySet()) {
+            if (!RefStrings.MODID.equals(com.hbm_m.platform.LoaderHooks.getModelId(entry.getKey()).getNamespace())) {
                 continue;
             }
             BakedModel baked = entry.getValue();
@@ -137,6 +145,20 @@ public final class ItemTransformHelperCompat {
             return missile.getBewlrDisplayTransforms();
         }
         return meshDelegate.getTransforms();
+    }
+
+    /**
+     * Returns {@code true} when the pipeline applies display transforms to
+     * {@code PoseStack} prior to {@code renderByItem}. When Item Transform Helper's
+     * {@code ItemModelFlexibleCamera} sits above {@link HbmItemDisplayWrapper}, it
+     * delegates {@code applyTransform} to the default {@code getTransforms()}
+     * handler, so applying transforms again in BEWLR would double-scale the item.
+     */
+    public static boolean pipelineAppliesDisplayTransforms(@Nullable BakedModel displayModel) {
+        if (!isLoaded() || displayModel == null) {
+            return false;
+        }
+        return peelIthWrapper(displayModel) != displayModel;
     }
 
     @Nullable
@@ -324,4 +346,3 @@ public final class ItemTransformHelperCompat {
         }
     }
 }
-//?}

@@ -37,7 +37,8 @@ public class FluidTankModePacket implements C2SPacket {
             if (!(context.getPlayer() instanceof ServerPlayer player)) return;
 
             ServerLevel level = player.serverLevel();
-            BlockEntity be    = level.getBlockEntity(msg.pos);
+            BlockEntity be    = ModPacketHandler.blockEntityAt(player, msg.pos);
+            if (be == null || !com.hbm_m.inventory.menu.MenuReach.canReach(player, msg.pos, player.level().getBlockState(msg.pos))) return;
 
             if (be instanceof MachineFluidTankBlockEntity fluidTank) {
                 fluidTank.handleModeButton();

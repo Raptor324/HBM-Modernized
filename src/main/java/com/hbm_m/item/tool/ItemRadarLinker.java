@@ -1,5 +1,6 @@
 package com.hbm_m.item.tool;
 
+import com.hbm_m.item.ITooltipProvider;
 import java.util.List;
 
 import com.hbm_m.blockentity.IRadarCommandReceiver;
@@ -19,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import com.hbm_m.platform.StackNbt;
 
 /**
  * Порт {@code ItemRadarLinker} (extends {@code ItemCoordinateBase}) из 1.7.10.
@@ -30,7 +32,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
  *
  * NBT-ключи {@code xCoord/yCoord/zCoord} совпадают с {@code ItemCoordinateBase.getPosition}.
  */
-public class ItemRadarLinker extends Item {
+public class ItemRadarLinker extends Item implements ITooltipProvider {
 
     public ItemRadarLinker(Properties properties) {
         super(properties.stacksTo(1));
@@ -53,15 +55,15 @@ public class ItemRadarLinker extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
-        CompoundTag tag = PlatformHooks.getItemTag(stack);
+    public void appendHbmTooltip(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
+        CompoundTag tag = StackNbt.read(stack);
+        // 1:1 ItemCoordinateBase.addInformation (includeY = true)
         if (tag != null && tag.contains("xCoord")) {
-            tooltip.add(Component.translatable("tooltip.hbm_m.radar_linker.linked"));
-            tooltip.add(Component.literal("X: " + tag.getInt("xCoord")).withStyle(ChatFormatting.GRAY));
-            tooltip.add(Component.literal("Y: " + tag.getInt("yCoord")).withStyle(ChatFormatting.GRAY));
-            tooltip.add(Component.literal("Z: " + tag.getInt("zCoord")).withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.literal("X: " + tag.getInt("xCoord")));
+            tooltip.add(Component.literal("Y: " + tag.getInt("yCoord")));
+            tooltip.add(Component.literal("Z: " + tag.getInt("zCoord")));
         } else {
-            tooltip.add(Component.translatable("tooltip.hbm_m.radar_linker.not_linked"));
+            tooltip.add(Component.literal("No position set!").withStyle(ChatFormatting.RED));
         }
     }
 
@@ -76,7 +78,7 @@ public class ItemRadarLinker extends Item {
         }
 
         ItemStack stack = context.getItemInHand();
-        PlatformHooks.editItemTag(stack, tag -> {
+        StackNbt.edit(stack, tag -> {
             tag.putInt("xCoord", pos.getX());
             tag.putInt("yCoord", pos.getY());
             tag.putInt("zCoord", pos.getZ());

@@ -1,0 +1,19 @@
+{
+	"name": "Plutonium-238",
+	"icon": [
+		"hbm:item.billet_pu238",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_pu238"
+		],
+		[
+			"hbm:item.billet_pu238"
+		],
+		[
+			"hbm:item.nugget_pu238"
+		]
+	]
+}

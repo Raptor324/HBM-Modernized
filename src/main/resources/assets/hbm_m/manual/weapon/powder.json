@@ -1,0 +1,25 @@
+{
+	"name": "Black Powder Ammunition",
+	"icon": [
+		"hbm:item.ammo_standard",
+		1,
+		10
+	],
+	"trigger": [
+		[
+			"hbm:item.ammo_standard",
+			1,
+			4
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			10
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			41
+		]
+	]
+}

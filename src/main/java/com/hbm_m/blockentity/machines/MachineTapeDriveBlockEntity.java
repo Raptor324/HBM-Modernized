@@ -1,0 +1,154 @@
+package com.hbm_m.blockentity.machines;
+
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import com.hbm_m.block.machines.MachineTapeDriveBlock;
+import com.hbm_m.blockentity.BaseMachineBlockEntity;
+import com.hbm_m.blockentity.ModBlockEntities;
+import com.hbm_m.inventory.menu.MachineTapeDriveMenu;
+import com.hbm_m.platform.ModItemStackHandler;
+import com.hbm_m.satellite.Satellite;
+import com.hbm_m.satellite.SatelliteManager;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * 1:1 {@code TileEntityMachineTapeDrive} (tape drive rack): twelve drive slots (max stack 1 each). Every 10 ticks
+ * it queries the satellite uplink at its rear; if its satellite has data, the first matching empty
+ * drive is written to. Empty drives cannot be extracted automatically.
+ */
+public class MachineTapeDriveBlockEntity extends BaseMachineBlockEntity {
+
+    public static final int SLOT_COUNT = 12;
+
+    public static final byte SLOT_EMPTY = 0;
+    public static final byte SLOT_ANY = 1;
+    public static final byte SLOT_EMPTY_TAPE = 2;
+    public static final byte SLOT_FILLED_TAPE = 3;
+
+    public MachineTapeDriveBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.TAPE_DRIVE_BE.get(), pos, state, SLOT_COUNT, 0L, 0L, 0L);
+    }
+
+    @Override
+    protected ModItemStackHandler createInventoryHandler(int size) {
+        return new ModItemStackHandler(size) {
+            @Override
+            protected void onContentsChanged(int slot) {
+                setChanged();
+                sendUpdateToClient();
+            }
+
+            @Override
+            public boolean isItemValid(int slot, @NotNull ItemStack stack) {
+                return isItemValidForSlot(slot, stack);
+            }
+
+            @Override
+            public int getSlotLimit(int slot) {
+                return 1;
+            }
+        };
+    }
+
+    public static boolean isDrive(ItemStack stack) {
+        return !stack.isEmpty() && BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().startsWith("drive_");
+    }
+
+    private static String path(ItemStack stack) {
+        return BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+    }
+
+    public static void serverTick(Level level, BlockPos pos, BlockState state, MachineTapeDriveBlockEntity be) {
+        if (level instanceof ServerLevel server && server.getGameTime() % 10 == 0) be.update(server);
+    }
+
+    private void update(ServerLevel world) {
+        Direction facing = getBlockState().hasProperty(MachineTapeDriveBlock.FACING) ? getBlockState().getValue(MachineTapeDriveBlock.FACING) : Direction.NORTH;
+        BlockEntity connected = world.getBlockEntity(worldPosition.relative(facing.getOpposite()));
+
+        if (connected instanceof com.hbm_m.interfaces.IMultiblockPart part && part.getControllerPos() != null) {
+            connected = world.getBlockEntity(part.getControllerPos());
+        }
+
+        if (!(connected instanceof MachineSatLinkBlockEntity link) || !link.connected) return;
+
+        SatelliteManager data = SatelliteManager.get(world);
+        Satellite satellite = data.getSatFromFreq(link.freq);
+        if (satellite == null || !satellite.hasData(world)) {
+            if (satellite != null && satellite.isDirty) data.setDirty();
+            return;
+        }
+
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            ItemStack stack = inventory.getStackInSlot(i);
+            if (!isDrive(stack)) continue;
+            Item ret = satellite.getOutputData(stack);
+            if (ret != null) {
+                satellite.consumeData();
+                inventory.setStackInSlot(i, new ItemStack(ret));
+                data.setDirty();
+                break;
+            }
+        }
+        if (satellite.isDirty) data.setDirty();
+    }
+
+    /** Original {@code serialize}: state per slot for the lights on the casing. */
+    public byte getTapeState(int i) {
+        ItemStack stack = inventory.getStackInSlot(i);
+        if (stack.isEmpty()) return SLOT_EMPTY;
+        if (!isDrive(stack)) return SLOT_ANY;
+        String p = path(stack);
+        if (p.equals("drive_disk_empty") || p.equals("drive_flash_empty")) return SLOT_EMPTY_TAPE;
+        if (p.equals("drive_disk_broken") || p.equals("drive_flash_broken")) return SLOT_ANY;
+        return SLOT_FILLED_TAPE;
+    }
+
+    @Override
+    protected boolean isItemValidForSlot(int slot, ItemStack stack) {
+        return isDrive(stack);
+    }
+
+    @Override
+    protected Component getDefaultName() {
+        return Component.translatable("container.hbm_m.machine_tape_drive");
+    }
+
+    @Override
+    public @NotNull Component getDisplayName() {
+        return getDefaultName();
+    }
+
+    @Nullable
+    @Override
+    public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
+        return new MachineTapeDriveMenu(containerId, playerInventory, this);
+    }
+
+    /** Original {@code ISidedInventory}: all slots; empty drives stay in. */
+    @Override
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(Direction side) { return com.hbm_m.blockentity.SidedItemAccess.range(0, SLOT_COUNT - 1); }
+            @Override public boolean canInsert(int slot, ItemStack stack, Direction side) { return isItemValidForSlot(slot, stack); }
+            @Override public boolean canExtract(int slot, ItemStack stack, Direction side) {
+                String p = path(stack);
+                return !p.equals("drive_disk_empty") && !p.equals("drive_flash_empty");
+            }
+        };
+    }
+}

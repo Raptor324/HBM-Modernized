@@ -1,0 +1,20 @@
+{
+  "loader": "hbm_m:nmesh_obj",
+  "model": "hbm_m:models/block/bomb/mine_he.obj",
+  "flip_v": true,
+  "shade_quads": false,
+  "ao": false,
+  "emissive_ambient": false,
+  "textures": {
+    "default": "hbm_m:block/mine_he",
+    "particle": "hbm_m:block/mine_he"
+  },
+  "transform": {
+    "translation": [
+      0.5,
+      0.0,
+      0.5
+    ],
+    "scale": 1.0
+  }
+}

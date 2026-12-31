@@ -1,0 +1,13 @@
+{
+	"name": "Sulfur",
+	"icon": [
+		"hbm:item.sulfur",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.sulfur"
+		]
+	]
+}

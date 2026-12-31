@@ -52,6 +52,11 @@ public class MachineZirnoxBlock extends BaseEntityBlock implements IMultiblockCo
     }
 
     private static MultiblockStructureHelper defineStructure() {
+        // zirnox#3: fluids connect ONLY at the 5 discrete TilePort cells of the original
+        // (TileEntityReactorZirnox.getPorts + top (0,y+4,0)): (x+2,y+1/z) and (x+2,y+3/z) on
+        // their outward EAST face, (x-2,y+1/z) and (x-2,y+3,z) on their outward WEST face,
+        // and the chimney top on UP. Distinct symbols per tip because the mask rotates with FACING.
+        // The core itself has no UNINOS connection points in the original - closed on all sides.
         String[] layerBase = {
             "OOOOO",
             "OOOOO",
@@ -62,14 +67,14 @@ public class MachineZirnoxBlock extends BaseEntityBlock implements IMultiblockCo
         String[] layerRing = {
             "OOOOO",
             "OOOOO",
-            "FOOOF",
+            "GOOOF",
             "OOOOO",
             "OOOOO"
         };
         String[] layerCap = {
             ".....",
             ".OOO.",
-            "FOOOF",
+            "GOOOF",
             ".OOO.",
             "....."
         };
@@ -80,21 +85,32 @@ public class MachineZirnoxBlock extends BaseEntityBlock implements IMultiblockCo
             ".OOO.",
             "....."
         };
+        String[] layerTop = {
+            ".....",
+            ".OOO.",
+            "OOTOO",
+            ".OOO.",
+            "....."
+        };
 
         Map<Character, PartRole> roleMap = Map.of(
             'O', PartRole.DEFAULT,
             'F', PartRole.FLUID_CONNECTOR,
+            'G', PartRole.FLUID_CONNECTOR,
+            'T', PartRole.FLUID_CONNECTOR,
             'C', PartRole.CONTROLLER
         );
 
         Map<Character, boolean[]> fluidSideMap = Map.of(
-            'C', MultiblockSideTuples.fluid(true, true, true, true, true, false),
-            'F', MultiblockSideTuples.fluid(true, true, true, true, true, false)
+            'C', MultiblockSideTuples.fluid(false, false, false, false, false, false),
+            'F', MultiblockSideTuples.fluid(false, false, false, true, false, false),
+            'G', MultiblockSideTuples.fluid(false, false, true, false, false, false),
+            'T', MultiblockSideTuples.fluid(false, false, false, false, true, false)
         );
 
 
         return MultiblockStructureHelper.createFromLayersWithRolesAndSides(
-            new String[][]{layerBase, layerRing, layerCap2, layerCap, layerCap2},
+            new String[][]{layerBase, layerRing, layerCap2, layerCap, layerTop},
             null,
             () -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState(),
             roleMap,
@@ -188,14 +204,28 @@ public class MachineZirnoxBlock extends BaseEntityBlock implements IMultiblockCo
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock()) && !level.isClientSide()) {
+            com.hbm_m.block.MachineDrops.dropInventory(level, pos);
             getStructureHelper().destroyStructure(level, pos, state.getValue(FACING));
         }
         super.onRemove(state, level, pos, newState, isMoving);
     }
 
+    //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return openMenu(state, level, pos, player, hand, hit);
+    }
+    //?} else {
+    /*@Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        return openMenu(state, level, pos, player, InteractionHand.MAIN_HAND, hit);
+    }
+    *///?}
+
+    private InteractionResult openMenu(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide) {
+            // Original ReactorZirnox.onBlockActivated: interacting without sneaking marks for the FBI raid
+            if (!player.isShiftKeyDown()) com.hbm_m.handler.BossSpawnHandler.markFBI((ServerPlayer) player);
             BlockEntity entity = level.getBlockEntity(pos);
             if (entity instanceof MenuProvider menuProvider) {
                 MenuRegistry.openExtendedMenu((ServerPlayer) player, menuProvider, buf -> buf.writeBlockPos(pos));
@@ -208,7 +238,8 @@ public class MachineZirnoxBlock extends BaseEntityBlock implements IMultiblockCo
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         MultiblockStructureHelper helper = getStructureHelper();
         if (helper != null) {
-            return helper.generateShapeFromParts(state.getValue(FACING));
+        // w16b: core cell only (clicks do not fall into foreign cells); outline of the whole machine: MultiblockOutlineForge
+            return helper.getControllerCellShape(state.getValue(FACING));
         }
         return Shapes.block();
     }
@@ -224,7 +255,7 @@ public class MachineZirnoxBlock extends BaseEntityBlock implements IMultiblockCo
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
+        return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     @Nullable
@@ -236,5 +267,25 @@ public class MachineZirnoxBlock extends BaseEntityBlock implements IMultiblockCo
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);
+    }
+
+    //? if >1.20.1 {
+    /*public static final com.mojang.serialization.MapCodec<MachineZirnoxBlock> CODEC = simpleCodec(MachineZirnoxBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.BaseEntityBlock> codec() {
+        return CODEC;
+    }
+    *///?}
+    // Verbatim port of the original ReactorZirnox.getAllPorts.
+    @Override
+    public int[][] getAllPorts(Direction facing) {
+        return rotatePorts(new int[][] {
+            {2, 1, 0, Direction.EAST.get3DDataValue()},
+            {2, 3, 0, Direction.EAST.get3DDataValue()},
+            {-2, 1, 0, Direction.WEST.get3DDataValue()},
+            {-2, 3, 0, Direction.WEST.get3DDataValue()},
+            {0, 4, 0, Direction.UP.get3DDataValue()}
+        }, facing);
     }
 }

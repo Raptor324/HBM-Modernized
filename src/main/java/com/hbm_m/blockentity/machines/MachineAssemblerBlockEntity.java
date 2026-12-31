@@ -1,5 +1,7 @@
 package com.hbm_m.blockentity.machines;
 
+import com.hbm_m.platform.PlatformHooks;
+
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -9,7 +11,6 @@ import java.util.Set;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import com.hbm_m.api.energy.EnergyNetworkManager;
 import com.hbm_m.block.machines.MachineAssemblerBlock;
 import com.hbm_m.blockentity.BaseMachineBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
@@ -21,6 +22,7 @@ import com.hbm_m.item.industrial.ItemAssemblyTemplate;
 import com.hbm_m.multiblock.MultiblockStructureHelper;
 import com.hbm_m.multiblock.PartRole;
 import com.hbm_m.recipe.AssemblerRecipe;
+import com.hbm_m.platform.recipe.RecipeInputWrapper;
 import com.hbm_m.sound.ClientSoundBootstrap;
 
 import net.minecraft.core.BlockPos;
@@ -36,44 +38,29 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-//? if forge {
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import com.hbm_m.platform.StackNbt;
+//? if forge {
 import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.items.IItemHandler;
-//?} elif neoforge {
-/*import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;*/
 //?}
+import net.minecraftforge.items.IItemHandler;
 
-//? if fabric {
-/*import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
-import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
-import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
-import net.fabricmc.fabric.api.transfer.v1.storage.base.CombinedStorage;
-import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
-import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
-import team.reborn.energy.api.EnergyStorage;
-*///?}
 
 /**
- * Сборочная машина (Assembler) - мультиблочная структура для автоматизированного крафта.
- * Адаптировано для long-энергосистемы с наследованием от BaseMachineBlockEntity.
+ * РЎР±РѕСЂРѕС‡РЅР°СЏ РјР°С€РёРЅР° (Assembler) - РјСѓР»СЊС‚РёР±Р»РѕС‡РЅР°СЏ СЃС‚СЂСѓРєС‚СѓСЂР° РґР»СЏ Р°РІС‚РѕРјР°С‚РёР·РёСЂРѕРІР°РЅРЅРѕРіРѕ РєСЂР°С„С‚Р°.
+ * РђРґР°РїС‚РёСЂРѕРІР°РЅРѕ РґР»СЏ long-СЌРЅРµСЂРіРѕСЃРёСЃС‚РµРјС‹ СЃ РЅР°СЃР»РµРґРѕРІР°РЅРёРµРј РѕС‚ BaseMachineBlockEntity.
  */
 @SuppressWarnings("UnstableApiUsage")
 public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
 
     private static final String ASSEMBLER_SOUND_INSTANCE = "com.hbm_m.sound.AssemblerSoundInstance";
 
-    // Слоты
+    // РЎР»РѕС‚С‹
     private static final int SLOT_COUNT = 18;
     private static final int ENERGY_SLOT = 0;
     private static final int TEMPLATE_SLOT = 4;
@@ -81,33 +68,32 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
     private static final int INPUT_SLOT_START = 6;
     private static final int INPUT_SLOT_END = 17;
 
-    // Состояние крафта
+    // РЎРѕСЃС‚РѕСЏРЅРёРµ РєСЂР°С„С‚Р°
     private boolean isCrafting = false;
     private int progress = 0;
     private int maxProgress = 100;
 
-    // Proxy handlers для multiblock parts
+    // Proxy handlers РґР»СЏ multiblock parts
     //? if forge {
     private LazyOptional<IItemHandler> lazyInputProxy = LazyOptional.empty();
     private LazyOptional<IItemHandler> lazyOutputProxy = LazyOptional.empty();
-    //?}
-
-    //? if fabric {
-    /*@Nullable private Storage<ItemVariant> inputProxy;
-    @Nullable private Storage<ItemVariant> outputProxy;
+    //?} elif neoforge {
+    /*private com.hbm_m.platform.LazyCap<net.minecraftforge.items.IItemHandler> lazyInputProxy = com.hbm_m.platform.LazyCap.empty();
+    private com.hbm_m.platform.LazyCap<net.minecraftforge.items.IItemHandler> lazyOutputProxy = com.hbm_m.platform.LazyCap.empty();
     *///?}
 
-    // Отслеживание источников предметов
+
+    // РћС‚СЃР»РµР¶РёРІР°РЅРёРµ РёСЃС‚РѕС‡РЅРёРєРѕРІ РїСЂРµРґРјРµС‚РѕРІ
     private final Set<BlockPos> lastPullSources = new HashSet<>();
 
-    // ContainerData для GUI с упаковкой long
+    // ContainerData РґР»СЏ GUI СЃ СѓРїР°РєРѕРІРєРѕР№ long
     protected final ContainerData data = new ContainerData() {
         @Override
         public int get(int index) {
             return switch (index) {
                 case 0 -> progress;
                 case 1 -> maxProgress;
-                case 2 -> isCrafting ? 1 : 0; // Индекс стал 2!
+                case 2 -> isCrafting ? 1 : 0; // РРЅРґРµРєСЃ СЃС‚Р°Р» 2!
                 default -> 0;
             };
         }
@@ -128,11 +114,11 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
     };
 
     public MachineAssemblerBlockEntity(BlockPos pos, BlockState state) {
-        // Вызываем конструктор родителя с параметрами: (..., inventorySize, capacity, receiveRate)
+        // Р’С‹Р·С‹РІР°РµРј РєРѕРЅСЃС‚СЂСѓРєС‚РѕСЂ СЂРѕРґРёС‚РµР»СЏ СЃ РїР°СЂР°РјРµС‚СЂР°РјРё: (..., inventorySize, capacity, receiveRate)
         super(ModBlockEntities.MACHINE_ASSEMBLER_BE.get(), pos, state,
                 SLOT_COUNT, // 18
-                100_000L,   // Емкость
-                100_000L);  // Скорость приема
+                100_000L,   // Р•РјРєРѕСЃС‚СЊ
+                100_000L);  // РЎРєРѕСЂРѕСЃС‚СЊ РїСЂРёРµРјР°
     }
 
     @Override
@@ -266,31 +252,32 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
     }
     //?}
 
-    //? if fabric {
-    /*public Storage<ItemVariant> getItemStorageForPart(PartRole role) {
+    // NeoForge counterpart of the Forge proxies above. Without it UniversalMachinePartBlockEntity
+    // handed out the assembler's raw inventory, so a pipe on an ITEM_INPUT port could pull the
+    // template, the battery and the finished product, and one on ITEM_OUTPUT could push into the
+    // input slots.
+    //? if neoforge {
+    /*public net.minecraftforge.items.IItemHandler getItemHandlerForPart(PartRole role) {
         if (role == PartRole.ITEM_INPUT) {
-            if (inputProxy == null) inputProxy = createInputProxyStorage();
-            return inputProxy;
+            return new net.neoforged.neoforge.items.wrapper.RangedWrapper(inventory, INPUT_SLOT_START, INPUT_SLOT_END + 1) {
+                @Override
+                public @NotNull ItemStack extractItem(int slot, int amount, boolean simulate) {
+                    return ItemStack.EMPTY;
+                }
+            };
         }
         if (role == PartRole.ITEM_OUTPUT) {
-            if (outputProxy == null) outputProxy = createOutputProxyStorage();
-            return outputProxy;
+            return new net.neoforged.neoforge.items.wrapper.RangedWrapper(inventory, OUTPUT_SLOT, OUTPUT_SLOT + 1) {
+                @Override
+                public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
+                    return stack;
+                }
+            };
         }
-        return Storage.empty();
-    }
-
-    private Storage<ItemVariant> createInputProxyStorage() {
-        java.util.List<SingleSlotStorage<ItemVariant>> slots = new java.util.ArrayList<>();
-        for (int i = INPUT_SLOT_START; i <= INPUT_SLOT_END; i++) {
-            slots.add(inventory.getSlotStorage(i));
-        }
-        return new CombinedStorage<>(slots);
-    }
-
-    private Storage<ItemVariant> createOutputProxyStorage() {
-        return inventory.getSlotStorage(OUTPUT_SLOT);
+        return null;
     }
     *///?}
+
 
     // ==================== TICK LOGIC ====================
 
@@ -335,7 +322,7 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
 
         boolean hasRecipe = recipeOpt.isPresent();
         boolean hasResources = hasRecipe && hasResources(recipeOpt.get());
-        boolean canInsert = hasRecipe && canInsertResult(recipeOpt.get().getResultItem(null));
+        boolean canInsert = hasRecipe && canInsertResult(recipeOpt.get());
 
         if (hasRecipe && hasResources && canInsert) {
             AssemblerRecipe recipe = recipeOpt.get();
@@ -378,76 +365,26 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
 
     // ==================== ENERGY ====================
 
-    // В методе chargeFromEnergySlot():
-
     private void chargeFromEnergySlot() {
         ItemStack energySourceStack = inventory.getStackInSlot(ENERGY_SLOT);
         if (energySourceStack.isEmpty()) return;
 
-        // Креативная батарея
+        // РљСЂРµР°С‚РёРІРЅР°СЏ Р±Р°С‚Р°СЂРµСЏ
         if (energySourceStack.getItem() instanceof ItemCreativeBattery) {
             this.setEnergyStored(this.getMaxEnergyStored());
             return;
         }
 
-        //? if forge {
-        // Обычная батарея через HBM capability
-        energySourceStack.getCapability(ModCapabilities.HBM_ENERGY_PROVIDER).ifPresent(itemEnergy -> {
-            long energyNeeded = this.getMaxEnergyStored() - this.getEnergyStored();
-            if (energyNeeded <= 0) return;
-
-            long maxCanReceive = this.getReceiveSpeed();
-            long energyToTransfer = Math.min(energyNeeded, maxCanReceive);
-
-            if (energyToTransfer > 0) {
-                long extracted = itemEnergy.extractEnergy(energyToTransfer, false);
-                if (extracted > 0) {
-                    this.setEnergyStored(this.getEnergyStored() + extracted);
-                    setChanged();
-                }
-            }
-        });
-
-        // Fallback на Forge Energy для совместимости
-        if (!energySourceStack.getCapability(ModCapabilities.HBM_ENERGY_PROVIDER).isPresent()) {
-            energySourceStack.getCapability(ForgeCapabilities.ENERGY).ifPresent(itemEnergy -> {
-                long energyNeeded = this.getMaxEnergyStored() - this.getEnergyStored();
-                if (energyNeeded <= 0) return;
-
-                int maxTransfer = (int) Math.min(Integer.MAX_VALUE, Math.min(energyNeeded, this.getReceiveSpeed()));
-                int extracted = itemEnergy.extractEnergy(maxTransfer, false);
-
-                if (extracted > 0) {
-                    this.setEnergyStored(this.getEnergyStored() + extracted);
-                    setChanged();
-                }
-            });
-        }
-        //?}
-
-        //? if fabric {
-        /*var itemEnergy = EnergyStorage.ITEM.find(energySourceStack, null);
-        if (itemEnergy == null) return;
-
-        long energyNeeded = this.getMaxEnergyStored() - this.getEnergyStored();
-        if (energyNeeded <= 0) return;
-
-        long maxTransfer = Math.min(energyNeeded, this.getReceiveSpeed());
-        if (maxTransfer <= 0) return;
-
-        try (Transaction tx = Transaction.openOuter()) {
-            long extracted = itemEnergy.extract(maxTransfer, tx);
-            if (extracted > 0) {
-                setEnergyStored(getEnergyStored() + extracted);
-                tx.commit();
-            }
-        }
-        *///?}
+        chargeFromBatterySlot(ENERGY_SLOT);
     }
 
 
 
     // ==================== CRAFTING ====================
+
+    /** Кэшированный скан рецептов: подпись — фингерпринты шаблона и его выходного стака (P4, value-keyed). */
+    private final com.hbm_m.recipe.index.CachedRecipeResolver<AssemblerRecipe> recipeResolver =
+            new com.hbm_m.recipe.index.CachedRecipeResolver<>();
 
     private Optional<AssemblerRecipe> getRecipeFromTemplate() {
         ItemStack templateStack = inventory.getStackInSlot(TEMPLATE_SLOT);
@@ -456,15 +393,20 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
         }
 
         ItemStack outputStack = ItemAssemblyTemplate.getRecipeOutput(templateStack);
-        if (outputStack.isEmpty()) {
+        if (outputStack.isEmpty() || level == null) {
             return Optional.empty();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
-        return recipeManager.getAllRecipesFor(AssemblerRecipe.Type.INSTANCE)
-                .stream()
-                .filter(r -> ItemStack.isSameItemSameTags(r.getResultItem(null), outputStack))
-                .findFirst();
+        long signature = com.hbm_m.recipe.index.CachedRecipeResolver.sign(8,
+                StackNbt.fingerprint(templateStack),
+                StackNbt.fingerprint(outputStack));
+        AssemblerRecipe found = recipeResolver.resolve(level, AssemblerRecipe.Type.INSTANCE, signature, (lvl, all) ->
+                all.stream()
+                        .filter(r -> StackNbt.sameItemSameTags(r.getResultItemSafe(), outputStack))
+                        .filter(r -> r.getFluidInputs().isEmpty() && r.getFluidOutputs().isEmpty())
+                        .findFirst()
+                        .orElse(null));
+        return Optional.ofNullable(found);
     }
 
     @Override
@@ -484,19 +426,36 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
         for (int i = 0; i < container.getContainerSize(); i++) {
             container.setItem(i, inventory.getStackInSlot(INPUT_SLOT_START + i));
         }
-        return recipe.matches(container, level);
+        // 1.21.1: SimpleContainer больше не RecipeInput — используем RecipeInputWrapper + matchesRecipe.
+        return recipe.matchesRecipe(new RecipeInputWrapper(container), level);
     }
 
     private boolean canInsertResult(ItemStack result) {
         ItemStack outputSlotStack = inventory.getStackInSlot(OUTPUT_SLOT);
         return outputSlotStack.isEmpty() ||
-                (ItemStack.isSameItemSameTags(outputSlotStack, result) &&
+                (StackNbt.sameItemSameTags(outputSlotStack, result) &&
                         outputSlotStack.getCount() + result.getCount() <= outputSlotStack.getMaxStackSize());
+    }
+
+    /**
+     * Random output (original ChanceOutputMulti, ass.nitra): what rolls out is not known before
+     * crafting — it may only start if ALL variants fit into the output slot
+     * (conservative; in the original a full output slot blocks as well).
+     */
+    private boolean canInsertResult(AssemblerRecipe recipe) {
+        if (!recipe.getChanceOutputs().isEmpty()) {
+            ItemStack outputSlotStack = inventory.getStackInSlot(OUTPUT_SLOT);
+            if (outputSlotStack.isEmpty()) return true;
+            for (ItemStack possible : recipe.getPossibleOutputs()) {
+                if (!canInsertResult(possible)) return false;
+            }
+            return true;
+        }
+        return canInsertResult(recipe.getResultItemSafe());
     }
 
     private void craftItem(AssemblerRecipe recipe) {
         NonNullList<Ingredient> ingredients = recipe.getIngredients();
-        ItemStack result = recipe.getResultItem(null).copy();
 
         for (Ingredient ingredient : ingredients) {
             for (int i = INPUT_SLOT_START; i <= INPUT_SLOT_END; i++) {
@@ -508,15 +467,27 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
             }
         }
 
+        // Random output: draw one weighted variant from each group
+        // (original ChanceOutputMulti.collapse).
+        if (!recipe.getChanceOutputs().isEmpty()) {
+            for (ItemStack rolled : recipe.rollChanceOutputs(this.level.random)) {
+                insertResult(rolled);
+            }
+        } else {
+            insertResult(recipe.getResultItemSafe().copy());
+        }
+
+        setChanged();
+        sendUpdateToClient();
+    }
+
+    private void insertResult(ItemStack result) {
         ItemStack outputSlot = inventory.getStackInSlot(OUTPUT_SLOT);
         if (outputSlot.isEmpty()) {
             inventory.setStackInSlot(OUTPUT_SLOT, result);
         } else {
             outputSlot.grow(result.getCount());
         }
-
-        setChanged();
-        sendUpdateToClient();
     }
 
     // ==================== AUTOMATION ====================
@@ -581,8 +552,10 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
                 int missing = need - present;
                 if (missing <= 0) continue;
 
-                //? if forge {
-                IItemHandler cap = neighbor.getCapability(ForgeCapabilities.ITEM_HANDLER, dirToNeighbor).orElse(null);
+                // Shared by Forge and NeoForge: var infers each platform's own IItemHandler, and the
+                // method names match. The block used to be forge-only, so on NeoForge the assembler
+                // never pulled anything from an adjacent inventory.
+                var cap = com.hbm_m.api.item.ItemHandlerAccess.getItemHandler(level, neighborPosGlobal, dirToNeighbor);
                 if (cap == null) continue;
 
                 for (int slot = 0; slot < cap.getSlots() && missing > 0; slot++) {
@@ -607,46 +580,7 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
                         }
                     }
                 }
-                //?}
 
-                //? if fabric {
-                /*Storage<ItemVariant> cap = ItemStorage.SIDED.find(level, neighborPosGlobal, dirToNeighbor);
-                if (cap == null) continue;
-
-                // Вытаскиваем по одному до missing (Transfer API оперирует ItemVariant/count)
-                // и пытаемся вставить в наши входные слоты.
-                for (int attempt = 0; attempt < missing; attempt++) {
-                    boolean movedOne = false;
-                    try (Transaction tx = Transaction.openOuter()) {
-                        for (var view : cap) {
-                            ItemVariant v = view.getResource();
-                            if (v.isBlank()) continue;
-                            ItemStack one = v.toStack(1);
-                            if (!ingredient.test(one)) continue;
-
-                            long extracted = view.extract(v, 1, tx);
-                            if (extracted != 1) continue;
-
-                            // Вставляем 1 предмет во входные слоты (через ModItemStackHandler insertItem)
-                            ItemStack toInsert = one;
-                            for (int dest = INPUT_SLOT_START; dest <= INPUT_SLOT_END && !toInsert.isEmpty(); dest++) {
-                                toInsert = inventory.insertItem(dest, toInsert, false);
-                            }
-                            if (toInsert.isEmpty()) {
-                                tx.commit();
-                                movedOne = true;
-                                break;
-                            } else {
-                                // откатим (не коммитим)
-                                break;
-                            }
-                        }
-                    }
-                    if (!movedOne) break;
-                    lastPullSources.add(neighborPosGlobal);
-                    setChanged();
-                }
-                *///?}
             }
         }
     }
@@ -685,11 +619,10 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
 
             Direction side1 = outDir.getOpposite();
             Direction side2 = facingDir;
-            //? if forge {
-            IItemHandler cap = neighbor.getCapability(ForgeCapabilities.ITEM_HANDLER, side1)
-                    .orElse(neighbor.getCapability(ForgeCapabilities.ITEM_HANDLER, side2)
-                            .orElse(null));
-
+            // Shared by Forge and NeoForge, see pullIngredientsForOneCraft: this was forge-only, so
+            // on NeoForge the output slot filled up and the machine stalled until emptied by hand.
+            var cap = com.hbm_m.api.item.ItemHandlerAccess.getItemHandler(level, neighborPos, side1);
+            if (cap == null) cap = com.hbm_m.api.item.ItemHandlerAccess.getItemHandler(level, neighborPos, side2);
             if (cap == null) continue;
 
             ItemStack toInsert = out.copy();
@@ -703,100 +636,48 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
             }
 
             out = inventory.getStackInSlot(OUTPUT_SLOT);
-            //?}
 
-            //? if fabric {
-            /*Storage<ItemVariant> cap = ItemStorage.SIDED.find(level, neighborPos, side1);
-            if (cap == null) cap = ItemStorage.SIDED.find(level, neighborPos, side2);
-            if (cap == null) continue;
 
-            ItemStack stack = inventory.getStackInSlot(OUTPUT_SLOT);
-            if (stack.isEmpty()) continue;
-
-            ItemVariant variant = ItemVariant.of(stack);
-            long amount = stack.getCount();
-            try (Transaction tx = Transaction.openOuter()) {
-                long inserted = cap.insert(variant, amount, tx);
-                if (inserted > 0) {
-                    stack.shrink((int) inserted);
-                    tx.commit();
-                }
-            }
-            out = inventory.getStackInSlot(OUTPUT_SLOT);
-            *///?}
         }
     }
 
     // ==================== NBT ====================
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag); // Сохраняет инвентарь и ЭНЕРГИЮ
-        // Сохраняем только то, чего нет в родителе
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries); // РЎРѕС…СЂР°РЅСЏРµС‚ РёРЅРІРµРЅС‚Р°СЂСЊ Рё Р­РќР•Р Р“РР®
+        // РЎРѕС…СЂР°РЅСЏРµРј С‚РѕР»СЊРєРѕ С‚Рѕ, С‡РµРіРѕ РЅРµС‚ РІ СЂРѕРґРёС‚РµР»Рµ
         tag.putInt("progress", progress);
         tag.putInt("maxProgress", maxProgress);
         tag.putBoolean("isCrafting", isCrafting);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag); // Загружает инвентарь и ЭНЕРГИЮ
-        // Загружаем только то, чего нет в родителе
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries); // Р—Р°РіСЂСѓР¶Р°РµС‚ РёРЅРІРµРЅС‚Р°СЂСЊ Рё Р­РќР•Р Р“РР®
+        // Р—Р°РіСЂСѓР¶Р°РµРј С‚РѕР»СЊРєРѕ С‚Рѕ, С‡РµРіРѕ РЅРµС‚ РІ СЂРѕРґРёС‚РµР»Рµ
         progress = tag.getInt("progress");
         maxProgress = tag.getInt("maxProgress");
         isCrafting = tag.getBoolean("isCrafting");
     }
 
-    @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag();
-        tag.putBoolean("isCrafting", isCrafting);
-        return tag;
-    }
-
-    //? if forge {
-    @Override
-    public <T> LazyOptional<T> getCapability(@NotNull net.minecraftforge.common.capabilities.Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            return itemHandler.cast();
-        }
-        return super.getCapability(cap, side);
-    }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
+    public void invalidateHbmCaps() {
+        super.invalidateHbmCaps();
         lazyInputProxy.invalidate();
         lazyOutputProxy.invalidate();
     }
-    //?}
+
+    @Override
+    public @Nullable Object getItemHandler(@Nullable Direction side) {
+        return this.inventory;
+    }
 
     // ==================== CLIENT ====================
 
-    //? if fabric {
-    /*@Environment(EnvType.CLIENT)
-    private ItemStack clientRecipeIconTemplate = ItemStack.EMPTY;
 
-    @Environment(EnvType.CLIENT)
-    private ItemStack clientRecipeIconCache = ItemStack.EMPTY;
 
-    @Environment(EnvType.CLIENT)
-    public ItemStack getClientRecipeIcon() {
-        ItemStack template = getInventory().getStackInSlot(TEMPLATE_SLOT);
-        if (ItemStack.matches(template, clientRecipeIconTemplate)) {
-            return clientRecipeIconCache;
-        }
-        clientRecipeIconTemplate = template.copy();
-        if (template.isEmpty() || !(template.getItem() instanceof ItemAssemblyTemplate)) {
-            clientRecipeIconCache = ItemStack.EMPTY;
-            return ItemStack.EMPTY;
-        }
-        clientRecipeIconCache = ItemAssemblyTemplate.getRecipeOutput(template);
-        return clientRecipeIconCache;
-    }
-    *///?}
-
-    //? if forge {
     private ItemStack clientRecipeIconTemplate = ItemStack.EMPTY;
 
     private ItemStack clientRecipeIconCache = ItemStack.EMPTY;
@@ -821,26 +702,21 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
     public void setCrafting(boolean crafting) {
         this.isCrafting = crafting;
     }
-    //?}
 
     public boolean isCrafting() {
         return isCrafting;
     }
 
-    // Куда больший AABB чем 1×1×1 cell контроллера: ассемблер - мультиблок
-    // 3×2×3 (см. MachineAssemblerBlock.defineStructureNew) с подвижными
-    // частями (slider, arm, 4 cogs), которые торчат за пределы статической
-    // footprint. Делегируем структурному helper'у - он кэширует AABB по
-    // facing один раз на ВЕСЬ helper и переиспользует для всех BE этого типа.
-    // Inflate 1.35: 1.0 давало пограничные ложные окклюжены + мигание при
-    // Iris shadow/main в одном кадре; advanced assembler использует 1.5.
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
         BlockState state = getBlockState();
         if (!(state.getBlock() instanceof MachineAssemblerBlock block)) {
+            // AABB(Vec3, Vec3) не принимает BlockPos — собираем через double-конструктор (версионно-инвариантно).
+            net.minecraft.core.BlockPos min = worldPosition.offset(-2, -1, -2);
+            net.minecraft.core.BlockPos max = worldPosition.offset(3, 3, 3);
             return new net.minecraft.world.phys.AABB(
-                    worldPosition.offset(-2, -1, -2),
-                    worldPosition.offset(3, 3, 3));
+                    min.getX(), min.getY(), min.getZ(),
+                    max.getX(), max.getY(), max.getZ());
         }
         Direction facing = state.getValue(MachineAssemblerBlock.FACING);
         return block.getStructureHelper().getRenderBoundingBox(worldPosition, facing, 1.35);
@@ -852,23 +728,38 @@ public class MachineAssemblerBlockEntity extends BaseMachineBlockEntity {
 
     }
 
+    /**
+     * Энергопорты мультиблока: ENERGY_CONNECTOR части структуры.
+     * Раньше эти позиции регистрировались в энергосети блоком при установке,
+     * теперь ядро подписывается через них как receiver/provider.
+     */
+    @Override
+    public BlockPos[] getExtraEnergyPorts() {
+        if (level == null || level.isClientSide) return new BlockPos[0];
+        if (!(getBlockState().getBlock() instanceof MachineAssemblerBlock block)) return new BlockPos[0];
+
+        var helper = block.getStructureHelper();
+        Direction facing = getBlockState().getValue(MachineAssemblerBlock.FACING);
+
+        java.util.List<BlockPos> ports = new java.util.ArrayList<>();
+        for (BlockPos localPos : helper.getStructureMap().keySet()) {
+            // Любая роль с энергетическим коннектором (ENERGY_CONNECTOR / UNIVERSAL_CONNECTOR)
+            com.hbm_m.multiblock.PartRole role = block.getPartRole(localPos);
+            if (role.canReceiveEnergy() || role.canSendEnergy()) {
+                ports.add(helper.getRotatedPos(worldPosition, localPos, facing));
+            }
+        }
+        return ports.toArray(new BlockPos[0]);
+    }
+
     @Override
     public void setRemoved() {
-        super.setRemoved(); // Сначала вызываем super
+        super.setRemoved();
+        // Подписки энергосети снимаются в BaseMachineBlockEntity.setRemoved
         //? if forge {
         if (this.level != null && this.level.isClientSide) {
             ClientSoundBootstrap.updateSound(this, false, null);
         }
         //?}
-        //? if fabric {
-        /*if (level != null && level.isClientSide) {
-            ClientSoundBootstrap.updateSound(this, false, null);
-        }
-        *///?}
-
-        // Удаление узла сети (у тебя это уже есть в конце файла, оставь как было)
-        if (this.level != null && !this.level.isClientSide) {
-            EnergyNetworkManager.get((ServerLevel) this.level).removeNode(this.getBlockPos());
-        }
     }
 }

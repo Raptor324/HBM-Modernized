@@ -1,0 +1,16 @@
+{
+	"name": "Solar Tower Boiler",
+	"icon": [
+		"hbm:tile.machine_solar_boiler",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_solar_boiler"
+		],
+		[
+			"hbm:tile.solar_mirror"
+		]
+	]
+}

@@ -1,0 +1,109 @@
+package com.hbm_m.item;
+
+import java.util.List;
+
+import com.hbm_m.blockentity.machines.MachineTeleporterBlockEntity;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
+import com.hbm_m.platform.PlatformHooks;
+import com.hbm_m.platform.StackNbt;
+
+/**
+ * 1:1 {@code ItemTeleLink} (1.7.10 original): right-click (without sneaking) on any block stores
+ * its position as source, right-click on a {@code machine_teleporter} sets the stored position as
+ * its target. Sneaking does nothing.
+ */
+public class ItemTeleLink extends Item implements com.hbm_m.item.ITooltipProvider {
+
+    public ItemTeleLink(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        Level level = context.getLevel();
+        // Original: only without sneaking and server-side only
+        if (context.getPlayer() != null && !context.getPlayer().isShiftKeyDown() && !level.isClientSide()) {
+            return useAsLinker(context);
+        }
+        return InteractionResult.PASS;
+    }
+
+    private static void sound(UseOnContext context, String key) {
+        if (context.getPlayer() == null) return;
+        net.minecraft.world.entity.player.Player p = context.getPlayer();
+        context.getLevel().playSound(null, p.getX(), p.getY(), p.getZ(), "hbm:item.techBoop".equals(key) ? com.hbm_m.sound.ModSounds.TOOL_TECH_BOOP.get() : com.hbm_m.sound.ModSounds.TOOL_TECH_BLEEP.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+    }
+
+    private InteractionResult recordPosition(UseOnContext context) {
+        BlockPos pos = context.getClickedPos();
+        ItemStack stack = context.getItemInHand();
+        StackNbt.putInt(stack, "x", pos.getX());
+        StackNbt.putInt(stack, "y", pos.getY());
+        StackNbt.putInt(stack, "z", pos.getZ());
+        StackNbt.putString(stack, "dim", context.getLevel().dimension().location().toString());
+
+        sound(context, "hbm:item.techBleep");
+        if (context.getPlayer() != null) {
+            context.getPlayer().displayClientMessage(
+                    Component.literal("[TeleLink] Set teleporter exit to " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + ".")
+                            .withStyle(ChatFormatting.AQUA), false);
+            context.getPlayer().swing(context.getHand(), true);
+        }
+        return InteractionResult.CONSUME;
+    }
+
+    private InteractionResult useAsLinker(UseOnContext context) {
+        Level level = context.getLevel();
+        BlockPos pos = context.getClickedPos();
+        ItemStack stack = context.getItemInHand();
+
+        if (!(level.getBlockEntity(pos) instanceof MachineTeleporterBlockEntity teleporter)) {
+            return recordPosition(context);
+        }
+
+        if (!StackNbt.contains(stack, "x")) {
+            sound(context, "hbm:item.techBoop");
+            if (context.getPlayer() != null) {
+                context.getPlayer().displayClientMessage(
+                        Component.literal("[TeleLink] No destination set!").withStyle(ChatFormatting.RED), false);
+            }
+            return InteractionResult.PASS;
+        }
+
+        teleporter.setTarget(StackNbt.getInt(stack, "x"), StackNbt.getInt(stack, "y"), StackNbt.getInt(stack, "z"),
+                StackNbt.contains(stack, "dim") ? StackNbt.getString(stack, "dim") : "minecraft:overworld");
+
+        sound(context, "hbm:item.techBleep");
+        if (context.getPlayer() != null) {
+            context.getPlayer().displayClientMessage(
+                    Component.literal("[TeleLink] Teleporters destination has been set!").withStyle(ChatFormatting.AQUA), false);
+            context.getPlayer().swing(context.getHand(), true);
+        }
+        return InteractionResult.CONSUME;
+    }
+
+    @Override
+    public void appendHbmTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+        if (StackNbt.contains(stack, "x")) {
+            tooltip.add(Component.literal("X: " + StackNbt.getInt(stack, "x")));
+            tooltip.add(Component.literal("Y: " + StackNbt.getInt(stack, "y")));
+            tooltip.add(Component.literal("Z: " + StackNbt.getInt(stack, "z")));
+            tooltip.add(Component.literal("D: " + StackNbt.getString(stack, "dim")));
+        } else {
+            tooltip.add(Component.literal("Select exit location first!").withStyle(ChatFormatting.RED));
+        }
+    }
+}

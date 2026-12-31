@@ -3,6 +3,9 @@ package com.hbm_m.blockentity.machines;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import com.hbm_m.api.redstoneoverradio.IRORInteractive;
+import com.hbm_m.api.redstoneoverradio.IRORValueProvider;
+import com.hbm_m.blockentity.BaseHbmBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.inventory.menu.MachineSatLinkerMenu;
 import com.hbm_m.item.ISatChip;
@@ -26,8 +29,11 @@ import net.minecraft.world.level.block.state.BlockState;
  * Port of legacy {@code TileEntityMachineSatLinker}: slot 0+1 copies slot 0's satellite chip
  * frequency onto slot 1 (so a designator can be matched to a payload before launch); slot 2
  * assigns a fresh random unused frequency to whatever chip is placed there.
+ * Redstone-over-Radio: value {@code freq} (chip in slot 0) and function {@code setfreq}.
  */
-public class MachineSatLinkerBlockEntity extends BlockEntity implements MenuProvider {
+public class MachineSatLinkerBlockEntity extends BaseHbmBlockEntity implements MenuProvider, IRORValueProvider, IRORInteractive {
+
+    public static final int SAT_ID_RANGE = 10_000_000; // original TileEntityMachineSatLinker.SAT_ID_RANGE
 
     public static final int SLOT_COPY_SOURCE = 0;
     public static final int SLOT_COPY_TARGET = 1;
@@ -58,29 +64,32 @@ public class MachineSatLinkerBlockEntity extends BlockEntity implements MenuProv
         ItemStack target = be.inventory.getStackInSlot(SLOT_COPY_TARGET);
         if (source.getItem() instanceof ISatChip && target.getItem() instanceof ISatChip) {
             ISatChip.setFreqS(target, ISatChip.getFreqS(source));
+            com.hbm_m.api.space.SpaceApi.satellites().onLinkerCopy(source, target); // W-R6C-3 (Space: copyItemData)
         }
 
         ItemStack toRandomize = be.inventory.getStackInSlot(SLOT_RANDOMIZE);
         if (toRandomize.getItem() instanceof ISatChip) {
-            SatelliteManager manager = SatelliteManager.get(server);
-            int freq = server.getRandom().nextInt(100_000);
+            SatelliteManager manager = SatelliteManager.get(server, pos.getX(), pos.getZ());
+            int freq = server.getRandom().nextInt(SAT_ID_RANGE);
             if (!manager.isFreqTaken(freq)) {
                 ISatChip.setFreqS(toRandomize, freq);
             }
         }
     }
 
+    
+    // (устраняет вложенный stonecutter-баг в load())
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        tag.put("inventory", inventory.serializeNBT());
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries);
+        tag.put("inventory", inventory.serialize( registries));
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
         if (tag.contains("inventory")) {
-            inventory.deserializeNBT(tag.getCompound("inventory"));
+            inventory.deserialize(tag.getCompound("inventory"), registries);
         }
     }
 
@@ -94,4 +103,49 @@ public class MachineSatLinkerBlockEntity extends BlockEntity implements MenuProv
     public AbstractContainerMenu createMenu(int containerId, @NotNull Inventory playerInventory, @NotNull Player player) {
         return new MachineSatLinkerMenu(containerId, playerInventory, this);
     }
+
+    @Override
+    public String[] getFunctionInfo() {
+        return new String[] {
+                PREFIX_VALUE + "freq",
+                PREFIX_FUNCTION + "setfreq" + NAME_SEPARATOR + "freq"
+        };
+    }
+
+    @Override
+    public String provideRORValue(String name) {
+        if ((PREFIX_VALUE + "freq").equals(name)) return "" + ISatChip.getFreqS(inventory.getStackInSlot(SLOT_COPY_SOURCE));
+        return null;
+    }
+
+    @Override
+    public String runRORFunction(String name, String[] params) {
+        if ((PREFIX_FUNCTION + "setfreq").equals(name) && params.length == 1) {
+            ISatChip.setFreqS(inventory.getStackInSlot(SLOT_COPY_SOURCE), IRORInteractive.parseInt(params[0], 1, SAT_ID_RANGE));
+            return null;
+        }
+
+        return null;
+    }
+
+    @Override
+    protected @Nullable net.minecraftforge.items.IItemHandlerModifiable getSidedInventorySource() {
+        return inventory;
+    }
+
+    @Override
+    public @Nullable Object getItemHandler(@Nullable net.minecraft.core.Direction side) {
+        return side == null ? inventory : super.getItemHandler(side);
+    }
+
+    /** Original {@code ISidedInventory}: all sides {1}; nothing in, out only when slots 0 and 1 share the same frequency. */
+    @Override
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { 1 }; }
+            @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot == SLOT_COPY_TARGET && stack.getItem() instanceof ISatChip; }
+            @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return ISatChip.getFreqS(inventory.getStackInSlot(SLOT_COPY_SOURCE)) == ISatChip.getFreqS(inventory.getStackInSlot(SLOT_COPY_TARGET)); }
+        };
+    }
+
 }

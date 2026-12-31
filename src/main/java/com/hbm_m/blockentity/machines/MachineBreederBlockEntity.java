@@ -1,15 +1,17 @@
 package com.hbm_m.blockentity.machines;
 
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import com.hbm_m.blockentity.BaseMachineBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
-import com.hbm_m.capability.ModCapabilities;
 import com.hbm_m.inventory.menu.MachineBreederMenu;
-import com.hbm_m.item.fekal_electric.ItemCreativeBattery;
+import com.hbm_m.platform.PlatformHooks;
+import com.hbm_m.platform.recipe.RecipeHooks;
+import com.hbm_m.recipe.BreederRecipe;
+import com.hbm_m.recipe.index.CachedRecipeResolver;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -20,42 +22,47 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.fluids.FluidUtil;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.fluids.capability.templates.FluidTank;
+import net.minecraft.world.phys.AABB;
+import com.hbm_m.platform.StackNbt;
 
+/**
+ * Breeder - true multiblock port of the original 1.7.10 {@code MachineReactorBreeding}/
+ * {@code TileEntityMachineReactorBreeding}: a simple two-slot (input/output) item transmutation
+ * machine (see {@link BreederRecipe} for the exact material substitutions, since the original's
+ * {@code ItemBreedingRod} meta-item system does not exist in this port).
+ * <p>
+ * Driven by the neutron flux of an adjacent research reactor, just like in the original
+ * ({@code getInteractions()} checks the four horizontal neighbors). The recipe's {@code flux}
+ * field is the minimum flux required; above it, breeding scales up proportionally faster. There
+ * is no battery slot, matching the original - {@code gui_breeder.png} has no art for one.
+ * <p>
+ * (An earlier revision of this port drew power from the grid instead because the research
+ * reactor had not been ported yet. It has been ported since.)
+ * <p>
+ * Earlier revisions of this port had grown a battery slot, a fluid tank (driven by
+ * {@code FluidBreederRecipes}), and upgrade slots bolted on - none of which exist in the original
+ * (its own source comments admit fluid irradiation was never actually wired to this machine, only
+ * to the separate Fusion Breeder) and none of which the GUI texture has art for. Removed to match
+ * the original 1:1.
+ */
 public class MachineBreederBlockEntity extends BaseMachineBlockEntity {
 
     private static final int SLOT_INPUT = 0;
-    private static final int SLOT_BATTERY = 1;
-    private static final int SLOT_OUTPUT = 2;
-    private static final int SLOT_FLUID_INPUT = 3;
-    private static final int SLOT_FLUID_OUTPUT = 4;
-    private static final int SLOT_FLUID_ID = 7;
+    private static final int SLOT_OUTPUT = 1;
 
-    private static final int SLOT_COUNT = 8;
+    private static final int SLOT_COUNT = 2;
     private static final long MAX_POWER = 1_000_000;
     private static final long MAX_RECEIVE = 1_000;
-    private static final int TANK_CAPACITY = 8_000;
-    private static final int DEFAULT_DURATION = 600;
-
-    private final FluidTank tank = new FluidTank(TANK_CAPACITY) {
-        @Override
-        protected void onContentsChanged() {
-            setChanged();
-            if (level != null && !level.isClientSide) {
-                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-            }
-        }
-    };
-    private final LazyOptional<IFluidHandler> tankHandler = LazyOptional.of(() -> tank);
+    /** GIT original: progress += 0.0025F per tick at the minimum required flux -> 1.0F / 0.0025F = 400 ticks. */
+    private static final int DEFAULT_DURATION = 400;
 
     private int progress = 0;
-    private int duration = DEFAULT_DURATION;
+    private final int duration = DEFAULT_DURATION;
     private boolean isOn = false;
+    /** Original: {@code flux} - sum of the flux of all adjacent research reactors. */
+    private int flux = 0;
+    /** Cached recipe-scan: keyed on the input stack fingerprint (output/energy checks stay per-tick). */
+    private final CachedRecipeResolver<BreederRecipe> recipeResolver = new CachedRecipeResolver<>();
 
     protected final ContainerData data = new ContainerData() {
         @Override
@@ -63,6 +70,7 @@ public class MachineBreederBlockEntity extends BaseMachineBlockEntity {
             return switch (index) {
                 case 0 -> progress;
                 case 1 -> getDuration();
+                case 2 -> flux;
                 default -> 0;
             };
         }
@@ -72,7 +80,7 @@ public class MachineBreederBlockEntity extends BaseMachineBlockEntity {
 
         @Override
         public int getCount() {
-            return 2;
+            return 3;
         }
     };
 
@@ -86,85 +94,133 @@ public class MachineBreederBlockEntity extends BaseMachineBlockEntity {
         }
 
         entity.ensureNetworkInitialized();
-        entity.chargeFromBattery();
-        entity.transferFluidsFromItems();
 
         entity.isOn = false;
+        entity.gatherFlux(level, pos);
+
         if (entity.canProcess()) {
-            entity.progress++;
-            entity.setEnergyStored(entity.getEnergyStored() - entity.getPowerRequired());
+            // Original: progress += 0.0025F * (flux / recipe.flux) - doppelter Fluss, doppeltes Tempo.
+            BreederRecipe recipe = entity.findRecipe(entity.inventory.getStackInSlot(SLOT_INPUT));
+            int required = recipe != null ? Math.max(1, recipe.getEnergyPerTick()) : 1;
+            entity.progress += Math.max(1, entity.flux / required);
+
             entity.isOn = true;
 
             if (entity.progress >= entity.getDuration()) {
                 entity.progress = 0;
                 entity.processItem();
             }
-            entity.setChanged();
-            entity.sendUpdateToClient();
-        } else {
-            if (entity.progress != 0) {
-                entity.progress = 0;
-                entity.setChanged();
-            }
+        } else if (entity.progress != 0) {
+            entity.progress = 0;
         }
+
+        // Anti-sync-spam: setChanged/sendBlockUpdated only when energy/progress/flux/isOn moved.
+        entity.syncIfStateChanged(entity.energy, entity.syncSignature());
     }
 
-    private void chargeFromBattery() {
-        ItemStack stack = inventory.getStackInSlot(SLOT_BATTERY);
-        if (stack.isEmpty()) return;
-
-        if (stack.getItem() instanceof ItemCreativeBattery) {
-            setEnergyStored(getMaxEnergyStored());
-            return;
-        }
-
-        stack.getCapability(ModCapabilities.HBM_ENERGY_PROVIDER).ifPresent(provider -> {
-            long needed = getMaxEnergyStored() - getEnergyStored();
-            if (needed <= 0) return;
-            long extracted = provider.extractEnergy(Math.min(needed, getReceiveSpeed()), false);
-            if (extracted > 0) {
-                setEnergyStored(getEnergyStored() + extracted);
-                setChanged();
-            }
-        });
-
-        if (!stack.getCapability(ModCapabilities.HBM_ENERGY_PROVIDER).isPresent()) {
-            stack.getCapability(ForgeCapabilities.ENERGY).ifPresent(provider -> {
-                long needed = getMaxEnergyStored() - getEnergyStored();
-                if (needed <= 0) return;
-                int extracted = provider.extractEnergy((int) Math.min(needed, getReceiveSpeed()), false);
-                if (extracted > 0) {
-                    setEnergyStored(getEnergyStored() + extracted);
-                    setChanged();
-                }
-            });
-        }
+    /** 128-битная подпись синхронизируемого состояния (progress|flux|isOn в hi-слове). */
+    private long syncSignature() {
+        return ((long) flux << 33) | ((long) progress << 1) | (isOn ? 1L : 0L);
     }
 
-    private void transferFluidsFromItems() {
-        ItemStack fillStack = inventory.getStackInSlot(SLOT_FLUID_INPUT);
-        if (fillStack.isEmpty()) return;
-        if (!inventory.getStackInSlot(SLOT_FLUID_OUTPUT).isEmpty()) return;
+    /**
+     * 1:1 port of {@code getInteractions()}: checks the four horizontal neighbors for a
+     * research reactor and sums their flux.
+     *
+     * <p>In this port, the research reactor is a 1x3 tower; if the breeder is adjacent to a
+     * part block instead of the controller, it resolves via {@code getControllerPos()} -
+     * matching the original's {@code findCore(...)}.</p>
+     */
+    private void gatherFlux(Level level, BlockPos pos) {
+        if (!probeDue(20)) return;
 
-        var result = FluidUtil.tryEmptyContainer(fillStack, tank, TANK_CAPACITY, null, false);
-        if (result.isSuccess()) {
-            inventory.setStackInSlot(SLOT_FLUID_INPUT, ItemStack.EMPTY);
-            inventory.setStackInSlot(SLOT_FLUID_OUTPUT, result.getResult());
-            setChanged();
+        int sum = 0;
+
+        for (Direction dir : Direction.Plane.HORIZONTAL) {
+            MachineReactorResearchBlockEntity reactor = resolveReactor(level, pos.relative(dir));
+            if (reactor != null) sum += reactor.getTotalFlux();
         }
+
+        this.flux = sum;
+    }
+
+    @Nullable
+    private static MachineReactorResearchBlockEntity resolveReactor(Level level, BlockPos pos) {
+        BlockEntity be = level.getBlockEntity(pos);
+
+        if (be instanceof MachineReactorResearchBlockEntity reactor) return reactor;
+
+        if (be instanceof UniversalMachinePartBlockEntity part) {
+            BlockPos controller = part.getControllerPos();
+            if (controller != null
+                    && level.getBlockEntity(controller) instanceof MachineReactorResearchBlockEntity reactor) {
+                return reactor;
+            }
+        }
+        return null;
+    }
+
+    /** For RenderBreeder: emits sparks while {@code progress > 0}. */
+    public int getProgress() {
+        return progress;
+    }
+
+    public int getFlux() {
+        return flux;
     }
 
     private boolean canProcess() {
-        if (inventory.getStackInSlot(SLOT_INPUT).isEmpty()) return false;
-        if (getEnergyStored() < getPowerRequired()) return false;
-        return false;
+        ItemStack input = inventory.getStackInSlot(SLOT_INPUT);
+        if (input.isEmpty()) return false;
+
+        BreederRecipe recipe = findRecipe(input);
+        if (recipe == null) return false;
+
+        // Original: if(this.flux < recipe.flux) return false;
+        if (flux < recipe.getEnergyPerTick()) return false;
+
+        ItemStack output = inventory.getStackInSlot(SLOT_OUTPUT);
+        if (output.isEmpty()) return true;
+
+        ItemStack result = recipe.getOutput();
+        if (!com.hbm_m.platform.StackNbt.sameItemSameTags(output, result)) return false;
+        return output.getCount() < output.getMaxStackSize();
     }
 
     private void processItem() {
+        ItemStack input = inventory.getStackInSlot(SLOT_INPUT);
+        BreederRecipe recipe = findRecipe(input);
+        if (recipe == null) return;
+
+        ItemStack result = recipe.getOutput();
+        ItemStack output = inventory.getStackInSlot(SLOT_OUTPUT);
+        if (output.isEmpty()) {
+            inventory.setStackInSlot(SLOT_OUTPUT, result);
+        } else if (com.hbm_m.platform.StackNbt.sameItemSameTags(output, result)) {
+            output.grow(result.getCount());
+        }
+
+        input.shrink(1);
     }
 
+    /** Data-driven поиск BreederRecipe по входному слоту (заменяет статический BreederRecipes.getOutput). */
+    @Nullable
+    private BreederRecipe findRecipe(ItemStack input) {
+        Level level = getLevel();
+        if (level == null || input.isEmpty()) return null;
+        long signature = CachedRecipeResolver.sign(1L, StackNbt.fingerprint(input));
+        return recipeResolver.resolve(level, BreederRecipe.Type.INSTANCE, signature, (lvl, all) -> {
+            for (BreederRecipe recipe : all) {
+                if (recipe.matches(input)) return recipe;
+            }
+            return null;
+        });
+    }
+
+    /** Reuses the current recipe's "flux" balance number 1:1 as an FE-per-tick draw (see class javadoc). */
     public int getPowerRequired() {
-        return 1000;
+        BreederRecipe recipe = findRecipe(inventory.getStackInSlot(SLOT_INPUT));
+        return recipe != null ? recipe.getEnergyPerTick() : 0;
     }
 
     public int getDuration() {
@@ -181,8 +237,8 @@ public class MachineBreederBlockEntity extends BaseMachineBlockEntity {
         return dur <= 0 ? 0 : (progress * scale) / dur;
     }
 
-    public FluidTank getTank() {
-        return tank;
+    public boolean isOn() {
+        return isOn;
     }
 
     public ContainerData getContainerData() {
@@ -201,21 +257,23 @@ public class MachineBreederBlockEntity extends BaseMachineBlockEntity {
 
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
-        if (slot == SLOT_BATTERY) {
-            return stack.getCapability(ForgeCapabilities.ENERGY).isPresent()
-                || stack.getCapability(ModCapabilities.HBM_ENERGY_PROVIDER).isPresent()
-                || stack.getItem() instanceof ItemCreativeBattery;
-        }
-        if (slot == SLOT_OUTPUT || slot == SLOT_FLUID_OUTPUT) {
+        if (slot == SLOT_OUTPUT) {
             return false;
         }
-        if (slot == SLOT_FLUID_INPUT) {
-            return stack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).isPresent();
-        }
-        if (slot == SLOT_FLUID_ID) {
-            return true;
+        if (slot == SLOT_INPUT) {
+            return findRecipe(stack) != null;
         }
         return true;
+    }
+
+    @Override
+    public AABB getRenderBoundingBox() {
+        BlockState state = getBlockState();
+        if (!(state.getBlock() instanceof com.hbm_m.block.machines.MachineBreederBlock block)) {
+            return super.getRenderBoundingBox();
+        }
+        Direction facing = state.getValue(com.hbm_m.block.machines.MachineBreederBlock.FACING);
+        return block.getStructureHelper().getRenderBoundingBox(worldPosition, facing, 0.0);
     }
 
     public boolean stillValid(Player player) {
@@ -229,36 +287,27 @@ public class MachineBreederBlockEntity extends BaseMachineBlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        tag.put("tank", tank.writeToNBT(new CompoundTag()));
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries);
+        tag.putInt("flux", flux);
         tag.putInt("progress", progress);
-        tag.putInt("duration", duration);
         tag.putBoolean("isOn", isOn);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
-        if (tag.contains("tank")) {
-            tank.readFromNBT(tag.getCompound("tank"));
-        }
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
+        flux = tag.getInt("flux");
         progress = tag.getInt("progress");
-        duration = tag.contains("duration") ? tag.getInt("duration") : DEFAULT_DURATION;
         isOn = tag.getBoolean("isOn");
     }
-
+    /** Original {@code ISidedInventory}: slots {0, 1}; input goes in, result comes out. */
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.FLUID_HANDLER) {
-            return tankHandler.cast();
-        }
-        return super.getCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        tankHandler.invalidate();
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { 0, 1 }; }
+            @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot == 0; }
+            @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot == 1; }
+        };
     }
 }

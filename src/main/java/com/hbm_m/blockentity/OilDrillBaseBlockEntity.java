@@ -24,8 +24,33 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import com.hbm_m.platform.ModItemStackHandler;
 
-public abstract class OilDrillBaseBlockEntity extends BaseMachineBlockEntity implements IFluidStandardSenderMK2 {
+public abstract class OilDrillBaseBlockEntity extends BaseMachineBlockEntity implements com.hbm_m.api.block.IPersistentNBT, IFluidStandardSenderMK2 {
+
+    /** Original {@code setInventorySlotContents}: inserting an upgrade plays the insert sound. */
+    @Override
+    protected com.hbm_m.platform.ModItemStackHandler createInventoryHandler(int size) {
+        return new com.hbm_m.platform.ModItemStackHandler(size) {
+            @Override
+            protected void onContentsChanged(int slot) {
+                setChanged();
+                if (isCriticalSlot(slot)) sendUpdateToClient();
+                net.minecraft.world.item.ItemStack stack = getStackInSlot(slot);
+                if (level != null && !level.isClientSide && slot >= 5 && slot <= 7
+                        && stack.getItem() instanceof com.hbm_m.item.industrial.ItemMachineUpgrade) {
+                    level.playSound(null, worldPosition.getX() + 0.5, worldPosition.getY() + 1.5, worldPosition.getZ() + 0.5,
+                            com.hbm_m.sound.HbmSoundsNT.get("hbm:item.upgradePlug"), net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
+                }
+            }
+
+            @Override
+            public boolean isItemValid(int slot, @org.jetbrains.annotations.NotNull net.minecraft.world.item.ItemStack stack) {
+                return isItemValidForSlot(slot, stack);
+            }
+        };
+    }
+
 
     public int indicator = 0;
     public FluidTank[] tanks;
@@ -38,10 +63,8 @@ public abstract class OilDrillBaseBlockEntity extends BaseMachineBlockEntity imp
 
     protected Set<BlockPos> trace = new HashSet<>();
 
-    public OilDrillBaseBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        // capacity = Long.MAX_VALUE so chargeFromBatterySlot sees available headroom;
-        // actual energy cap is enforced by getMaxPower() in tick and getMaxEnergyStored().
-        super(type, pos, state, 8, Long.MAX_VALUE, Long.MAX_VALUE, 0);
+    protected OilDrillBaseBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, long maxPower) {
+        super(type, pos, state, 8, maxPower, maxPower, 0);
 
         tanks = new FluidTank[2];
         tanks[0] = new FluidTank(ModFluids.CRUDE_OIL.getSource(), 64_000);
@@ -54,20 +77,20 @@ public abstract class OilDrillBaseBlockEntity extends BaseMachineBlockEntity imp
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
-        this.energy = tag.getLong("power"); // для обратной совместимости логики
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries);
+        tag.putLong("power", this.energy);
         for (int i = 0; i < this.tanks.length; i++) {
-            this.tanks[i].readFromNBT(tag, "t" + i);
+            this.tanks[i].writeToNBT(tag, "t" + i);
         }
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        tag.putLong("power", this.energy);
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
+        this.energy = Math.max(0L, Math.min(getMaxPower(), tag.getLong("power"))); // для обратной совместимости логики
         for (int i = 0; i < this.tanks.length; i++) {
-            this.tanks[i].writeToNBT(tag, "t" + i);
+            this.tanks[i].readFromNBT(tag, "t" + i);
         }
     }
 
@@ -99,16 +122,13 @@ public abstract class OilDrillBaseBlockEntity extends BaseMachineBlockEntity imp
         // Зарядка от батарейки (условный метод базы)
         entity.chargeFromBattery();
 
-        // 1.7.10 getConPos() → 1.20.1 MK2: подписываемся в трубы по разрешённым направлениям
-        // и провайдим обе жидкости (нефть/газ) в сети соответствующих типов.
-        for (Direction dir : entity.getConPos()) {
-            BlockPos pipePos = pos.relative(dir);
-            net.minecraft.world.level.block.entity.BlockEntity pipeBe = level.getBlockEntity(pipePos);
-            if (!(pipeBe instanceof com.hbm_m.api.fluids.IFluidConnectorMK2)) continue;
-
-            for (FluidTank t : entity.tanks) {
-                if (t.getFill() <= 0) continue;
-                entity.tryProvide(t, level, pipePos, dir);
+        if (entity.tanks[0].getFill() > 0 || entity.tanks[1].getFill() > 0) {
+            for (int[] port : entity.outputPorts()) {
+                Direction dir = Direction.from3DDataValue(port[3]);
+                BlockPos pipe = pos.offset(port[0], port[1], port[2]).relative(dir);
+                for (FluidTank tank : entity.tanks) {
+                    if (tank.getFill() > 0) entity.tryProvide(tank, level, pipe, dir);
+                }
             }
         }
 
@@ -121,59 +141,29 @@ public abstract class OilDrillBaseBlockEntity extends BaseMachineBlockEntity imp
 
             if (level.getGameTime() % entity.getDelayEff() == 0) {
 
-                // Only drill/suck if ORE_OIL actually exists somewhere in the column or adjacent to it
-                boolean oilInColumn = false;
-                outer:
-                for (int y = pos.getY() - 1; y >= entity.getDrillDepth(); y--) {
-                    BlockPos colPos = new BlockPos(pos.getX(), y, pos.getZ());
-                    if (level.getBlockState(colPos).getBlock() == ModBlocks.ORE_OIL.get()) {
-                        oilInColumn = true;
-                        break;
-                    }
-                    for (Direction hDir : Direction.Plane.HORIZONTAL) {
-                        if (level.getBlockState(colPos.relative(hDir)).getBlock() == ModBlocks.ORE_OIL.get()) {
-                            oilInColumn = true;
-                            break outer;
-                        }
-                    }
-                }
-
-                if (!oilInColumn) {
-                    entity.indicator = 1; // reached bottom / no oil
-                } else {
+                // Advance one layer per cycle. Only depleted deposits lead into a vein.
+                entity.indicator = 1;
+                int bottom = entity.getDrillDepth();
+                for (int y = pos.getY() - 1; y >= bottom; y--) {
+                    BlockPos next = new BlockPos(pos.getX(), y, pos.getZ());
+                    if (level.getBlockState(next).is(ModBlocks.OIL_PIPE.get())) continue;
                     entity.indicator = 0;
-
-                    for (int y = pos.getY() - 1; y >= entity.getDrillDepth(); y--) {
-                        BlockPos checkPos = new BlockPos(pos.getX(), y, pos.getZ());
-                        Block b = level.getBlockState(checkPos).getBlock();
-
-                        if (b == ModBlocks.OIL_PIPE.get()) {
-                            // Pipe already drilled — check horizontal neighbors for accessible oil
-                            boolean sucked = false;
-                            for (Direction hDir : Direction.Plane.HORIZONTAL) {
-                                if (entity.trySuck(checkPos.relative(hDir))) {
-                                    sucked = true;
-                                    break;
-                                }
-                            }
-                            if (sucked) break;
-                        } else {
-                            if (entity.trySuck(checkPos)) {
-                                break;
-                            } else {
-                                entity.tryDrill(checkPos);
-                                break;
-                            }
-                        }
-                    }
+                    if (!entity.trySuck(next)) entity.tryDrill(next);
+                    break;
                 }
             }
         } else {
             entity.indicator = 2;
         }
 
-        entity.setChanged();
-        entity.sendUpdateToClient();
+        // Анти-спам синка: полный пакет только при изменении отрисовываемого состояния
+        // (энергия, индикатор, содержимое/уровень баков).
+        long tankFp = 0L;
+        for (FluidTank t : entity.tanks) {
+            tankFp = tankFp * 31L + (t.getTankType() == null ? 0L : t.getTankType().hashCode());
+            tankFp = tankFp * 31L + t.getFill();
+        }
+        entity.syncIfStateChanged(entity.energy, tankFp * 31L + entity.indicator);
     }
 
     private ItemStack[] getSlotsArray() {
@@ -227,12 +217,16 @@ public abstract class OilDrillBaseBlockEntity extends BaseMachineBlockEntity imp
     }
 
     public int getDrillDepth() {
-        return 5;
+        return level.getMinBuildHeight() + 5;
+    }
+
+    public static boolean canDrill(Level level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return state.getBlock().getExplosionResistance() < 1000 && state.getDestroySpeed(level, pos) >= 0;
     }
 
     public void tryDrill(BlockPos pos) {
-        Block b = level.getBlockState(pos).getBlock();
-        if (b.getExplosionResistance() < 1000) {
+        if (canDrill(level, pos)) {
             onDrill(pos);
             level.setBlockAndUpdate(pos, ModBlocks.OIL_PIPE.get().defaultBlockState());
         } else {
@@ -241,6 +235,26 @@ public abstract class OilDrillBaseBlockEntity extends BaseMachineBlockEntity imp
     }
 
     public void onDrill(BlockPos pos) { }
+
+    @org.jetbrains.annotations.Nullable
+    protected Block drillGas(BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        ItemStack ore = new ItemStack(state.getBlock());
+        if (state.is(ModBlocks.URANIUM_ORE.get()) || state.is(ModBlocks.URANIUM_ORE_DEEPSLATE.get())
+                || state.is(ModBlocks.GNEISS_URANIUM_ORE.get()) || state.is(ModBlocks.NETHER_URANIUM_ORE.get())
+                || isDrillOre(ore, "uranium"))
+            return ModBlocks.GAS_RADON_DENSE.get();
+        if (state.is(ModBlocks.ASBESTOS_ORE.get()) || state.is(ModBlocks.ASBESTOS_ORE_DEEPSLATE.get())
+                || state.is(ModBlocks.GNEISS_ASBESTOS_ORE.get()) || state.is(ModBlocks.ORE_BASALT_ASBESTOS.get())
+                || isDrillOre(ore, "asbestos")) return ModBlocks.GAS_ASBESTOS.get();
+        return null;
+    }
+
+    private static boolean isDrillOre(ItemStack stack, String ore) {
+        String path = "ores/" + ore;
+        return stack.is(net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("forge", path)))
+                || stack.is(net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", path)));
+    }
 
     public boolean trySuck(BlockPos pos) {
         Block b = level.getBlockState(pos).getBlock();
@@ -253,43 +267,104 @@ public abstract class OilDrillBaseBlockEntity extends BaseMachineBlockEntity imp
     }
 
     public boolean canSuckBlock(Block b) {
-        return b == ModBlocks.ORE_OIL.get() || b == ModBlocks.ORE_OIL_EMPTY.get();
+        if (b == ModBlocks.ORE_OIL.get() || b == ModBlocks.ORE_OIL_EMPTY.get()) return true;
+        // NTM Space isValid: (b instanceof BlockOreFluid && b != ore_bedrock_oil) || getFullBlock(b) != null
+        com.hbm_m.api.space.SpaceResources.FluidDepositBlock dep = com.hbm_m.api.space.SpaceResources.fluidDepositBlock(b);
+        return (dep != null && !dep.requiresFracking()) || com.hbm_m.api.space.SpaceResources.isEmptyFluidDeposit(b);
     }
 
     public boolean suckRec(BlockPos pos, int layer) {
-        if (trace.contains(pos)) return false;
-        trace.add(pos);
+        BlockPos deposit = findDeposit(level, pos, layer, trace, false);
+        if (deposit == null) return false;
+        var addon = com.hbm_m.api.space.SpaceResources.fluidDepositBlock(level.getBlockState(deposit).getBlock());
+        if (addon != null) onSuckDeposit(addon, deposit);
+        else doSuck(deposit);
+        return true;
+    }
 
-        if (layer > 64) return false;
-
+    /** Follow exhausted ore only, without loading chunks or bypassing the fracking requirement. */
+    @org.jetbrains.annotations.Nullable
+    public static BlockPos findDeposit(Level level, BlockPos pos, int layer, Set<BlockPos> visited, boolean fracking) {
+        if (layer > 64 || !level.isLoaded(pos) || !visited.add(pos)) return null;
         Block b = level.getBlockState(pos).getBlock();
-
-        // suck filled oil blocks directly
-        if (b == ModBlocks.ORE_OIL.get() || b == ModBlocks.BEDROCK_OIL.get()) {
-            doSuck(pos);
-            return true;
-        }
-
-        // spread through already-emptied holes to reach adjacent filled oil
-        if (b == ModBlocks.ORE_OIL_EMPTY.get()) {
+        if (b == ModBlocks.ORE_OIL.get() || (fracking && (b == ModBlocks.ORE_BEDROCK_OIL.get()
+                || b == ModBlocks.BEDROCK_OIL.get()))) return pos;
+        var dep = com.hbm_m.api.space.SpaceResources.fluidDepositBlock(b);
+        if (dep != null && (fracking || !dep.requiresFracking())) return pos;
+        if (b == ModBlocks.ORE_OIL_EMPTY.get() || com.hbm_m.api.space.SpaceResources.isEmptyFluidDeposit(b)) {
             List<Direction> dirs = Arrays.asList(Direction.values());
             Collections.shuffle(dirs);
-
             for (Direction dir : dirs) {
-                if (suckRec(pos.relative(dir), layer + 1)) return true;
+                BlockPos result = findDeposit(level, pos.relative(dir), layer + 1, visited, fracking);
+                if (result != null) return result;
             }
         }
-        return false;
+        return null;
     }
 
     public void doSuck(BlockPos pos) {
         if (level.getBlockState(pos).getBlock() == ModBlocks.ORE_OIL.get()) {
+            // With the Space addon, tanks can be switched by an addon deposit (original setTankType per
+            // extraction); without the addon, the tank type never changes -> no-op.
+            if (com.hbm_m.api.space.SpaceApi.isInstalled()) {
+                tanks[0].setTankType(com.hbm_m.inventory.fluid.ModFluids.CRUDE_OIL.getSource());
+                tanks[1].setTankType(com.hbm_m.inventory.fluid.ModFluids.GAS.getSource());
+            }
             onSuck(pos);
         }
     }
 
+    /**
+     * 1:1 NTM Space {@code TileEntityOilDrillBase.onSuck(BlockOreFluid, x, y, z)} for addon deposits (W-R8B-2):
+     * tank types from the deposit, amounts via {@link #depositPrimaryAmount}/{@link #depositSecondaryAmount},
+     * depletion via {@link #depositDrainMultiplier}.
+     */
+    protected void onSuckDeposit(com.hbm_m.api.space.SpaceResources.FluidDepositBlock dep, BlockPos pos) {
+        tanks[0].setTankType(depositFluid(dep.getPrimaryFluid()));
+        tanks[1].setTankType(depositFluid(dep.getSecondaryFluid()));
+
+        tanks[0].setFill(Math.min(tanks[0].getFill() + depositPrimaryAmount(dep), tanks[0].getMaxFill()));
+        if (tanks[1].getTankType() != com.hbm_m.inventory.fluid.ModFluids.NONE.getSource())
+            tanks[1].setFill(Math.min(tanks[1].getFill() + depositSecondaryAmount(dep), tanks[1].getMaxFill()));
+
+        dep.drain(level, pos, depositDrainMultiplier());
+    }
+
+    /** Original {@code getPrimaryFluidAmount(block, meta)} (Pumpjack: x1.5). */
+    protected int depositPrimaryAmount(com.hbm_m.api.space.SpaceResources.FluidDepositBlock dep) {
+        return dep.getPrimaryFluidAmount();
+    }
+
+    /** Original {@code getSecondaryFluidAmount(block, meta)} (Pumpjack: x0.5). */
+    protected int depositSecondaryAmount(com.hbm_m.api.space.SpaceResources.FluidDepositBlock dep) {
+        return dep.getSecondaryFluidAmount();
+    }
+
+    /** Original {@code attemptDrain}: Erschoepfungs-Multiplikator (Pumpjack: 0.5). */
+    protected double depositDrainMultiplier() {
+        return 1D;
+    }
+
+    /** Fluid ID of the deposit -> fluid; null/unknown = {@code NONE}. */
+    public static net.minecraft.world.level.material.Fluid depositFluid(@org.jetbrains.annotations.Nullable net.minecraft.resources.ResourceLocation id) {
+        if (id == null) return com.hbm_m.inventory.fluid.ModFluids.NONE.getSource();
+        net.minecraft.world.level.material.Fluid f = net.minecraft.core.registries.BuiltInRegistries.FLUID.get(id);
+        return f == null || f == net.minecraft.world.level.material.Fluids.EMPTY ? com.hbm_m.inventory.fluid.ModFluids.NONE.getSource() : f;
+    }
+
     public abstract void onSuck(BlockPos pos);
-    public abstract Direction[] getConPos();
+    private BlockState portState;
+    private int[][] ports;
+
+    protected final int[][] outputPorts() {
+        BlockState state = getBlockState();
+        if (portState != state) {
+            var controller = (com.hbm_m.interfaces.IMultiblockController) state.getBlock();
+            ports = controller.getAllPorts(state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING));
+            portState = state;
+        }
+        return ports;
+    }
 
     public Map<ItemMachineUpgrade.UpgradeType, Integer> getValidUpgrades() {
         Map<ItemMachineUpgrade.UpgradeType, Integer> upgrades = new HashMap<>();
@@ -321,5 +396,15 @@ public abstract class OilDrillBaseBlockEntity extends BaseMachineBlockEntity imp
         // Принимаем подключение к трубам нефти или попутного газа.
         return VanillaFluidEquivalence.sameSubstance(fluid, tanks[0].getTankType())
                 || VanillaFluidEquivalence.sameSubstance(fluid, tanks[1].getTankType());
+    }
+
+    /** Original {@code TileEntityOilDrillBase.writeNBT}: power and tanks, if not empty. */
+    @Override
+    public void writeNBT(CompoundTag nbt) {
+        boolean empty = this.energy == 0;
+        for (var tank : tanks) if (tank.getFill() > 0) empty = false;
+        if (empty) return;
+        nbt.putLong("power", this.energy);
+        for (int i = 0; i < this.tanks.length; i++) this.tanks[i].writeToNBT(nbt, "t" + i);
     }
 }

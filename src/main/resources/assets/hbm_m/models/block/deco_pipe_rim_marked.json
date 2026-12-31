@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "hbm_m:block/waste_charge",
+    "end": "hbm_m:block/pipe/pipe_top_marked"
+  }
+}

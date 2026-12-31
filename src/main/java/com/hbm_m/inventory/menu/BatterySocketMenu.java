@@ -61,7 +61,7 @@ public class BatterySocketMenu extends AbstractContainerMenu implements ILongEne
 
     public BatterySocketMenu(int containerId, Inventory inv, FriendlyByteBuf buf) {
         this(containerId, inv,
-                (BatterySocketBlockEntity) inv.player.level().getBlockEntity(buf.readBlockPos()),
+                inv.player.level().getBlockEntity(buf.readBlockPos()) instanceof BatterySocketBlockEntity bs ? bs : null,
                 new SimpleContainerData(3));
     }
 
@@ -181,11 +181,7 @@ public class BatterySocketMenu extends AbstractContainerMenu implements ILongEne
 
     @Override
     public boolean stillValid(Player player) {
-        return ContainerLevelAccess.create(level, blockEntity.getBlockPos()).evaluate((lvl, pos) -> {
-            Block b = lvl.getBlockState(pos).getBlock();
-            return b instanceof MachineBatterySocketBlock
-                    && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64 * 64;
-        }, true);
+        return MultiblockMenuReach.stillValidCore(blockEntity, player, 128.0D);
     }
 
     /**

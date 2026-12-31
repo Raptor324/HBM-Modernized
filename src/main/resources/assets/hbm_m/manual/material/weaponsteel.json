@@ -1,0 +1,16 @@
+{
+	"name": "Weapon Steel",
+	"icon": [
+		"hbm:item.ingot_weaponsteel",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_weaponsteel"
+		],
+		[
+			"hbm:item.plate_weaponsteel"
+		]
+	]
+}

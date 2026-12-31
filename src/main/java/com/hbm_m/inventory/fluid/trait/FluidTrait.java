@@ -44,6 +44,8 @@ public abstract class FluidTrait {
         registerTrait("noid", FluidTraitSimple.FT_NoID.class);
         registerTrait("nocontainer", FluidTraitSimple.FT_NoContainer.class);
         registerTrait("unsiphonable", FluidTraitSimple.FT_Unsiphonable.class);
+        // Joke: REN-TV concentrate hover line (no 1.7.10 analog)
+        registerTrait("sanity", FT_Sanity.class);
     }
     
     protected static void registerTrait(String name, Class<? extends FluidTrait> clazz) {
@@ -58,6 +60,14 @@ public abstract class FluidTrait {
     public void addInfoHidden(List<Component> info) { }
     
     public void onFluidRelease(Level level, BlockPos pos, FluidTank tank, int overflowAmount, FluidReleaseType type) { }
+
+    /** 1.7.10 {@code FluidTrait.onRelease}: jede Eigenschaft der Fluessigkeit reagiert (Verschmutzung, Strahlung ...). */
+    public static void onRelease(Level level, BlockPos pos, net.minecraft.world.level.material.Fluid fluid, FluidTank tank, FluidReleaseType release, int mB) {
+        if (level == null || level.isClientSide() || fluid == null || mB <= 0) return;
+        for (FluidTrait trait : com.hbm_m.inventory.fluid.FluidType.forFluid(fluid).traits.values()) {
+            trait.onFluidRelease(level, pos, tank, mB, release);
+        }
+    }
 
     public void serializeJSON(JsonWriter writer) throws IOException { }
     public void deserializeJSON(JsonObject obj) { }

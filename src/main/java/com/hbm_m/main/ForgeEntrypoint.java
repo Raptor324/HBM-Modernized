@@ -2,7 +2,6 @@
 package com.hbm_m.main;
 
 import com.hbm_m.capability.ModCapabilities;
-import com.hbm_m.event.BombDefuser;
 import com.hbm_m.event.CrateBreaker;
 import com.hbm_m.handler.MobGearHandler;
 import com.hbm_m.inventory.fluid.ModFluids;
@@ -26,6 +25,10 @@ public final class ForgeEntrypoint {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         EventBuses.registerModEventBus(RefStrings.MODID, modBus);
         MainRegistry.init();
+        modBus.addListener(com.hbm_m.platform.SbwVehiclePack::register);
+        com.hbm_m.recipe.FluidContainerIngredient.register();
+        // Rezeptbedingung hbm_m:config (LBSM/528/Expensive-Varianten des Originals)
+        com.hbm_m.recipe.condition.ConfigRecipeCondition.register();
         ModWorldGen.register(modBus);
         ModFluids.register(modBus);
         modBus.addListener(ModCapabilities::register);
@@ -35,10 +38,7 @@ public final class ForgeEntrypoint {
         // выполняется только когда Create загружен.
         modBus.addListener(com.hbm_m.compat.create.CreateCompat::commonSetup);
 
-        MinecraftForge.EVENT_BUS.register(new BombDefuser());
         MinecraftForge.EVENT_BUS.register(new ForgeMainEvents());
-        MinecraftForge.EVENT_BUS.register(ChunkRadiationManager.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(new PlayerHandler());
     }
 }
 //?}

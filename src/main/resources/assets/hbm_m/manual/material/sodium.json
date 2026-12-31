@@ -1,0 +1,13 @@
+{
+	"name": "Sodium",
+	"icon": [
+		"hbm:item.powder_sodium",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.powder_sodium"
+		]
+	]
+}

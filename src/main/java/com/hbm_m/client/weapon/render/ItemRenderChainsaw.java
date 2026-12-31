@@ -1,0 +1,95 @@
+package com.hbm_m.client.weapon.render;
+
+import com.hbm_m.client.render.weapon.WeaponKinematics;
+import com.hbm_m.client.render.weapon.WeaponRenderRegistry;
+import com.hbm_m.client.weapon.GunGL;
+import com.hbm_m.client.weapon.ItemRenderWeaponBase;
+import com.hbm_m.item.tool.ItemToolAbilityFueled;
+import com.hbm_m.lib.RefStrings;
+import com.hbm_m.render.anim.HbmAnimations;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * 1:1 {@code com.hbm.render.item.weapon.ItemRenderChainsaw}: saw body plus 20 revolving teeth (only run
+ * with fuel), first person with swing animation ({@code SWING_ROT}/{@code SWING_TRANS}) instead of vanilla swing.
+ */
+public class ItemRenderChainsaw extends ItemRenderWeaponBase {
+
+    public static final ResourceLocation chainsaw_loc = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "models/weapons/chainsaw.obj");
+    public static final ResourceLocation chainsaw_tex = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/models/weapons/chainsaw.png");
+
+    @Override public boolean customFirstPerson() { return false; }
+
+    /** Original: {@code player.isSwingInProgress = false} — Vanilla-Schwungbasis unterdrueckt (s. GunItemRenderer). */
+    @Override public boolean suppressVanillaSwing() { return true; }
+
+    @Override
+    public void renderFirstPerson(ItemStack stack) { }
+
+    @Override
+    public void renderItem(ItemRenderType type, ItemStack item, Object... data) {
+        GunGL.pushMatrix();
+
+        Player player = Minecraft.getInstance().player;
+
+        GunGL.enableCull();
+        GunGL.bindTexture(chainsaw_tex);
+
+        switch (type) {
+            case EQUIPPED_FIRST_PERSON -> {
+
+                if (player != null) player.swinging = false;
+
+                double s0 = 0.35D;
+                GunGL.translate(0.5, 0.25, -0.25F);
+                GunGL.rotate(45, 0, 0, 1);
+                GunGL.rotate(80, 0, 1, 0);
+                GunGL.scale(s0, s0, s0);
+
+                if (player == null || !player.isBlocking()) {
+                    double[] sRot = HbmAnimations.getRelevantTransformation("SWING_ROT");
+                    double[] sTrans = HbmAnimations.getRelevantTransformation("SWING_TRANS");
+                    GunGL.translate(sTrans[0], sTrans[1], sTrans[2]);
+                    GunGL.rotate(sRot[2], 0, 0, 1);
+                    GunGL.rotate(sRot[1], 0, 1, 0);
+                    GunGL.rotate(sRot[0], 1, 0, 0);
+                }
+            }
+
+            case EQUIPPED -> {
+                double scale = -0.375D;
+                GunGL.scale(scale, scale, scale);
+                GunGL.rotate(85, 0, 1, 0);
+                GunGL.rotate(135D, 1.0D, 0.0D, 0.0D);
+                GunGL.translate(-0.125, -2.0, 1.75);
+            }
+
+            case ENTITY -> {
+                double s1 = 0.5D;
+                GunGL.scale(s1, s1, s1);
+            }
+
+            case INVENTORY -> {
+                double s = 4D;
+                GunGL.translate(8, 10, 0);
+                GunGL.rotate(-90, 0, 1, 0);
+                GunGL.rotate(-135, 1, 0, 0);
+                GunGL.scale(s, s, -s);
+            }
+
+            default -> { }
+        }
+
+        WeaponRenderRegistry.renderPart(chainsaw_loc, "Saw", GunGL.pose());
+
+        boolean canOperate = item.getItem() instanceof ItemToolAbilityFueled fueled && fueled.canOperate(item);
+        WeaponKinematics.renderChainsawTeeth(chainsaw_loc, GunGL.pose(), canOperate, System.currentTimeMillis());
+
+        GunGL.popMatrix();
+    }
+}

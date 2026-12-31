@@ -1,5 +1,6 @@
 package com.hbm_m.item.industrial;
 
+import com.hbm_m.item.ITooltipProvider;
 import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
@@ -13,8 +14,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import com.hbm_m.platform.StackNbt;
 
-public class ZirnoxRodItem extends Item {
+public class ZirnoxRodItem extends Item implements ITooltipProvider {
 
     private static final String NBT_LIFE = "life";
 
@@ -42,12 +44,12 @@ public class ZirnoxRodItem extends Item {
     }
 
     public static int getLifeTime(ItemStack stack) {
-        CompoundTag tag = PlatformHooks.getItemTag(stack);
+        CompoundTag tag = StackNbt.read(stack);
         return tag == null ? 0 : tag.getInt(NBT_LIFE);
     }
 
     public static void setLifeTime(ItemStack stack, int time) {
-        PlatformHooks.editItemTag(stack, t -> t.putInt(NBT_LIFE, Math.max(0, time)));
+        StackNbt.edit(stack, t -> t.putInt(NBT_LIFE, Math.max(0, time)));
     }
 
     public static void incrementLifeTime(ItemStack stack) {
@@ -80,17 +82,19 @@ public class ZirnoxRodItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, level, tooltip, flag);
-        int life = getLifeTime(stack);
-        float depletion = Math.min(100.0F, (life * 100.0F) / Math.max(1, maxLife));
-        tooltip.add(Component.literal(String.format("Depletion: %.2f%%", depletion)).withStyle(ChatFormatting.YELLOW));
-
-        if (breeding) {
-            tooltip.add(Component.literal("Breeding rod").withStyle(ChatFormatting.GRAY));
-        } else {
-            tooltip.add(Component.literal("Heat per pulse: " + heat).withStyle(ChatFormatting.GRAY));
+    public void appendHbmTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+        // 1:1 original ItemZirnoxRod.addInformation: yellow depletion line, then desc.item.zirnox(Breeding)Rod ($-separated, colors from lang text)
+        tooltip.add(Component.translatable("trait.rbmk.depletion", ((int) ((((double) getLifeTime(stack)) / (double) maxLife) * 100000)) / 1000D + "%").withStyle(ChatFormatting.YELLOW));
+        // Original passes a getShortNumber string for %d (yielding "Format error" there); here the intended numbers are used.
+        String raw = net.minecraft.locale.Language.getInstance().getOrDefault(breeding ? "desc.item.zirnoxBreedingRod" : "desc.item.zirnoxRod");
+        String text;
+        try {
+            text = breeding ? String.format(java.util.Locale.US, raw, maxLife) : String.format(java.util.Locale.US, raw, heat, maxLife);
+        } catch (java.util.IllegalFormatException e) {
+            text = raw;
         }
-        tooltip.add(Component.literal("Lifetime: " + maxLife).withStyle(ChatFormatting.DARK_GRAY));
+        for (String s : text.split("\\$")) {
+            tooltip.add(Component.literal(s));
+        }
     }
 }

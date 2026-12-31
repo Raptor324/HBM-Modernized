@@ -2,6 +2,7 @@ package com.hbm_m.item.rbmk;
 
 import com.hbm_m.blockentity.machines.rbmk.IRBMKFluxReceiver.NType;
 import com.hbm_m.handler.rbmk.RBMKDials;
+import com.hbm_m.item.ITooltipProvider;
 import com.hbm_m.platform.PlatformHooks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -18,8 +19,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import com.hbm_m.platform.StackNbt;
 
-public class RBMKRodItem extends Item {
+public class RBMKRodItem extends Item implements ITooltipProvider {
 
     // ─── Static registry of all pellet-derived rods ───────────────────────────
 
@@ -46,6 +48,13 @@ public class RBMKRodItem extends Item {
     public double heatCoeffLength = 0;
     public boolean specialFluxCurve = false;
 
+    /**
+     * The pellet this rod disassembles back into (original: {@code ItemRBMKRod.pellet}).
+     * Held as a supplier because pellets are registered after some rods in {@link
+     * com.hbm_m.item.ModItems}; a null supplier means the rod cannot be disassembled.
+     */
+    private java.util.function.Supplier<Item> pelletSupplier;
+
     private BiFunction<Double, Double, Double> ratioCurve;
     private BiFunction<Double, Double, Double> fluxCurve;
 
@@ -65,20 +74,36 @@ public class RBMKRodItem extends Item {
         this.fullName = fullName;
     }
 
-    // ─── Craft remainder (returns empty rod casing) ───────────────────────────
+    public RBMKRodItem setPellet(java.util.function.Supplier<Item> pellet) {
+        this.pelletSupplier = pellet;
+        // Rods built through the string constructor + setPellet never reached craftableRods, so
+        // that list sat permanently empty and anything driven off it (recipe listings, creative
+        // helpers) silently had nothing to show.
+        if (!craftableRods.contains(this)) craftableRods.add(this);
+        return this;
+    }
 
-    //? if < 1.21.1 {
-    // @Override omitted intentionally — Stonecutter removes this block for >= 1.21.1
-    public boolean hasCraftingRemainingItem(ItemStack stack) { return true; }
-    public ItemStack getCraftingRemainingItem(ItemStack stack) {
+    /** The pellet this rod yields when disassembled, or null if it has none. */
+    public RBMKPelletItem getPellet() {
+        if (pelletSupplier == null) return null;
+        Item item = pelletSupplier.get();
+        return item instanceof RBMKPelletItem pellet ? pellet : null;
+    }
+
+    // ─── Craft remainder (returns empty rod casing) ───────────────────────────
+    //
+    // NOTE: no-arg Item.getCraftingRemainingItem() помечен final как на 1.21.1 (vanilla),
+    // так и в сборке 1.20.1-forge (Forge backport) — override невозможен.
+    // Поэтому используем перегрузку (ItemStack), которая не final на обеих версиях и
+    // вызывается ванильным крафтом. Альтернатива — Properties.craftRemainder(...) при
+    // регистрации, но это потребует правки конструктора/регистрации; оставлено как есть
+    // ради fidelity к 1.7.10.
+    // TODO: при необходимости точной parity — вынести в Properties.craftRemainder(EMPTY).
+
+    @Override public boolean hasCraftingRemainingItem(ItemStack stack) { return true; }
+    @Override public ItemStack getCraftingRemainingItem(ItemStack stack) {
         return new ItemStack(com.hbm_m.item.ModItems.RBMK_FUEL_EMPTY.get());
     }
-    //?} else {
-    /*@Override public boolean hasCraftingRemainingItem() { return true; }
-    @Override public ItemStack getCraftingRemainingItem() {
-        return new ItemStack(com.hbm_m.item.ModItems.RBMK_FUEL_EMPTY.get());
-    }
-    *///?}
 
     // ─── Builder setters ──────────────────────────────────────────────────────
 
@@ -177,6 +202,7 @@ public class RBMKRodItem extends Item {
             case LINEAR       -> flux / 100.0 * reactivity;
             case QUADRATIC    -> flux * flux / 10000.0 * reactivity;
             case EXPERIMENTAL -> flux * (Math.sin(flux) + 1) * reactivity;
+            case SLOW_LINEAR  -> Math.sqrt(2 * flux + 30) / 10 * reactivity / 2.5;
         };
     }
 
@@ -187,6 +213,7 @@ public class RBMKRodItem extends Item {
             case BOOSTED_SLOPE -> e + Math.sin((e - 1) * (e - 1) * Math.PI);
             case RAISING_SLOPE -> e + Math.sin(e * Math.PI) / 2.0;
             case GENTLE_SLOPE  -> e + Math.sin(e * Math.PI) / 3.0;
+            case CF_SLOPE      -> e + Math.sin(e * Math.PI) * 1.4;
         };
     }
 
@@ -220,6 +247,7 @@ public class RBMKRodItem extends Item {
             case LINEAR       -> "%1$s / 100 * %2$s";
             case QUADRATIC    -> "%1$s² / 10000 * %2$s";
             case EXPERIMENTAL -> "%1$s * (sin(%1$s) + 1) * %2$s";
+            case SLOW_LINEAR  -> "sqrt(2 * %1$s + 30) / 10 * %2$s / 2.5";
         };
 
         double enrichment = getEnrichment(stack);
@@ -240,12 +268,12 @@ public class RBMKRodItem extends Item {
 
     //? if < 1.21.1 {
     private static CompoundTag getOrCreateTag(ItemStack stack) {
-        if (!PlatformHooks.hasItemTag(stack)) {
+        if (!StackNbt.has(stack)) {
             CompoundTag tag = new CompoundTag();
             if (stack.getItem() instanceof RBMKRodItem rod) tag.putDouble("yield", rod.yield);
             tag.putDouble("core", 20.0);
             tag.putDouble("hull", 20.0);
-            PlatformHooks.setItemTag(stack, tag);
+            StackNbt.set(stack, tag);
         }
         return stack.getOrCreateTag();
     }
@@ -262,12 +290,15 @@ public class RBMKRodItem extends Item {
         net.minecraft.world.item.component.CustomData data =
             stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
         if (data != null) return data.copyTag();
+        // Read only: this used to WRITE the stack. It is reached from purely reading paths (hazard
+        // modifiers, tooltips), so the server wrote CUSTOM_DATA into an item merely because it sat
+        // in an inventory, and the client did the same while drawing a tooltip - leaving its copy
+        // different from the server's. Defaults are returned without saving; callers that actually
+        // change state go through saveTag.
         CompoundTag tag = new CompoundTag();
         if (stack.getItem() instanceof RBMKRodItem rod) tag.putDouble("yield", rod.yield);
         tag.putDouble("core", 20.0);
         tag.putDouble("hull", 20.0);
-        stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
-            net.minecraft.world.item.component.CustomData.of(tag));
         return tag;
     }
     private static void saveTag(ItemStack stack, CompoundTag tag) {
@@ -294,13 +325,8 @@ public class RBMKRodItem extends Item {
 
     // ─── Tooltip ─────────────────────────────────────────────────────────────
 
-    //? if < 1.21.1 {
-    // @Override omitted intentionally — Stonecutter removes this block for >= 1.21.1
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> list, TooltipFlag flag) {
-    //?} else {
-    /*@Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flag) {
-    *///?}
+    @Override
+    public void appendHbmTooltip(ItemStack stack, @Nullable Level level, List<Component> list, TooltipFlag flag) {
         list.add(Component.literal(ChatFormatting.ITALIC + fullName));
 
         double hull = getHullHeat(stack);
@@ -312,9 +338,9 @@ public class RBMKRodItem extends Item {
             list.add(Component.translatable("trait.rbmk.source").withStyle(ChatFormatting.RED));
 
         list.add(Component.translatable("trait.rbmk.depletion",
-            String.format("%.3f%%", (1.0 - getEnrichment(stack)) * 100)));
+            String.format("%.3f%%", (1.0 - getEnrichment(stack)) * 100)).withStyle(ChatFormatting.GREEN));
         list.add(Component.translatable("trait.rbmk.xenon",
-            String.format("%.3f%%", getPoison(stack))));
+            String.format("%.3f%%", getPoison(stack))).withStyle(ChatFormatting.DARK_PURPLE));
         list.add(Component.translatable("trait.rbmk.splitsWith",
             Component.translatable(nType.unlocalized)).withStyle(ChatFormatting.BLUE));
         list.add(Component.translatable("trait.rbmk.splitsInto",
@@ -331,15 +357,25 @@ public class RBMKRodItem extends Item {
             heat + "°C").withStyle(ChatFormatting.GOLD));
         list.add(Component.translatable("trait.rbmk.diffusion",
             diffusion + "¹/²").withStyle(ChatFormatting.GOLD));
-        list.add(Component.literal(ChatFormatting.RED + "Skin: " + String.format("%.1f°C", hull)));
-        list.add(Component.literal(ChatFormatting.RED + "Core: " + String.format("%.1f°C", core)));
-        list.add(Component.literal(ChatFormatting.DARK_RED + "Melt: " + meltingPoint + "°C"));
+        list.add(Component.translatable("trait.rbmk.skinTemp",
+            String.format("%.1f°C", hull)).withStyle(ChatFormatting.RED));
+        list.add(Component.translatable("trait.rbmk.coreTemp",
+            String.format("%.1f°C", core)).withStyle(ChatFormatting.RED));
+        list.add(Component.translatable("trait.rbmk.melt",
+            meltingPoint + "°C").withStyle(ChatFormatting.DARK_RED));
     }
 
     // ─── Durability bar (depletion) ───────────────────────────────────────────
 
     @Override public boolean isBarVisible(ItemStack stack)  { return getEnrichment(stack) < 1.0; }
-    @Override public int    getBarWidth(ItemStack stack)    { return Math.round((float)(1.0 - getEnrichment(stack)) * 13); }
+    /**
+     * The bar shows what is <b>left</b>, not what is gone. CE returns the damage fraction
+     * ({@code 1 - enrichment}) from {@code getDurabilityForDisplay} and 1.12 subtracts it from the
+     * full width; modern {@code getBarWidth} wants the filled width directly, so the port's
+     * straight copy of the 1.12 expression drew the bar inverted - a fresh rod showed as empty and
+     * a spent one as full.
+     */
+    @Override public int    getBarWidth(ItemStack stack)    { return Math.round((float) getEnrichment(stack) * 13); }
 
     // ─── Enums ───────────────────────────────────────────────────────────────
 
@@ -352,6 +388,8 @@ public class RBMKRodItem extends Item {
         SQUARE_ROOT ("MEDIUM / SQUARE ROOT"),
         LINEAR      ("DANGEROUS / LINEAR"),
         QUADRATIC   ("DANGEROUS / QUADRATIC"),
+        /** NTM Space (Curium-Staebe lecm/mecm/hecm): {@code sqrt(2x + 30) / 10 * r / 2.5}. */
+        SLOW_LINEAR ("MEDIUM / SLOW LINEAR"),
         EXPERIMENTAL("EXPERIMENTAL / SINE SLOPE");
 
         public final String title;
@@ -359,6 +397,8 @@ public class RBMKRodItem extends Item {
     }
 
     public enum EnumDepleteFunc {
-        LINEAR, RAISING_SLOPE, BOOSTED_SLOPE, GENTLE_SLOPE, STATIC
+        LINEAR, RAISING_SLOPE, BOOSTED_SLOPE, GENTLE_SLOPE, STATIC,
+        /** NTM Space: Californium-Aufbau in Curium-Staeben, {@code x + sin(x * pi) * 1.4} (max ~193 % bei ~60 %). */
+        CF_SLOPE
     }
 }

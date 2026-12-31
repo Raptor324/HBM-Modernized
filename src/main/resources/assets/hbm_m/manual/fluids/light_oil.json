@@ -1,0 +1,15 @@
+{
+	"name": "Light Oil",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		21
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			21
+		]
+	]
+}

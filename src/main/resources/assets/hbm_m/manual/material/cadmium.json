@@ -1,0 +1,16 @@
+{
+	"name": "Cadmium",
+	"icon": [
+		"hbm:item.ingot_cadmium",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_cadmium"
+		],
+		[
+			"hbm:item.powder_cadmium"
+		]
+	]
+}

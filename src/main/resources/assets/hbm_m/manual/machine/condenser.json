@@ -1,0 +1,22 @@
+{
+	"name": "Condenser",
+	"icon": [
+		"hbm:tile.machine_condenser",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_condenser"
+		],
+		[
+			"hbm:tile.machine_condenser_powered"
+		],
+		[
+			"hbm:tile.machine_tower_small"
+		],
+		[
+			"hbm:tile.machine_tower_large"
+		]
+	]
+}

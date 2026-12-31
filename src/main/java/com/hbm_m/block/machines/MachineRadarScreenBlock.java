@@ -132,9 +132,21 @@ public class MachineRadarScreenBlock extends BaseEntityBlock implements IMultibl
         return RenderShape.INVISIBLE;
     }
 
+    //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
                                  InteractionHand hand, BlockHitResult hit) {
+        return handleUse(state, level, pos, player, hand, hit);
+    }
+    //?} else {
+    /*@Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        return handleUse(state, level, pos, player, InteractionHand.MAIN_HAND, hit);
+    }
+    *///?}
+
+    private InteractionResult handleUse(BlockState state, Level level, BlockPos pos, Player player,
+                                        InteractionHand hand, BlockHitResult hit) {
         if (player.isShiftKeyDown()) {
             return InteractionResult.PASS;
         }
@@ -172,8 +184,8 @@ public class MachineRadarScreenBlock extends BaseEntityBlock implements IMultibl
     public VoxelShape getShape(BlockState pState, BlockGetter pLevel, BlockPos pPos, CollisionContext pContext) {
         MultiblockStructureHelper helper = getStructureHelper();
         if (helper != null) {
-            // Теперь это вернет идеально подогнанную форму 3х3х3
-            return helper.generateShapeFromParts(pState.getValue(FACING));
+            // w16b: nur die Kernzelle (Klicks fallen nicht in fremde Zellen); Umriss der ganzen Maschine: MultiblockOutlineForge
+            return helper.getControllerCellShape(pState.getValue(FACING));
         }
         return Shapes.block();
     }
@@ -187,4 +199,13 @@ public class MachineRadarScreenBlock extends BaseEntityBlock implements IMultibl
     public VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
         return Shapes.empty();
     }
+
+    //? if >1.20.1 {
+    /*public static final com.mojang.serialization.MapCodec<MachineRadarScreenBlock> CODEC = simpleCodec(MachineRadarScreenBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.BaseEntityBlock> codec() {
+        return CODEC;
+    }
+    *///?}
 }

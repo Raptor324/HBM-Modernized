@@ -43,11 +43,23 @@ public final class MissileTrackBroadcaster {
         }
         registered = true;
         TickEvent.SERVER_POST.register(server -> {
+            if (server == null) {
+                return;
+            }
             for (ServerLevel level : server.getAllLevels()) {
-                tick(level);
+                if (level != null) {
+                    tick(level);
+                }
             }
         });
         PlayerEvent.PLAYER_JOIN.register(MissileTrackBroadcaster::syncTracksToPlayer);
+        dev.architectury.event.events.common.BlockEvent.PLACE.register((level, pos, state, placer) -> {
+            if (!level.isClientSide() && placer instanceof ServerPlayer player
+                    && level.getBlockEntity(pos) instanceof com.hbm_m.interfaces.IOwnedMachine machine) {
+                machine.setOwner(player.getUUID());
+            }
+            return dev.architectury.event.EventResult.pass();
+        });
         // Singleplayer «save & quit to title» → повторный вход не перезапускает JVM,
         // поэтому эти статические карты переживают перезаход и хранят ссылки на сущности
         // из прежнего экземпляра ServerLevel. Это (а) рисует «замороженные» фантомные
@@ -73,8 +85,23 @@ public final class MissileTrackBroadcaster {
         }
     }
 
+    // Flashback forwards the recorded track itself. Emitting a second track from its
+    // reconstructed entities mixes two world clocks and looks like a seek on every tick.
+    // Check the server type without loading the optional client mod on dedicated servers.
+    private static boolean canBroadcast(ServerLevel level) {
+        var server = level.getServer();
+        return server != null && server.getPlayerList() != null
+                && !server.getClass().getName().equals("com.moulberry.flashback.playback.ReplayServer");
+    }
+
     /** First pose packet the same tick as spawn — no gap before vanilla entity drops off at view distance. */
     private static void broadcastTrackNow(ServerLevel level, MissileBaseEntity missile) {
+        if (missile instanceof com.hbm_m.entity.missile.EntityMissileCustom) {
+            return;
+        }
+        if (!canBroadcast(level)) {
+            return;
+        }
         S2CMissileTrackPacket packet = buildPacket(level, missile);
         for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
             if (player.level() == level) {
@@ -174,6 +201,9 @@ public final class MissileTrackBroadcaster {
      * in unloaded chunk sections.
      */
     public static void broadcastPoseForMissile(MissileBaseEntity missile) {
+        if (missile instanceof com.hbm_m.entity.missile.EntityMissileCustom) {
+            return;
+        }
         if (!ModClothConfig.get().enableMissileNetworkTrack || missile.isRemoved()) {
             return;
         }
@@ -191,6 +221,13 @@ public final class MissileTrackBroadcaster {
 
     private static void broadcastPose(ServerLevel level, MissileBaseEntity missile,
                                     boolean limitByRange, double maxRangeSq) {
+        if (missile instanceof com.hbm_m.entity.missile.EntityMissileCustom) {
+            return;
+        }
+        if (!canBroadcast(level)) {
+            return;
+        }
+        
         S2CMissileTrackPacket packet = buildPacket(level, missile);
         for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
             if (player.level() != level) {
@@ -218,6 +255,9 @@ public final class MissileTrackBroadcaster {
     private static void syncTracksToPlayer(ServerPlayer player) {
         ModClothConfig cfg = ModClothConfig.get();
         ServerLevel level = player.serverLevel();
+        if (!canBroadcast(level)) {
+            return;
+        }
         Set<MissileBaseEntity> missiles = ACTIVE_BY_DIMENSION.get(level.dimension().location());
         if (missiles == null || missiles.isEmpty()) {
             return;
@@ -227,6 +267,9 @@ public final class MissileTrackBroadcaster {
         double maxRangeSq = (double) maxRange * maxRange;
 
         for (MissileBaseEntity missile : missiles) {
+            if (missile instanceof com.hbm_m.entity.missile.EntityMissileCustom) {
+                continue;
+            }
             if (missile.isRemoved() || missile.level() != level) {
                 continue;
             }
@@ -263,6 +306,9 @@ public final class MissileTrackBroadcaster {
     }
 
     private static void broadcastStop(ServerLevel level, int entityId) {
+        if (!canBroadcast(level)) {
+            return;
+        }
         for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
             if (player.level() == level) {
                 S2CMissileTrackStopPacket.sendTo(player, entityId);

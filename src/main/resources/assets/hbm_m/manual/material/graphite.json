@@ -1,0 +1,13 @@
+{
+	"name": "Graphite",
+	"icon": [
+		"hbm:item.ingot_graphite",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_graphite"
+		]
+	]
+}

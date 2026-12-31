@@ -5,28 +5,17 @@
 	"loader": "forge:composite",
 	"children": {
 		"plasma_forge_model": {
-			"loader": "forge:obj",
-			"model": "hbm_m:models/block/machines/plasma_forge.obj",
+			"loader": "hbm_m:nmesh_obj",
+			"model": "hbm_m:models/block/machines/plasma_forge_static.obj",
 			"flip_v": true,
+			"automatic_culling": false,
 			"render_type": "minecraft:cutout",
 			"textures": {
 				"default": "hbm_m:block/machine/plasma_forge"
 			}
 		}
 	},
-	"transform": {
-		"translation": [
-			0.5,
-			0,
-			0.5
-		],
-		"rotation": [
-			0,
-			0,
-			0
-		],
-		"scale": 1.0
-	},
+	"transform": {"origin": "corner", "translation": [0.5, 0, 0.5], "rotation": [0, 180, 0], "scale": 1.0},
 	"display": {
 		"thirdperson_righthand": {
 			"rotation": [
@@ -96,23 +85,7 @@
 				0.08
 			]
 		},
-		"gui": {
-			"rotation": [
-				30,
-				225,
-				0
-			],
-			"translation": [
-				0.0,
-				-4.75,
-				0.0
-			],
-			"scale": [
-				0.0873,
-				0.0873,
-				0.0873
-			]
-		},
+		"gui": {"rotation": [30.0, -135.0, 0.0], "translation": [0.0, -2.271, -0.156], "scale": [0.0859, 0.0859, 0.0859]},
 		"head": {
 			"rotation": [
 				0,

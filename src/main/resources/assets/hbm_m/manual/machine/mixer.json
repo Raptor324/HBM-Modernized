@@ -1,0 +1,13 @@
+{
+	"name": "Industrial Mixer",
+	"icon": [
+		"hbm:tile.machine_mixer",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_mixer"
+		]
+	]
+}

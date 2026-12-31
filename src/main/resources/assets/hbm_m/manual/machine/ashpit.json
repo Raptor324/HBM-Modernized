@@ -1,0 +1,13 @@
+{
+	"name": "Ashpit",
+	"icon": [
+		"hbm:tile.machine_ashpit",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_ashpit"
+		]
+	]
+}

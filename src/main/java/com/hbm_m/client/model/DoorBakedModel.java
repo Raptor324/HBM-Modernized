@@ -7,6 +7,9 @@ import java.util.Map;
 
 import com.hbm_m.client.model.variant.DoorModelProperties;
 import com.hbm_m.client.model.variant.DoorModelRegistry;
+import com.hbm_m.client.model.variant.DoorModelType;
+import com.hbm_m.client.model.variant.DoorSkin;
+import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.client.renderer.RenderType;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -28,30 +31,50 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-//? if forge {
 import net.minecraftforge.client.ChunkRenderTypeSet;
 import net.minecraftforge.client.model.data.ModelData;
-//?}
 
 public class DoorBakedModel extends AbstractMultipartBakedModel implements AbstractMultipartBakedModel.PartNamesProvider {
     
     private final String[] cachedPartNames;
     private final ResourceLocation doorId;
 
-    // Должно быть доступно и на Fabric (не внутри forge-only блоков).
+    // Must remain accessible on Fabric (outside Forge-only blocks).
     private static final String[] STATIC_PART_NAMES = {"frame", "Frame", "DoorFrame", "Base", "base"};
     
-    // Кэш квадов для item рендера
+    // Item-render quad cache
     private List<BakedQuad> cachedItemQuads;
     private boolean itemQuadsCached = false;
+    // Skin index cached in cachedItemQuads (cycles once per second)
+    private int cachedItemSkinIndex = -1;
     
     public DoorBakedModel(Map<String, BakedModel> parts, ItemTransforms transforms, ResourceLocation doorId) {
         super(parts, transforms);
         this.doorId = doorId;
-        
-        // Кешируем имена частей из JSON
+
+        // Cache part names from JSON
         this.cachedPartNames = parts.keySet().toArray(new String[0]);
     }
+
+    /**
+     * Lazy geometry identity token: canonical instance of the first part (unwrapping
+     * {@link com.hbm_m.client.loader.RemappedPartModel}). Identical across all texture skins
+     * sharing the same mesh, used as a VBO cache discriminator.
+     */
+    public Object geometryToken() {
+        Object t = geometryToken;
+        if (t == null) {
+            for (BakedModel p : parts.values()) {
+                t = (p instanceof com.hbm_m.client.loader.RemappedPartModel r) ? r.canonical() : p;
+                break;
+            }
+            t = (t != null) ? t : this;
+            geometryToken = t;
+        }
+        return t;
+    }
+
+    private Object geometryToken;
 
     
     @Override
@@ -65,51 +88,256 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
     
     @Override
     protected boolean shouldSkipWorldRendering(@Nullable BlockState state) {
-        // Геометрия всегда предоставляется BER/VBO системой.
+        // World geometry is always rendered by BER/VBO.
         return state != null;
     }
     
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand) {
-        //? if forge {
         return getQuads(state, side, rand, ModelData.EMPTY, null);
-        //?}
-
-        //? if fabric {
-        /*return getQuadsFabric(state, side, rand, FabricRenderDataBridge.get());
-        *///?}
     }
     
-    //? if forge {
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side,
                                      RandomSource rand, ModelData modelData, 
                                      @Nullable net.minecraft.client.renderer.RenderType renderType) {
-        // ITEM RENDER: Рендерим для GUI, руки, земли и тд
+        // Item render (GUI, hand, dropped item): state == null
         if (state == null) {
             return getItemQuads(side, rand, modelData, renderType);
         }
         
-        // WORLD RENDER: геометрия всегда предоставляется BER/VBO системой.
+        // World render: return empty so chunk baking does not duplicate BER/VBO geometry.
         return Collections.emptyList();
     }
     
+    private List<BakedQuad> getItemQuads(@Nullable Direction side, RandomSource rand,
+                                          ModelData modelData,
+                                          @Nullable net.minecraft.client.renderer.RenderType renderType) {
+        if (side != null) {
+            return Collections.emptyList();
+        }
+        int skinIndex = getCyclingSkinIndex();
+        if (!itemQuadsCached || cachedItemSkinIndex != skinIndex) {
+            buildItemQuads(rand, modelData, renderType, skinIndex);
+            cachedItemSkinIndex = skinIndex;
+            itemQuadsCached = true;
+        }
+        
+        return cachedItemQuads;
+    }
+    
+    private void buildItemQuads(RandomSource rand, ModelData modelData,
+                                 @Nullable net.minecraft.client.renderer.RenderType renderType, int skinIndex) {
+        List<BakedQuad> allQuads = new ArrayList<>();
+
+        // DAE skins (and other non-DoorBakedModel variants) have no parts map; fetch directly from registry.
+        BakedModel direct = resolveDirectItemModel(skinIndex);
+        if (direct != null) {
+            for (Direction dir : Direction.values()) {
+                allQuads.addAll(direct.getQuads(null, dir, rand, modelData, renderType));
+            }
+            allQuads.addAll(direct.getQuads(null, null, rand, modelData, renderType));
+            // BakedQuads from getQuads carry no display transform; bake the delta between DoorGUI and SkinGUI:
+            // DoorGUI * T(-0.5) * B = SkinGUI * T(-0.5) => B = T(0.5) * DoorGUI^-1 * SkinGUI * T(-0.5)
+            java.util.List<BakedQuad> transformed = applyGuiTransform(allQuads, direct);
+            this.cachedItemQuads = transformed;
+            return;
+        }
+
+        Map<String, BakedModel> partsToUse = getPartsForSkinIndex(skinIndex);
+        List<String> itemRenderParts = getItemRenderPartNames();
+
+        // 1.7.10 ItemRenderLibraryDoors parity: silo_hatch and silo_hatch_large item renders show an open hatch leaf.
+        String doorType = extractDoorTypeFromPath(doorId.getPath());
+        boolean isSiloHatch = "silo_hatch".equals(doorType);
+        boolean isSiloHatchLarge = "silo_hatch_large".equals(doorType);
+
+        Matrix4f siloFrameTransform = null;
+        Matrix4f siloHatchTransform = null;
+        if (isSiloHatch) {
+            siloFrameTransform = new Matrix4f().rotateY((float) Math.toRadians(90));
+            siloHatchTransform = new Matrix4f(siloFrameTransform)
+                    .translate(0, 0.875f, -1.875f)
+                    .rotateX((float) Math.toRadians(-120))
+                    .translate(0, -0.875f, 1.875f)
+                    .translate(0, 0.25f, 0);
+        } else if (isSiloHatchLarge) {
+            siloFrameTransform = new Matrix4f().translate(1, 0, 0).rotateY((float) Math.toRadians(90));
+            siloHatchTransform = new Matrix4f(siloFrameTransform)
+                    .translate(0, 0.875f, -2.875f)
+                    .rotateX((float) Math.toRadians(-120))
+                    .translate(0, -0.875f, 2.875f)
+                    .translate(0, 0.25f, 0);
+        }
+
+        for (String partName : itemRenderParts) {
+            BakedModel part = partsToUse.get(partName);
+            if (part != null) {
+                List<BakedQuad> partQuads = new ArrayList<>();
+                for (Direction dir : Direction.values()) {
+                    partQuads.addAll(part.getQuads(null, dir, rand, modelData, renderType));
+                }
+                partQuads.addAll(part.getQuads(null, null, rand, modelData, renderType));
+
+                if (isSiloHatch || isSiloHatchLarge) {
+                    Matrix4f transform = "Hatch".equalsIgnoreCase(partName) ? siloHatchTransform : siloFrameTransform;
+                    if (transform != null) {
+                        partQuads = ModelHelper.transformQuadsByMatrix(partQuads, transform);
+                    }
+                }
+
+                allQuads.addAll(partQuads);
+            }
+        }
+
+        this.cachedItemQuads = allQuads;
+    }
+
+
     /**
-     * Получает части модели с учётом выбора (legacy/modern/skin).
-     * Если в ModelData есть выбор и реестр имеет конфиг - используем модель из реестра.
+     * Returns the baked model directly for variant {@code skinIndex} (0 = LEGACY, 1..N = MODERN skins)
+     * when it is not a {@link DoorBakedModel} (e.g., DAE variants without a parts map).
+     */
+    @Nullable
+    private BakedModel resolveDirectItemModel(int skinIndex) {
+        String doorType = extractDoorTypeFromPath(doorId.getPath());
+        DoorModelRegistry registry = DoorModelRegistry.getInstance();
+        if (!registry.isRegistered(doorType)) return null;
+
+        DoorModelSelection selection;
+        if (skinIndex == 0) {
+            selection = DoorModelSelection.legacy();
+        } else {
+            List<DoorSkin> skins = registry.getSkins(doorType);
+            int skinIdx = skinIndex - 1;
+            if (skinIdx >= skins.size()) return null;
+            selection = new DoorModelSelection(DoorModelType.MODERN, skins.get(skinIdx));
+        }
+
+        ResourceLocation modelPath = registry.getModelPath(doorType, selection);
+        if (modelPath == null) return null;
+
+        //? if < 1.21.1 {
+        BakedModel model = Minecraft.getInstance().getModelManager().getModel(modelPath);
+        //?} else {
+        /*BakedModel model = Minecraft.getInstance().getModelManager().getModel(ModelResourceLocation.standalone(modelPath));
+        *///?}
+        if (model == null || model == Minecraft.getInstance().getModelManager().getMissingModel()) return null;
+        return (model instanceof DoorBakedModel) ? null : model;
+    }
+
+    /**
+     * Re-bases the GUI display transform from {@code DoorGUI} to {@code SkinGUI}:
+     * <pre>DoorGUI * T(-0.5) * B = SkinGUI * T(-0.5)  =>  B = T(0.5) * DoorGUI^-1 * SkinGUI * T(-0.5)</pre>
+     * Operation order matches {@code ItemTransform.apply(false, pose)}: translate(/16), rotateXYZ, scale.
+     */
+    private java.util.List<BakedQuad> applyGuiTransform(java.util.List<BakedQuad> quads, BakedModel direct) {
+        net.minecraft.client.renderer.block.model.ItemTransform doorGui =
+                this.getTransforms().getTransform(net.minecraft.world.item.ItemDisplayContext.GUI);
+        net.minecraft.client.renderer.block.model.ItemTransform skinGui =
+                direct.getTransforms().getTransform(net.minecraft.world.item.ItemDisplayContext.GUI);
+        boolean doorIdentity = doorGui == null || doorGui == net.minecraft.client.renderer.block.model.ItemTransform.NO_TRANSFORM;
+        boolean skinIdentity = skinGui == null || skinGui == net.minecraft.client.renderer.block.model.ItemTransform.NO_TRANSFORM;
+        if (doorIdentity && skinIdentity) return quads;
+
+        org.joml.Matrix4f m = new org.joml.Matrix4f().translation(0.5f, 0.5f, 0.5f);
+        if (!doorIdentity) {
+            m.mul(itemTransformMatrix(doorGui).invert());
+        }
+        if (!skinIdentity) {
+            m.mul(itemTransformMatrix(skinGui));
+        }
+        m.translate(-0.5f, -0.5f, -0.5f);
+        return ModelHelper.transformQuadsByMatrix(quads, m);
+    }
+
+    /** Builds a matrix matching {@code ItemTransform.apply(false, pose)}. */
+    private static org.joml.Matrix4f itemTransformMatrix(net.minecraft.client.renderer.block.model.ItemTransform t) {
+        org.joml.Matrix4f m = new org.joml.Matrix4f();
+        m.translate(t.translation.x / 16f, t.translation.y / 16f, t.translation.z / 16f);
+        m.rotateXYZ((float) Math.toRadians(t.rotation.x),
+                    (float) Math.toRadians(t.rotation.y),
+                    (float) Math.toRadians(t.rotation.z));
+        m.scale(t.scale.x, t.scale.y, t.scale.z);
+        return m;
+    }
+
+    /**
+     * Cycles item-render variants once per second (matching 1.7.10 {@code DoorDecl.getCyclingSkins()}).
+     * Index 0 is LEGACY; indices 1..N are MODERN skins.
+     */
+    private int getCyclingSkinIndex() {
+        String doorType = extractDoorTypeFromPath(doorId.getPath());
+        int count = DoorModelRegistry.getInstance().getSkins(doorType).size() + 1; // +1 for LEGACY
+        if (count <= 1) return 0;
+        return (int) ((System.currentTimeMillis() % (count * 1000L)) / 1000L);
+    }
+
+    /**
+     * Returns model parts for variant {@code index}: 0 = LEGACY, 1..N = MODERN skins.
+     */
+    private Map<String, BakedModel> getPartsForSkinIndex(int index) {
+        String doorType = extractDoorTypeFromPath(doorId.getPath());
+        DoorModelRegistry registry = DoorModelRegistry.getInstance();
+        if (!registry.isRegistered(doorType)) return parts;
+
+        if (index == 0) {
+            ResourceLocation legacyPath = registry.getModelPath(doorType, DoorModelSelection.legacy());
+            if (legacyPath == null) return parts;
+            //? if < 1.21.1 {
+            BakedModel legacyModel = Minecraft.getInstance().getModelManager().getModel(legacyPath);
+             //?} else {
+            /*BakedModel legacyModel = Minecraft.getInstance().getModelManager().getModel(ModelResourceLocation.standalone(legacyPath));
+            *///?}
+            if (legacyModel instanceof DoorBakedModel doorModel) {
+                return doorModel.getParts();
+            }
+            return parts;
+        }
+
+        List<DoorSkin> skins = registry.getSkins(doorType);
+        int skinIndex = index - 1;
+        if (skinIndex >= skins.size()) return parts;
+
+        ResourceLocation modelPath = registry.getModelPath(doorType,
+                new DoorModelSelection(DoorModelType.MODERN, skins.get(skinIndex)));
+        if (modelPath == null) return parts;
+
+        //? if < 1.21.1 {
+        BakedModel selectionModel = Minecraft.getInstance().getModelManager().getModel(modelPath);
+         //?} else {
+        /*BakedModel selectionModel = Minecraft.getInstance().getModelManager().getModel(ModelResourceLocation.standalone(modelPath));
+        *///?}
+
+        if (selectionModel == null || selectionModel == Minecraft.getInstance().getModelManager().getMissingModel()) {
+            return parts;
+        }
+        if (selectionModel instanceof DoorBakedModel doorModel) {
+            return doorModel.getParts();
+        }
+        return parts;
+    }
+    
+    /**
+     * Resolves model parts for the active {@link DoorModelSelection} in {@code modelData}.
      */
     private Map<String, BakedModel> getPartsForModelData(ModelData modelData) {
         var selection = modelData.get(DoorModelProperties.MODEL_SELECTION_PROPERTY);
         if (selection == null) return parts;
-        
+
         String doorType = extractDoorTypeFromPath(doorId.getPath());
         DoorModelRegistry registry = DoorModelRegistry.getInstance();
         if (!registry.isRegistered(doorType)) return parts;
-        
+
         ResourceLocation modelPath = registry.getModelPath(doorType, selection);
         if (modelPath == null) return parts;
-        
+
+        //? if < 1.21.1 {
         BakedModel selectionModel = Minecraft.getInstance().getModelManager().getModel(modelPath);
+         //?} else {
+        /*BakedModel selectionModel = Minecraft.getInstance().getModelManager().getModel(ModelResourceLocation.standalone(modelPath));
+        *///?}
+
         if (selectionModel == null || selectionModel == Minecraft.getInstance().getModelManager().getMissingModel()) {
             return parts;
         }
@@ -120,8 +348,8 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
     }
 
     /**
-     * Возвращает квады только статичных частей (frame) для Iris-пути при движущейся двери.
-     * Подвижные части скрыты - их рендерит BER через putBulkData.
+     * Returns quads for static frame parts only (Iris path while door is moving;
+     * moving leaves are rendered by BER).
      */
     private List<BakedQuad> getStaticPartQuads(@Nullable BlockState state, @Nullable Direction side,
                                                 RandomSource rand, ModelData modelData,
@@ -154,8 +382,8 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
     }
     
     /**
-     * Возвращает квады всех частей для Iris-пути при статичной двери.
-     * Створка (анимированные части) трансформируется в позицию open/closed.
+     * Returns quads for all parts (Iris static-door path) with animated leaves transformed
+     * to the open or closed pose.
      */
     private List<BakedQuad> getAllPartQuads(@Nullable BlockState state, @Nullable Direction side,
                                             RandomSource rand, ModelData modelData,
@@ -165,7 +393,7 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
         DoorDecl doorDecl = DoorDeclRegistry.getById(extractDoorTypeFromPath(doorId.getPath()));
         if (doorDecl == null) return Collections.emptyList();
 
-        // OPEN: BlockState обновляется первым, ModelData - при packet BlockEntity
+        // OPEN: BlockState updates first; ModelData arrives via BlockEntity sync packet
         boolean isOpen = state.hasProperty(DoorBlock.OPEN) && state.getValue(DoorBlock.OPEN);
         Boolean openFromData = modelData.get(DoorModelProperties.OPEN_PROPERTY);
         if (openFromData != null) isOpen = openFromData;
@@ -205,147 +433,6 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
         }
         return allQuads;
     }
-    //?}
-
-    //? if fabric {
-    /*public List<BakedQuad> getQuadsFabric(@Nullable BlockState state, @Nullable Direction side,
-                                          RandomSource rand, @Nullable Object renderData) {
-        if (state == null) {
-            return getItemQuads(side, rand);
-        }
-        // Геометрия всегда предоставляется BER/VBO системой.
-        return Collections.emptyList();
-    }
-
-    private List<BakedQuad> getStaticPartQuadsFabric(@Nullable BlockState state, @Nullable Direction side,
-                                                     RandomSource rand, Map<String, BakedModel> partsToUse) {
-        List<BakedQuad> result = new ArrayList<>();
-        int rotationY = getRotationYForFacing(state);
-
-        for (String partName : STATIC_PART_NAMES) {
-            BakedModel part = partsToUse.get(partName);
-            if (part == null) continue;
-
-            List<BakedQuad> partQuads = new ArrayList<>();
-            for (Direction d : Direction.values()) {
-                partQuads.addAll(part.getQuads(state, d, rand));
-            }
-            partQuads.addAll(part.getQuads(state, null, rand));
-
-            if (!partQuads.isEmpty()) {
-                List<BakedQuad> translated = ModelHelper.translateQuads(partQuads, 0.5f, 0f, 0.5f);
-                List<BakedQuad> rotated = ModelHelper.transformQuadsByFacing(translated, rotationY);
-                if (side != null) {
-                    for (BakedQuad q : rotated) {
-                        if (q.getDirection() == side) result.add(q);
-                    }
-                } else {
-                    result.addAll(rotated);
-                }
-            }
-        }
-        return result;
-    }
-
-    private List<BakedQuad> getAllPartQuads(@Nullable BlockState state, @Nullable Direction side,
-                                          RandomSource rand) {
-        return getAllPartQuadsFabric(state, side, rand, null, parts);
-    }
-
-    private List<BakedQuad> getAllPartQuadsFabric(@Nullable BlockState state, @Nullable Direction side,
-                                                 RandomSource rand,
-                                                 @Nullable com.hbm_m.block.entity.doors.DoorBlockEntity.DoorRenderData data,
-                                                 Map<String, BakedModel> partsToUse) {
-        if (state == null) return Collections.emptyList();
-
-        DoorDecl doorDecl = DoorDeclRegistry.getById(extractDoorTypeFromPath(doorId.getPath()));
-        if (doorDecl == null) return Collections.emptyList();
-
-        boolean isOpen = state.hasProperty(DoorBlock.OPEN) && state.getValue(DoorBlock.OPEN);
-        if (data != null) isOpen = data.open();
-        float openTicks = isOpen ? doorDecl.getOpenTime() : 0f;
-
-        int rotationY = getRotationYForFacing(state);
-
-        DoorModelSelection selection = data != null ? data.selection() : null;
-        String[] partNamesToUse = partsToUse.keySet().toArray(new String[0]);
-
-        List<BakedQuad> allQuads = new ArrayList<>();
-        java.util.Map<String, Matrix4f> transformCache = new java.util.HashMap<>();
-        for (String partName : partNamesToUse) {
-            BakedModel part = partsToUse.get(partName);
-            if (part == null) continue;
-
-            List<BakedQuad> partQuads = new ArrayList<>();
-            for (Direction d : Direction.values()) {
-                partQuads.addAll(part.getQuads(state, d, rand));
-            }
-            partQuads.addAll(part.getQuads(state, null, rand));
-            if (partQuads.isEmpty()) continue;
-
-            if (isStaticPart(partName)) {
-                List<BakedQuad> translated = ModelHelper.translateQuads(partQuads, 0.5f, 0f, 0.5f);
-                allQuads.addAll(ModelHelper.transformQuadsByFacing(translated, rotationY));
-            } else {
-                Matrix4f transform = buildPartTransformWithParent(doorDecl, partName, openTicks, partNamesToUse, transformCache, selection);
-                if (transform != null) {
-                    partQuads = ModelHelper.transformQuadsByMatrix(partQuads, transform);
-                }
-                List<BakedQuad> translated = ModelHelper.translateQuads(partQuads, 0.5f, 0f, 0.5f);
-                allQuads.addAll(ModelHelper.transformQuadsByFacing(translated, rotationY));
-            }
-        }
-        return allQuads;
-    }
-
-    private Map<String, BakedModel> getPartsForSelection(@Nullable DoorModelSelection selection) {
-        if (selection == null || selection.equals(DoorModelSelection.DEFAULT)) return parts;
-
-        String doorType = extractDoorTypeFromPath(doorId.getPath());
-        DoorModelRegistry registry = DoorModelRegistry.getInstance();
-        if (!registry.isRegistered(doorType)) return parts;
-
-        ResourceLocation modelPath = registry.getModelPath(doorType, selection);
-        if (modelPath == null) return parts;
-
-        BakedModel selectionModel = Minecraft.getInstance().getModelManager().getModel(modelPath);
-        if (selectionModel == null || selectionModel == Minecraft.getInstance().getModelManager().getMissingModel()) {
-            return parts;
-        }
-        if (selectionModel instanceof DoorBakedModel doorModel) {
-            return doorModel.getParts();
-        }
-        return parts;
-    }
-
-    private List<BakedQuad> getItemQuads(@Nullable Direction side, RandomSource rand) {
-        if (!itemQuadsCached) {
-            buildItemQuads(rand);
-            itemQuadsCached = true;
-        }
-        if (side != null) {
-            return cachedItemQuads.stream()
-                .filter(quad -> quad.getDirection() == side)
-                .toList();
-        }
-        return cachedItemQuads;
-    }
-
-    private void buildItemQuads(RandomSource rand) {
-        List<BakedQuad> allQuads = new ArrayList<>();
-        List<String> itemRenderParts = getItemRenderPartNames();
-        for (String partName : itemRenderParts) {
-            BakedModel part = parts.get(partName);
-            if (part != null) {
-                for (Direction dir : Direction.values()) {
-                    allQuads.addAll(part.getQuads(null, dir, rand));
-                }
-                allQuads.addAll(part.getQuads(null, null, rand));
-            }
-        }
-        this.cachedItemQuads = allQuads;
-    }
-    *///?}
 
     private static boolean isStaticPart(String partName) {
         for (String s : STATIC_PART_NAMES) {
@@ -361,13 +448,13 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
         } else {
             base = path.substring(Math.max(0, path.lastIndexOf('/') + 1));
         }
-        // Убираем расширение .obj - модель загружается как models/block/doors/fire_door.obj
+        // Strip .obj extension (models are loaded as models/block/doors/<type>.obj)
         int dot = base.lastIndexOf('.');
         return dot > 0 ? base.substring(0, dot) : base;
     }
 
     /**
-     * Угол Y для chunk/Iris квадов двери (отдельная таблица углов + offset из {@link DoorDecl}).
+     * Y-axis rotation in degrees for chunk/Iris door quads (facing table + {@link DoorDecl} offset).
      */
     private int getRotationYForFacing(BlockState state) {
         if (!state.hasProperty(DoorBlock.FACING)) {
@@ -380,8 +467,7 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
     }
 
     /**
-     * Строит матрицу трансформации с учётом иерархии (water_door: spinny_upper/lower - дети door).
-     * Дочерние части умножаются на трансформацию родителя, чтобы двигаться вместе со створкой.
+     * Builds the hierarchical part transform (e.g., water_door spinny_upper/lower children of door).
      */
     @Nullable
     private static Matrix4f buildPartTransformWithParent(DoorDecl doorDecl, String partName,
@@ -416,7 +502,7 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
     }
 
     /**
-     * Строит матрицу трансформации для части двери (по аналогии с doPartTransform в DoorRenderer).
+     * Builds a local part transform matrix matching {@code DoorRenderer.doPartTransform}.
      */
     @Nullable
     private static Matrix4f buildPartTransformMatrix(DoorDecl doorDecl, String partName,
@@ -437,68 +523,20 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
         return mat;
     }
     
-    //? if forge {
-    
-    private List<BakedQuad> getItemQuads(@Nullable Direction side, RandomSource rand,
-                                          ModelData modelData, 
-                                          @Nullable net.minecraft.client.renderer.RenderType renderType) {
-        // Кэшируем квады для item рендера
-        if (!itemQuadsCached) {
-            buildItemQuads(rand, modelData, renderType);
-            itemQuadsCached = true;
-        }
-        
-        // Фильтруем по стороне если нужно
-        if (side != null) {
-            return cachedItemQuads.stream()
-                .filter(quad -> quad.getDirection() == side)
-                .toList();
-        }
-        
-        return cachedItemQuads;
-    }
-    
-    private void buildItemQuads(RandomSource rand, ModelData modelData, 
-                                 @Nullable net.minecraft.client.renderer.RenderType renderType) {
-        List<BakedQuad> allQuads = new ArrayList<>();
-        
-        // Используем правильный порядок частей из базового класса
-        List<String> itemRenderParts = getItemRenderPartNames();
-        
-        for (String partName : itemRenderParts) {
-            BakedModel part = parts.get(partName);
-            if (part != null) {
-                // Добавляем все квады этой части
-                for (Direction dir : Direction.values()) {
-                    List<BakedQuad> partQuads = part.getQuads(null, dir, rand, modelData, renderType);
-                    allQuads.addAll(partQuads);
-                }
-                
-                // Добавляем квады без направления (cullface == null)
-                List<BakedQuad> generalQuads = part.getQuads(null, null, rand, modelData, renderType);
-                allQuads.addAll(generalQuads);
-            }
-        }
-        
-        this.cachedItemQuads = allQuads;
-    }
-    
-    //?}
     
     @Override
     public ItemOverrides getOverrides() {
         return ItemOverrides.EMPTY;
     }
 
-    // В 1.20+ ItemOverrides имеет приватный конструктор, поэтому кастомные overrides недоступны.
+    // ItemOverrides constructor is private in 1.20+, preventing custom overrides.
 
-    //? if forge {
+    // Without NeoForge branch this fell back to solid, rendering cutout alpha regions opaque.
     @Override
     public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
-        // cutoutMipped для прозрачных текстур (стекло, решётки и т.д.)
+        // cutoutMipped for alpha-tested textures (glass, grates, etc.)
         return ChunkRenderTypeSet.of(RenderType.cutoutMipped());
     }
-    //?}
 
     @Override
     public TextureAtlasSprite getParticleIcon() {
@@ -506,7 +544,8 @@ public class DoorBakedModel extends AbstractMultipartBakedModel implements Abstr
         return getParticleIcon(ModelData.EMPTY);
         //?}
 
-        //? if fabric {
+
+        //? if neoforge {
         /*return super.getParticleIcon();
         *///?}
     }

@@ -4,24 +4,23 @@ import com.hbm_m.explosion.vanillant.ExplosionVNT;
 import com.hbm_m.explosion.vanillant.interfaces.ICustomDamageHandler;
 import com.hbm_m.explosion.vanillant.interfaces.IEntityProcessor;
 import com.hbm_m.explosion.vanillant.interfaces.IEntityRangeMutator;
+import com.hbm_m.platform.PlatformHooks;
+
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageSources;
+import com.hbm_m.damagesource.ModDamageSources;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.enchantment.ProtectionEnchantment;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-//? if forge {
-import net.minecraftforge.event.ForgeEventFactory;
-//?}
 
 import java.util.HashMap;
 import java.util.List;
+import com.hbm_m.platform.MobHooks;
 
-@Deprecated // an inferior version to the cross processors, so there is no actual reason to ever use this one
+@Deprecated
 public class EntityProcessorStandard implements IEntityProcessor {
 
     protected IEntityRangeMutator range;
@@ -47,14 +46,14 @@ public class EntityProcessorStandard implements IEntityProcessor {
         double maxZ = z + (double) size + 1.0D;
 
         List<Entity> entities = level.getEntities(allowSelfDamage ? null : explosion.exploder, new AABB(minX, minY, minZ, maxX, maxY, maxZ));
-        //? if forge {
-        ForgeEventFactory.onExplosionDetonate(level, explosion.compat, entities, size);
-        //?}
+        com.hbm_m.platform.LevelHooks.fireExplosionDetonate(level, explosion.compat, entities, size);
         Vec3 vec3 = new Vec3(x, y, z);
 
         for (Entity entity : entities) {
 
-            double distanceScaled = entity.distanceToSqr(x, y, z) / size;
+            // 1.7.10 uses entity.getDistance(x, y, z), a linear distance; distanceToSqr is squared,
+            // so the effective radius had shrunk to sqrt(size). Same shape as EntityProcessorCross.
+            double distanceScaled = Math.sqrt(entity.distanceToSqr(x, y, z)) / size;
 
             if (distanceScaled <= 1.0D) {
 
@@ -70,23 +69,23 @@ public class EntityProcessorStandard implements IEntityProcessor {
                     deltaZ /= distance;
 
                     double density = Explosion.getSeenPercent(vec3, entity);
-                    double knockback;
-
-                    if (entity instanceof LivingEntity livingEntity) {
-                        knockback = ProtectionEnchantment.getExplosionKnockbackAfterDampener(livingEntity, density);
-                    } else {
-                        knockback = density;
-                    }
+                    // Two separate values, as in the original and in EntityProcessorCross:100+.
+                    // knockback carries the distance falloff and feeds calculateDamage; the
+                    // enchantment dampener applies only to the velocity. Folding the dampener into
+                    // knockback before calculateDamage made blast protection cut damage a second
+                    // time, and quadratically, since the formula squares it.
+                    double knockback = (1.0D - distanceScaled) * density;
+                    double enchKnockback = entity instanceof LivingEntity livingEntity
+                            ? MobHooks.getExplosionKnockbackAfterDampener(livingEntity, knockback)
+                            : knockback;
 
                     entity.hurt(setExplosionSource(level, explosion.compat), calculateDamage(distanceScaled, density, knockback, size));
 
                     Vec3 velocity = new Vec3(
-                            deltaX * knockback,
-                            deltaY * knockback,
-                            deltaZ * knockback
+                            deltaX * enchKnockback,
+                            deltaY * enchKnockback,
+                            deltaZ * enchKnockback
                     );
-
-                    entity.setDeltaMovement(entity.getDeltaMovement().add(velocity));
 
                     if (entity instanceof Player player) {
                         if (!player.isSpectator() && !player.getAbilities().flying) {
@@ -110,10 +109,8 @@ public class EntityProcessorStandard implements IEntityProcessor {
     }
 
     public static DamageSource setExplosionSource(Level level, Explosion explosion) {
-        DamageSources sources = level.damageSources();
-        Entity causing = explosion.getIndirectSourceEntity();
-        Entity direct  = explosion.getDirectSourceEntity();
-        return sources.explosion(causing, direct);
+        return ModDamageSources.explosion(level,
+                explosion.getDirectSourceEntity(), explosion.getIndirectSourceEntity());
     }
 
     public EntityProcessorStandard withRangeMod(float mod) {

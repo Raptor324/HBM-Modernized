@@ -32,9 +32,9 @@ public class BuildMissilePacket implements C2SPacket {
             if (!(context.getPlayer() instanceof ServerPlayer player)) return;
 
             ServerLevel level = player.serverLevel();
-            BlockEntity be = level.getBlockEntity(msg.pos);
-
-            if (be instanceof MissileAssemblyBlockEntity assembly) {
+            BlockEntity be = ModPacketHandler.blockEntityAt(player, msg.pos);
+            if (be instanceof MissileAssemblyBlockEntity assembly
+                    && com.hbm_m.inventory.menu.MenuReach.canReach(player, msg.pos, player.level().getBlockState(msg.pos))) {
                 assembly.construct();
             }
         });

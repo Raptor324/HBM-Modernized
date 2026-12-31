@@ -6,8 +6,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
 
-//? if !fabric {
-
+//? if forge {
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 //?}
@@ -29,38 +28,33 @@ public class ModBiomes {
     public static final ResourceKey<Biome> INNER_CRATER_KEY =
             ResourceKey.create(
                     Registries.BIOME,
-                    //? if fabric && < 1.21.1 {
-                    /*new ResourceLocation(MainRegistry.MOD_ID, "inner_crater")
-                    *///?} else {
 
                     ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "inner_crater")
-                    //?}
                     );
 
     public static final ResourceKey<Biome> CRATER_KEY =
             ResourceKey.create(
                     Registries.BIOME,
-                    //? if fabric && < 1.21.1 {
-                    /*new ResourceLocation(MainRegistry.MOD_ID, "crater")
-                    *///?} else {
 
                     ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "crater")
-                    //?}
                     );
 
     public static final ResourceKey<Biome> OUTER_CRATER_KEY =
             ResourceKey.create(
                     Registries.BIOME,
-                    //? if fabric && < 1.21.1 {
-                    /*new ResourceLocation(MainRegistry.MOD_ID, "outer_crater")
-                    *///?} else {
 
                     ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "outer_crater")
-                    //?}
                     );
 
-    //? if !fabric {
+    /**
+     * 1:1 {@code BiomeGenNoMansLand} ("No Man's Land"): Biom nur als Datenpaket-JSON
+     * ({@code data/hbm_m/worldgen/biome/no_mans_land.json}). Wie im Original ({@code initDictionary} auskommentiert)
+     * nicht in die Oberwelt-Generierung eingetragen.
+     */
+    public static final ResourceKey<Biome> NO_MANS_LAND_KEY =
+            ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "no_mans_land"));
 
+    //? if forge {
     public static final DeferredRegister<Biome> BIOMES =
             DeferredRegister.create(MainRegistry.MOD_ID, Registries.BIOME);
 
@@ -78,12 +72,11 @@ public class ModBiomes {
             "outer_crater",
             CraterBiomes::createOuterCraterBiome
     );
-    //?}
+//?}
 
     public static void init() {
-        //? if !fabric {
-
+        //? if forge {
         BIOMES.register();
-        //?}
+//?}
     }
 }

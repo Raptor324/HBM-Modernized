@@ -1,0 +1,15 @@
+{
+	"name": "Asteroid Mining Ship",
+	"icon": [
+		"hbm:item.satellite",
+		1,
+		3
+	],
+	"trigger": [
+		[
+			"hbm:item.satellite",
+			1,
+			3
+		]
+	]
+}

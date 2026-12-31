@@ -1,0 +1,15 @@
+{
+	"name": "Large Coil",
+	"icon": [
+		"hbm:item.pa_coil",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.pa_coil",
+			1,
+			32767
+		]
+	]
+}

@@ -1,13 +1,12 @@
 package com.hbm_m.blockentity.machines;
 
-//? if forge {
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+
 import org.jetbrains.annotations.NotNull;
 
 import com.hbm_m.api.fluids.VanillaFluidEquivalence;
 import com.hbm_m.inventory.fluid.tank.FluidTank;
-
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
 
 /**
  * Forge fluid capability bridge for the (large) Cooling Tower.
@@ -91,4 +90,3 @@ public class CoolingTowerFluidHandler implements IFluidHandler {
         return drained > 0 ? new FluidStack(out.getTankType(), drained) : FluidStack.EMPTY;
     }
 }
-//?}

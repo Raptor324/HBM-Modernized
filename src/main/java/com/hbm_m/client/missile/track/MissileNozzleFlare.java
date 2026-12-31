@@ -1,62 +1,85 @@
 package com.hbm_m.client.missile.track;
 
-import com.hbm_m.particle.ModParticleTypes;
-import com.hbm_m.particle.custom.MissileNozzleFlareParticle;
+import java.util.ArrayList;
+import java.util.List;
 
-import net.minecraft.client.multiplayer.ClientLevel;
+import com.hbm_m.client.render.far.LongRangeContext;
+import com.hbm_m.client.render.missile.MissileRenderData;
+import com.hbm_m.client.render.missile.MissileRenderHelper;
+import com.hbm_m.entity.missile.MissileBaseEntity;
+import com.hbm_m.particle.nt.MissileNozzleFlareNT;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 
-/**
- * Nozzle engine glare (flash + flare) — locked to the exhaust, not the contrail trail.
- */
+/** One snapshot per frame for the NT pass and the screen-space light pass. No particle integration. */
 public final class MissileNozzleFlare {
-
-    private static final double NOZZLE_BACK_BLOCKS = 0.3D;
-    /** Quad size multiplier on top of missile contrail scale. */
-    private static final float FLARE_SIZE_MUL = 7.5F;
+    private static final List<Engine> ENGINES = new ArrayList<>();
+    private static long collectedFrame = Long.MIN_VALUE;
 
     private MissileNozzleFlare() {}
 
-    public static void spawn(ClientLevel level,
-                             double anchorX, double anchorY, double anchorZ,
-                             float pitch, float yaw,
-                             Vec3 flightStep, float scale) {
-        Vec3 nozzle;
-        Vec3 carryVel;
-        if (flightStep.lengthSqr() > 1.0E-8D) {
-            Vec3 flight = flightStep.normalize();
-            double back = NOZZLE_BACK_BLOCKS * scale;
-            nozzle = new Vec3(anchorX, anchorY, anchorZ).subtract(flight.scale(back));
-            carryVel = flightStep;
-        } else {
-            Vec3 thrust = thrustFromRotation(pitch, yaw);
-            double back = NOZZLE_BACK_BLOCKS * scale;
-            nozzle = new Vec3(anchorX, anchorY, anchorZ).add(thrust.scale(back));
-            carryVel = Vec3.ZERO;
+    public record Engine(int id, MissileVisualPose pose, MissileVisualPose.Engines layout,
+                         float modelScale, float scale, float phase) {
+        public Vec3 lightCenter() {
+            // One aggregate light for the symmetric cluster, inside the bright section of the jets.
+            return pose.point(0, layout.y * modelScale - 0.8F * scale, 0);
         }
 
-        spawnLayer(level, nozzle, carryVel, scale, 0);
-        spawnLayer(level, nozzle, carryVel, scale, 1);
-    }
-
-    private static void spawnLayer(ClientLevel level, Vec3 pos, Vec3 carryVel, float scale, int layer) {
-        MissileNozzleFlareParticle.currentSpawnScale = scale * FLARE_SIZE_MUL;
-        MissileNozzleFlareParticle.currentTextureLayer = layer;
-        try {
-            level.addParticle(
-                    ModParticleTypes.MISSILE_NOZZLE_FLARE.get(),
-                    true,
-                    pos.x, pos.y, pos.z,
-                    carryVel.x, carryVel.y, carryVel.z);
-        } finally {
-            MissileNozzleFlareParticle.currentSpawnScale = 1.0F;
+        boolean inBucket(LongRangeContext ctx, boolean far) {
+            if (!ctx.isFiltered()) return true;
+            var camera = ctx.camera();
+            Vec3 cam = camera.getPosition();
+            return (cam.distanceToSqr(pose.x(), pose.y(), pose.z()) > ctx.splitSq()) == far;
         }
     }
 
-    private static Vec3 thrustFromRotation(float pitch, float yaw) {
-        Vec3 thrust = new Vec3(0.0D, 1.0D, 0.0D);
-        thrust = thrust.xRot(-pitch * ((float) Math.PI / 180.0F));
-        thrust = thrust.yRot(-(yaw + 90.0F) * ((float) Math.PI / 180.0F));
-        return thrust;
+    static void invalidate() {
+        collectedFrame = Long.MIN_VALUE;
+        ENGINES.clear();
+    }
+
+    public static List<Engine> engines(float pt) {
+        long frame = com.hbm_m.client.render.IrisShadowBatchCollector.renderFrame();
+        if (collectedFrame == frame) return ENGINES;
+        ENGINES.clear();
+        var level = Minecraft.getInstance().level;
+        if (level == null) return ENGINES;
+        collectedFrame = frame;
+        float time = (level.getGameTime() % 100000L) + pt;
+        if (MissileTrackClient.isEnabled()) {
+            for (var entry : MissileTrackClient.entries()) {
+                if (!MissileTrackClient.shouldUseTrackWorldRender(entry.entityId)) continue;
+                var pose = entry.interpolate(pt);
+                if (pose == null) continue;
+                var data = MissileRenderHelper.resolveFromTrack(pose.current());
+                if (data != null) add(entry.entityId, MissileVisualPose.tracked(pose), data,
+                        pose.current().contrailScale(), time);
+            }
+        }
+        for (var entity : level.entitiesForRendering()) {
+            if (!(entity instanceof MissileBaseEntity missile) || !missile.isAlive()
+                    || !missile.isEngineActive() || MissileTrackClient.shouldUseTrackWorldRender(missile.getId())) continue;
+            add(missile.getId(), MissileVisualPose.live(missile, pt), MissileRenderHelper.resolveFlightData(missile),
+                    missile.getContrailScaleForSync(), time);
+        }
+        return ENGINES;
+    }
+
+    private static void add(int id, MissileVisualPose pose, MissileRenderData data, float scale, float time) {
+        ENGINES.add(new Engine(id, pose, MissileVisualPose.Engines.of(data),
+                data == null ? 1 : data.scale(), scale, time * 1.37F + (id & 255)));
+    }
+
+    public static boolean hasAny() { return !ENGINES.isEmpty(); }
+
+    public static boolean inBucket(LongRangeContext ctx, boolean far) {
+        for (Engine engine : ENGINES) if (engine.inBucket(ctx, far)) return true;
+        return false;
+    }
+
+    public static void render(LongRangeContext ctx, boolean far) {
+        for (Engine engine : ENGINES) {
+            if (engine.inBucket(ctx, far)) MissileNozzleFlareNT.render(ctx, engine);
+        }
     }
 }

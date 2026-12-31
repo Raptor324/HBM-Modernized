@@ -1,0 +1,13 @@
+{
+	"name": "Quadrupole Magnets",
+	"icon": [
+		"hbm:tile.pa_quadrupole",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.pa_quadrupole"
+		]
+	]
+}

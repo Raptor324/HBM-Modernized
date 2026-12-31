@@ -1,0 +1,30 @@
+{
+	"name": "Depleted Uranium Bullet",
+	"icon": [
+		"hbm:item.ammo_standard",
+		1,
+		32
+	],
+	"trigger": [
+		[
+			"hbm:item.ammo_standard",
+			1,
+			89
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			32
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			37
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			80
+		]
+	]
+}

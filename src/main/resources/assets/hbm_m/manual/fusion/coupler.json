@@ -1,0 +1,13 @@
+{
+	"name": "Fusion Reactor Coupler",
+	"icon": [
+		"hbm:tile.fusion_coupler",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.fusion_coupler"
+		]
+	]
+}

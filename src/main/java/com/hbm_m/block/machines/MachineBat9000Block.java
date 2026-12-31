@@ -39,20 +39,21 @@ public class MachineBat9000Block extends MachineFluidTankBlock {
      */
     @Override
     protected MultiblockStructureHelper defineStructure() {
+        // 1:1 MachineBigAssTank9000: octagon 5x5x5 without the 4 corners, 8 fluid ports on layer 0.
         String[] layer0 = {
-            "OXOXO",
+            " XOX ",
             "XOOOX",
             "OOCOO",
             "XOOOX",
-            "OXOXO"
+            " XOX "
         };
 
         String[] fillerLayer = {
+            " OOO ",
             "OOOOO",
             "OOOOO",
             "OOOOO",
-            "OOOOO",
-            "OOOOO"
+            " OOO "
         };
 
         Map<Character, PartRole> roleMap = Map.of(
@@ -84,5 +85,20 @@ public class MachineBat9000Block extends MachineFluidTankBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(@NotNull Level level, @NotNull BlockState state, @NotNull BlockEntityType<T> type) {
         return createTickerHelper(type, ModBlockEntities.BAT9000_BE.get(), MachineFluidTankBlockEntity::tick);
+    }
+
+    // Verbatim port of 1.7.10 TileEntityMachineBAT9000.getPorts / MachineBigAssTank9000.fillSpace.
+    @Override
+    public int[][] getAllPorts(net.minecraft.core.Direction facing) {
+        return rotatePorts(new int[][] {
+            { 1, 0,  2, net.minecraft.core.Direction.SOUTH.get3DDataValue()},
+            {-1, 0,  2, net.minecraft.core.Direction.SOUTH.get3DDataValue()},
+            { 1, 0, -2, net.minecraft.core.Direction.NORTH.get3DDataValue()},
+            {-1, 0, -2, net.minecraft.core.Direction.NORTH.get3DDataValue()},
+            { 2, 0,  1, net.minecraft.core.Direction.EAST.get3DDataValue()},
+            { 2, 0, -1, net.minecraft.core.Direction.EAST.get3DDataValue()},
+            {-2, 0,  1, net.minecraft.core.Direction.WEST.get3DDataValue()},
+            {-2, 0, -1, net.minecraft.core.Direction.WEST.get3DDataValue()}
+        }, facing);
     }
 }

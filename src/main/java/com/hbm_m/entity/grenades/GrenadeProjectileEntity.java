@@ -44,10 +44,23 @@ public class GrenadeProjectileEntity extends ThrowableItemProjectile {
         this.entityData.set(GRENADE_TYPE_ID, type.name());
     }
 
+    //? if < 1.21.1 {
+
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        this.entityData.define(GRENADE_TYPE_ID, GrenadeType.STANDARD.name());
+
+var defs = com.hbm_m.platform.EntityDataHooks.sink(this.entityData);
+    //?} else {
+    /*@Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+
+var defs = com.hbm_m.platform.EntityDataHooks.sink(builder);
+    *///?}
+
+        defs.define(GRENADE_TYPE_ID, GrenadeType.STANDARD.name());
+    
     }
 
     @Override

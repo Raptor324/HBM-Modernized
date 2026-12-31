@@ -1,0 +1,13 @@
+{
+	"name": "Assembly Machine",
+	"icon": [
+		"hbm:tile.machine_assembly_machine",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_assembly_machine"
+		]
+	]
+}

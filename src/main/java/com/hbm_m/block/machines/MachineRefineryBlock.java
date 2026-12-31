@@ -5,7 +5,6 @@ import java.util.function.Supplier;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.hbm_m.api.energy.EnergyNetworkManager;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.MachineRefineryBlockEntity;
@@ -41,15 +40,31 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 //? if forge {
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
 //?}
 
 
 /**
  * Refinery - processes crude oil into various petroleum products.
- * Multiblock structure: 3x10x3 (10 слоёв по вертикали, сетка 3x3).
+ * Multiblock structure: 3x9x3 (9 слоёв по вертикали, сетка 3x3).
  */
-public class MachineRefineryBlock extends BaseEntityBlock implements IMultiblockController {
+import net.minecraft.world.level.Explosion;
+
+public class MachineRefineryBlock extends BaseEntityBlock implements IMultiblockController, com.hbm_m.api.block.IToolable, com.hbm_m.interfaces.ILookOverlay {
+
+    /** Original {@code onScrew}: blowtorch repairs via {@code IRepairable.tryRepairMultiblock}. */
+    @Override
+    public boolean onScrew(Level world, Player player, BlockPos pos, net.minecraft.core.Direction side, float fX, float fY, float fZ, InteractionHand hand, com.hbm_m.api.block.IToolable.ToolType tool) {
+        if (tool != com.hbm_m.api.block.IToolable.ToolType.TORCH) return false;
+        return com.hbm_m.api.tile.IRepairable.tryRepairMultiblock(world, pos, player);
+    }
+
+    /**
+     * Whether this machine has been blown up. Drives the model swap to the wrecked variant - the
+     * original renders {@code *_exploded.obj} in its place - and is set from the block entity's
+     * {@code explode()} / {@code repair()}.
+     */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty EXPLODED =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("exploded");
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 
@@ -58,7 +73,7 @@ public class MachineRefineryBlock extends BaseEntityBlock implements IMultiblock
     public MachineRefineryBlock(BlockBehaviour.Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any()
-                .setValue(FACING, Direction.NORTH));
+                .setValue(FACING, Direction.NORTH).setValue(EXPLODED, false));
         this.structureHelper = defineStructure();
     }
 
@@ -84,7 +99,8 @@ public class MachineRefineryBlock extends BaseEntityBlock implements IMultiblock
 
         return MultiblockStructureHelper.createFromLayersWithRoles(
                 new String[][] {
-                        base, layer, layer, layer, layer, layer, layer, layer, layer, layer
+                        // Original getDimensions {8,0,1,1,1,1}: neun Lagen (Boden + 8)
+                        base, layer, layer, layer, layer, layer, layer, layer, layer
                 },
                 symbolMap,
                 () -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState(),
@@ -101,7 +117,7 @@ public class MachineRefineryBlock extends BaseEntityBlock implements IMultiblock
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, EXPLODED);
     }
 
     @Nullable
@@ -115,20 +131,7 @@ public class MachineRefineryBlock extends BaseEntityBlock implements IMultiblock
         super.onPlace(state, level, pos, oldState, isMoving);
 
         if (!state.is(oldState.getBlock()) && !level.isClientSide()) {
-            BlockPos core = placeMultiblockStructure(level, pos, state);
-            if (core == null) {
-                return;
-            }
-            Direction facing = state.getValue(FACING);
-            EnergyNetworkManager.get((ServerLevel) level).addNode(core);
-
-            for (BlockPos gridPos : structureHelper.getStructureMap().keySet()) {
-                PartRole role = structureHelper.resolvePartRole(gridPos, this);
-                if (role.canReceiveEnergy()) {
-                    BlockPos worldPos = structureHelper.getRotatedPos(core, gridPos, facing);
-                    EnergyNetworkManager.get((ServerLevel) level).addNode(worldPos);
-                }
-            }
+            placeMultiblockStructure(level, pos, state);
         }
     }
 
@@ -143,16 +146,6 @@ public class MachineRefineryBlock extends BaseEntityBlock implements IMultiblock
         if (state.getBlock() != newState.getBlock() && !level.isClientSide()) {
             Direction facing = state.getValue(FACING);
 
-            EnergyNetworkManager.get((ServerLevel) level).removeNode(pos);
-
-            for (BlockPos gridPos : structureHelper.getStructureMap().keySet()) {
-                PartRole role = structureHelper.resolvePartRole(gridPos, this);
-                if (role.canReceiveEnergy()) {
-                    BlockPos worldPos = structureHelper.getRotatedPos(pos, gridPos, facing);
-                    EnergyNetworkManager.get((ServerLevel) level).removeNode(worldPos);
-                }
-            }
-
             BlockEntity blockEntity = level.getBlockEntity(pos);
             if (blockEntity instanceof com.hbm_m.blockentity.BaseMachineBlockEntity be) {
                 be.dropInventoryContents();
@@ -163,17 +156,47 @@ public class MachineRefineryBlock extends BaseEntityBlock implements IMultiblock
         super.onRemove(state, level, pos, newState, isMoving);
     }
 
+    /**
+     * Порт {@code MachineRefinery.printHook} → {@code IRepairable.addGenericOverlay}: список
+     * материалов ремонта ("Repair with:"). Как и в оригинале, показывается ТОЛЬКО когда игрок
+     * держит газовую горелку в главной руке и завод взорван; иначе HUD вообще не выводится.
+     */
+    @Override
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
+        com.hbm_m.api.tile.IRepairable.addGenericOverlay(guiGraphics, level, pos,
+                net.minecraft.network.chat.Component.translatable(getDescriptionId()));
+    }
+
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new MachineRefineryBlockEntity(pos, state);
     }
 
+    //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide());
+        return openMenu(state, level, pos, player, hand, hit);
+    }
+    //?} else {
+    /*@Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide());
+        return openMenu(state, level, pos, player, InteractionHand.MAIN_HAND, hit);
+    }
+    *///?}
+
+    private InteractionResult openMenu(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (state.getValue(EXPLODED)) {
+            return InteractionResult.PASS;
+        }
         if (!level.isClientSide()) {
-            if (level.getBlockEntity(pos) instanceof MenuProvider provider) {
-                MenuRegistry.openExtendedMenu((ServerPlayer) player, provider, buf -> buf.writeBlockPos(pos));
+            if (level.getBlockEntity(pos) instanceof MachineRefineryBlockEntity refinery) {
+                if (refinery.hasExploded) {
+                    return InteractionResult.PASS;
+                }
+                MenuRegistry.openExtendedMenu((ServerPlayer) player, refinery, buf -> buf.writeBlockPos(pos));
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
@@ -187,7 +210,8 @@ public class MachineRefineryBlock extends BaseEntityBlock implements IMultiblock
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return structureHelper.generateShapeFromParts(state.getValue(FACING));
+        // w16b: core cell only (clicks do not fall into foreign cells); outline of the whole machine: MultiblockOutlineForge
+        return structureHelper.getControllerCellShape(state.getValue(FACING));
     }
 
     @Override
@@ -213,5 +237,74 @@ public class MachineRefineryBlock extends BaseEntityBlock implements IMultiblock
     @Override
     public PartRole getPartRole(BlockPos localOffset) {
         return structureHelper.resolvePartRole(localOffset, this);
+    }
+
+    /** audit10: Original findCore - explosions on part cells also set the entire structure on fire. */
+    @Override
+    public boolean forwardPartExplosions() {
+        return true;
+    }
+
+    /**
+     * 1:1 port of {@code MachineRefinery.onBlockExploded}. A blast anywhere on the structure sets
+     * the whole thing alight rather than knocking out a single block; a second blast on an already
+     * burning refinery finishes it off.
+     *
+     * <p>Doing this with a bomblet zeta is the original's {@code achInferno}, which is the only
+     * way that advancement can be earned.</p>
+     */
+    @Override
+    public void onBlockExploded(BlockState state, Level level, BlockPos pos, Explosion explosion) {
+        BlockEntity be = level.getBlockEntity(pos);
+        if (!(be instanceof com.hbm_m.blockentity.machines.MachineRefineryBlockEntity core)) {
+            super.onBlockExploded(state, level, pos, explosion);
+            return;
+        }
+
+        // One explosion touches many blocks of the same machine; only the first one counts.
+        if (core.lastExplosion == explosion) return;
+        core.lastExplosion = explosion;
+
+        if (core.hasExploded) {
+            level.removeBlock(pos, false);
+            return;
+        }
+
+        core.explode();
+
+        if (explosion.getDirectSourceEntity() instanceof com.hbm_m.entity.projectile.EntityBombletZeta) {
+            com.hbm_m.advancement.ModAdvancements.grantNearby(level,
+                    pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 100D,
+                    com.hbm_m.advancement.ModAdvancements.INFERNO);
+        }
+    }
+
+    /** {@code canDropFromExplosion}: a bombed refinery leaves nothing to pick up. */
+    @Override
+    public boolean dropFromExplosion(Explosion explosion) {
+        return false;
+    }
+
+    //? if >1.20.1 {
+    /*public static final com.mojang.serialization.MapCodec<MachineRefineryBlock> CODEC = simpleCodec(MachineRefineryBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.BaseEntityBlock> codec() {
+        return CODEC;
+    }
+    *///?}
+    // Verbatim port of the original MachineRefinery.getAllPorts.
+    @Override
+    public int[][] getAllPorts(Direction facing) {
+        return rotatePorts(new int[][] {
+            {1, 0, 1, Direction.EAST.get3DDataValue()},
+            {1, 0, 1, Direction.SOUTH.get3DDataValue()},
+            {1, 0, -1, Direction.EAST.get3DDataValue()},
+            {1, 0, -1, Direction.NORTH.get3DDataValue()},
+            {-1, 0, 1, Direction.WEST.get3DDataValue()},
+            {-1, 0, 1, Direction.SOUTH.get3DDataValue()},
+            {-1, 0, -1, Direction.WEST.get3DDataValue()},
+            {-1, 0, -1, Direction.NORTH.get3DDataValue()}
+        }, facing);
     }
 }

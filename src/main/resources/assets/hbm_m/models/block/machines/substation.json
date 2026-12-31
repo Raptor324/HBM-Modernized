@@ -5,44 +5,114 @@
   "loader": "forge:composite",
   "children": {
     "substation_model": {
-      "loader": "forge:obj",
+      "loader": "hbm_m:nmesh_obj",
       "model": "hbm_m:models/block/substation.obj",
       "flip_v": true,
-      "render_type": "minecraft:solid",
+      "shade_quads": false,
+      "ao": false,
+      "emissive_ambient": false,
+      "smooth_shade": true,
+      "render_type": "minecraft:cutout",
       "textures": {
         "default": "hbm_m:block/machine/substation"
       }
     }
   },
   "transform": {
-    "translation": [0.5, 0, 0.5],
-    "rotation": [0, 0, 0],
+    "origin": "corner",
+    "translation": [
+      0.5,
+      0,
+      0.5
+    ],
+    "rotation": [
+      0,
+      90,
+      0
+    ],
     "scale": 1.0
   },
   "display": {
     "gui": {
-      "rotation": [30, 225, 0],
-      "translation": [0, -3.75, 0],
-      "scale": [0.18, 0.18, 0.18]
+      "rotation": [
+        30.0,
+        135.0,
+        0.0
+      ],
+      "translation": [
+        0.0,
+        -3.191,
+        -0.688
+      ],
+      "scale": [
+        0.1406,
+        0.1406,
+        0.1406
+      ]
     },
     "fixed": {
-      "rotation": [0, 180, 0],
-      "translation": [0, 0, 0],
-      "scale": [0.3, 0.3, 0.3]
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.3,
+        0.3,
+        0.3
+      ]
     },
     "ground": {
-      "translation": [0, 3, 0],
-      "scale": [0.18, 0.18, 0.18]
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.18,
+        0.18,
+        0.18
+      ]
     },
     "thirdperson_righthand": {
-      "rotation": [75, 45, 0],
-      "translation": [0, 2.5, 0],
-      "scale": [0.2, 0.2, 0.2]
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ],
+      "scale": [
+        0.2,
+        0.2,
+        0.2
+      ]
     },
     "firstperson_righthand": {
-      "rotation": [0, 45, 0],
-      "translation": [0.75, 1, 0],
-      "scale": [0.2, 0.2, 0.2]
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "translation": [
+        0.75,
+        1,
+        0
+      ],
+      "scale": [
+        0.2,
+        0.2,
+        0.2
+      ]
     }
-  }
+  },
+  "ambientocclusion": false
 }

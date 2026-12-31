@@ -1,5 +1,7 @@
 package com.hbm_m.blockentity.machines;
 
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import java.util.List;
 
 import org.jetbrains.annotations.NotNull;
@@ -20,7 +22,6 @@ import com.hbm_m.inventory.fluid.ModFluids;
 import com.hbm_m.inventory.fluid.tank.FluidTank;
 import com.hbm_m.inventory.menu.MachineChemicalPlantMenu;
 import com.hbm_m.item.fekal_electric.ItemCreativeBattery;
-import com.hbm_m.item.industrial.ItemBlueprintFolder;
 import com.hbm_m.item.industrial.ItemMachineUpgrade;
 import com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType;
 import com.hbm_m.module.machine.MachineModuleChemplant;
@@ -45,24 +46,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
-//? if forge {
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.fluids.FluidActionResult;
-import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
-
-//? if fabric {
-/*import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
-import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
-import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
-import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
-import team.reborn.energy.api.EnergyStorage;
-*///?}
 
 /**
  * Chemical Plant BlockEntity - порт с 1.7.10.
@@ -71,7 +55,8 @@ import team.reborn.energy.api.EnergyStorage;
  */
 @SuppressWarnings("UnstableApiUsage")
 public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
-        implements IFrameSupportable, IUpgradeInfoProvider, IFluidStandardTransceiverMK2 {
+        implements IFrameSupportable, IUpgradeInfoProvider, IFluidStandardTransceiverMK2,
+        com.hbm_m.api.redstoneoverradio.IRORValueProvider, com.hbm_m.api.redstoneoverradio.IRORInteractive {
 
     private static final String CHEMICAL_PLANT_SOUND_INSTANCE = "com.hbm_m.sound.ChemicalPlantSoundInstance";
 
@@ -99,11 +84,6 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
     private final FluidTank[] inputTanks = new FluidTank[3];
     private final FluidTank[] outputTanks = new FluidTank[3];
     private boolean tanksDirty = false;
-
-    //? if forge {
-    private final LazyOptional<IFluidHandler>[] inputTankHandlers = new LazyOptional[3];
-    private final LazyOptional<IFluidHandler>[] outputTankHandlers = new LazyOptional[3];
-    //?}
 
     private MachineModuleChemplant module;
     private final UpgradeManager upgradeManager = new UpgradeManager();
@@ -155,18 +135,18 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
         return MultiblockFrameHelper.isFrameVisible(getBlockState());
     }
 
-    //? if forge {
     @Override
-            //?}
     public AABB getRenderBoundingBox() {
         BlockState state = getBlockState();
+        BlockPos p1 = worldPosition.offset(-1, 0, -1);
+        BlockPos p2 = worldPosition.offset(2, 3, 2);
         if (!(state.getBlock() instanceof MachineChemicalPlantBlock block)) {
-            return new AABB(worldPosition.offset(-1, 0, -1), worldPosition.offset(2, 3, 2));
+            return new AABB(p1.getX(), p1.getY(), p1.getZ(), p2.getX(), p2.getY(), p2.getZ());
         }
         var structureHelper = block.getStructureHelper();
         var structureMap = structureHelper.getStructureMap();
         if (structureMap == null || structureMap.isEmpty()) {
-            return new AABB(worldPosition.offset(-1, 0, -1), worldPosition.offset(2, 3, 2));
+            return new AABB(p1.getX(), p1.getY(), p1.getZ(), p2.getX(), p2.getY(), p2.getZ());
         }
         int minX = 0, minY = 0, minZ = 0;
         int maxX = 0, maxY = 0, maxZ = 0;
@@ -199,7 +179,7 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
                     setChanged();
                     tanksDirty = true;
                 }
-            };
+            }.strictType();
             outputTanks[i] = new FluidTank(TANK_CAPACITY) {
                 @Override
                 public void onContentsChanged() {
@@ -207,10 +187,6 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
                     tanksDirty = true;
                 }
             };
-            //? if forge {
-            inputTankHandlers[i] = inputTanks[i].getCapability();
-            outputTankHandlers[i] = outputTanks[i].getCapability();
-            //?}
         }
 
         this.module = new MachineModuleChemplant(
@@ -219,6 +195,12 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
                 new int[]{SLOT_SOLID_OUTPUT_START, SLOT_SOLID_OUTPUT_START + 1, SLOT_SOLID_OUTPUT_START + 2},
                 inputTanks, outputTanks,
                 this.level);
+    }
+
+    /** Original IEnergyReceiverMK2: charge rate = storage capacity (storage scales with the recipe). */
+    @Override
+    public long getReceiveSpeed() {
+        return getMaxEnergyStored();
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, MachineChemicalPlantBlockEntity entity) {
@@ -269,8 +251,9 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
 
         if (entity.module.getDidProcess()) {
             ItemStack maybeSword = entity.inventory.getStackInSlot(SLOT_BATTERY);
-            if (!maybeSword.isEmpty() && maybeSword.is(com.hbm_m.item.ModItems.METEORITE_SWORD.get())) {
-                entity.inventory.setStackInSlot(SLOT_BATTERY, new ItemStack(com.hbm_m.item.ModItems.METEORITE_SWORD_SEARED.get()));
+            // Original: meteorite_sword_machined -> meteorite_sword_treated in the battery slot
+            if (!maybeSword.isEmpty() && maybeSword.is(com.hbm_m.item.ModItems.METEORITE_SWORD_MACHINED.get())) {
+                entity.inventory.setStackInSlot(SLOT_BATTERY, new ItemStack(com.hbm_m.item.ModItems.METEORITE_SWORD_TREATED.get()));
                 dirty = true;
             }
         }
@@ -391,9 +374,7 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
         return lowest <= highest ? new int[]{ lowest, highest } : IFluidUserMK2.DEFAULT_PRESSURE_RANGE;
     }
 
-    //? if forge {
-    @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
-            //?}
+    @OnlyIn(Dist.CLIENT)
     private void clientTick() {
         ClientSoundBootstrap.updateSound(this, this.isChemplantEffectsActive(), () -> newChemicalPlantSoundInstance());
     }
@@ -480,46 +461,30 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
         if (slot == SLOT_BATTERY) {
             if (stack.isEmpty()) return false;
             if (stack.getItem() instanceof ItemCreativeBattery) return true;
+            // Original GUI does not check space; the sword chain deposits the sword here
+            if (stack.is(com.hbm_m.item.ModItems.METEORITE_SWORD_MACHINED.get())) return true;
             return isEnergyProviderItem(stack);
         }
         if (slot == SLOT_SCHEMATIC) {
-            return stack.getItem() instanceof ItemBlueprintFolder;
+            return stack.getItem() instanceof com.hbm_m.item.industrial.ItemBlueprints;
         }
         if (slot >= SLOT_UPGRADE_START && slot <= SLOT_UPGRADE_END) {
             return stack.getItem() instanceof ItemMachineUpgrade;
         }
+        if (slot >= SLOT_SOLID_INPUT_START && slot <= SLOT_SOLID_INPUT_END) {
+            return module != null && module.isItemValidForSlot(slot, stack);
+        }
         if (slot >= SLOT_SOLID_OUTPUT_START && slot <= SLOT_SOLID_OUTPUT_END) {
             return false;
         }
-        if (slot >= SLOT_FLUID_INPUT_START && slot <= SLOT_FLUID_INPUT_END) {
-            //? if forge {
-            return stack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).isPresent();
-            //?} else {
-            /*return FluidStorage.ITEM.find(stack, null) != null;
-             *///?}
+        if ((slot >= SLOT_FLUID_INPUT_START && slot <= SLOT_FLUID_INPUT_END) ||
+            (slot >= SLOT_FLUID_OUTPUT_START && slot <= SLOT_FLUID_OUTPUT_END) ||
+            (slot >= SLOT_FLUID_INPUT_EMPTY_START && slot <= SLOT_FLUID_INPUT_EMPTY_END) ||
+            (slot >= SLOT_FLUID_OUTPUT_EMPTY_START && slot <= SLOT_FLUID_OUTPUT_EMPTY_END)) {
+            return com.hbm_m.api.fluids.FluidItemAccess.isFluidContainer(stack); // also registry containers without capability
+
         }
-        if (slot >= SLOT_FLUID_OUTPUT_START && slot <= SLOT_FLUID_OUTPUT_END) {
-            //? if forge {
-            return stack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).isPresent();
-            //?} else {
-            /*return FluidStorage.ITEM.find(stack, null) != null;
-             *///?}
-        }
-        if (slot >= SLOT_FLUID_INPUT_EMPTY_START && slot <= SLOT_FLUID_INPUT_EMPTY_END) {
-            //? if forge {
-            return stack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).isPresent();
-            //?} else {
-            /*return FluidStorage.ITEM.find(stack, null) != null;
-             *///?}
-        }
-        if (slot >= SLOT_FLUID_OUTPUT_EMPTY_START && slot <= SLOT_FLUID_OUTPUT_EMPTY_END) {
-            //? if forge {
-            return stack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).isPresent();
-            //?} else {
-            /*return FluidStorage.ITEM.find(stack, null) != null;
-             *///?}
-        }
-        return true;
+        return false;
     }
 
     @Nullable
@@ -534,7 +499,7 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
     public List<ChemicalPlantRecipe> getAvailableRecipes() {
         if (level == null) return List.of();
         ItemStack folder = inventory.getStackInSlot(SLOT_SCHEMATIC);
-        String installedPool = ItemBlueprintFolder.getBlueprintPool(folder);
+        String installedPool = com.hbm_m.item.industrial.ItemBlueprints.getBlueprintPool(folder);
         List<ChemicalPlantRecipe> all = com.hbm_m.recipe.index.ModRecipeIndex.of(level.getRecipeManager())
                 .getAll(ChemicalPlantRecipe.Type.INSTANCE);
         return all.stream().filter(r -> {
@@ -554,10 +519,16 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
 
     /**
      * Клиентский звук BER, приращение {@code anim} и жидкость.
-     * {@code progress} синхронизируется через ContainerData и стабильнее однотick {@code didProcess}.
+     * Аналог {@code isProgressing} из 1.7.10: эффекты идут только когда крафт
+     * реально продвигается в этом тике (didProcess). Прогресс в одиночку не
+     * запускает эффекты — иначе при паузе из-за нехватки энергии звук/анимация
+     * продолжаются, что противоречит поведению оригинала.
+     * Синхронизация didProcess при переходе true→false гарантируется в
+
+     * {@link com.hbm_m.module.machine.MachineModuleChemplant#updateAndGetDirty}.
      */
     public boolean isChemplantEffectsActive() {
-        return module.getProgressInt() > 0 || module.getDidProcess();
+        return module.getDidProcess();
     }
 
     @Nullable
@@ -567,6 +538,8 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
 
     public void setSelectedRecipe(@Nullable ResourceLocation recipeId) {
         module.setSelectedRecipe(recipeId);
+        // Original GUI selection: setRecipe(selection, false) clears RoR mode
+        module.restrictedMode = false;
         if (level != null && !level.isClientSide) {
             module.syncTankConfigurationToRecipe(level);
         }
@@ -599,8 +572,8 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries);
         for (int i = 0; i < 3; i++) {
             tag.put("inputTank" + i, inputTanks[i].writeNBT(new CompoundTag()));
             tag.put("outputTank" + i, outputTanks[i].writeNBT(new CompoundTag()));
@@ -611,8 +584,8 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
         for (int i = 0; i < 3; i++) {
             if (tag.contains("inputTank" + i)) inputTanks[i].readNBT(tag.getCompound("inputTank" + i));
             if (tag.contains("outputTank" + i)) outputTanks[i].readNBT(tag.getCompound("outputTank" + i));
@@ -631,33 +604,15 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
         }
     }
 
-    //? if forge {
-    private LazyOptional<IFluidHandler> combinedFluidHandler = LazyOptional.empty();
-    private static final LazyOptional<?> EMPTY_CAP = LazyOptional.empty();
-
+    /** Только горизонтальные грани отдают жидкость — как в forge-фильтре getCapability. */
     @Override
-    public void onLoad() {
-        super.onLoad();
-        combinedFluidHandler = LazyOptional.of(() -> new CombinedChemPlantFluidHandler(this));
+    protected boolean isFluidSideAllowed(@Nullable net.minecraft.core.Direction side) {
+        return side == null || side.getAxis().isHorizontal();
     }
 
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.FLUID_HANDLER) {
-            if (side == null || side.getAxis().isHorizontal()) return combinedFluidHandler.cast();
-            return (LazyOptional<T>) EMPTY_CAP;
-        }
-        return super.getCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        combinedFluidHandler.invalidate();
-        for (int i = 0; i < 3; i++) {
-            inputTankHandlers[i].invalidate();
-            outputTankHandlers[i].invalidate();
-        }
+    protected void setupFluidCapability() {
+        setFluidHandler(new CombinedChemPlantFluidHandler(this));
     }
 
     private static class CombinedChemPlantFluidHandler implements net.minecraftforge.fluids.capability.IFluidHandler {
@@ -677,9 +632,8 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
 
         @Override
         public boolean isFluidValid(int tank, net.minecraftforge.fluids.FluidStack stack) {
-            if (tank >= 3) return false;
-            if (tank >= be.getActiveFluidInputSlotCount()) return false;
-            return true;
+            return tank >= 0 && tank < 3 && tank < be.getActiveFluidInputSlotCount()
+                    && !stack.isEmpty() && be.inputTanks[tank].isFluidValid(stack.getFluid());
         }
 
         // Естественная фильтрация по рецепту:
@@ -691,17 +645,9 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
             int bound = be.getActiveFluidInputSlotCount();
             for (int i = 0; i < bound; i++) {
                 FluidTank tank = be.inputTanks[i];
-                Fluid configured = tank.getConfiguredFluid();
-                if (configured == Fluids.EMPTY || configured == ModFluids.NONE.getSource()) continue;
-                if (!com.hbm_m.api.fluids.VanillaFluidEquivalence.sameSubstance(configured, resource.getFluid())) continue;
-                int space = tank.getCapacityMb() - tank.getFluidAmountMb();
-                if (space <= 0) continue;
-                int toFill = Math.min(resource.getAmount(), space);
-                if (action.execute()) {
-                    tank.fillMb(resource.getFluid(), toFill);
-                    be.setChanged();
-                }
-                return toFill;
+                if (!tank.isFluidValid(resource.getFluid())) continue;
+                int filled = tank.fillMb(resource.getFluid(), resource.getAmount(), !action.execute());
+                if (filled > 0) return filled;
             }
             return 0;
         }
@@ -746,62 +692,70 @@ public class MachineChemicalPlantBlockEntity extends BaseMachineBlockEntity
         }
     }
 
-    //?}
+    // Энергопорты мультиблока: позиции фантомов структуры, ранее регистрировавшиеся блоком.
+    // Ядро (worldPosition) подписывается в BaseMachineBlockEntity.ensureNetworkInitialized().
+    @Override
+    protected BlockPos[] getExtraEnergyPorts() {
+        if (level == null || level.isClientSide) return new BlockPos[0];
+        if (!(getBlockState().getBlock() instanceof com.hbm_m.block.machines.MachineChemicalPlantBlock block)) return new BlockPos[0];
 
-    //? if fabric {
-    /*@SuppressWarnings("UnstableApiUsage")
-    @Nullable
-    public net.fabricmc.fabric.api.transfer.v1.storage.Storage<net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant> getFluidStorage(@Nullable Direction side) {
-        return new ChemPlantFabricFluidStorage(this);
+        var helper = block.getStructureHelper();
+        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+
+        java.util.List<BlockPos> ports = new java.util.ArrayList<>();
+        for (BlockPos localPos : helper.getStructureMap().keySet()) {
+            if (block.getPartRole(localPos).canReceiveEnergy()) {
+                ports.add(helper.getRotatedPos(worldPosition, localPos, facing));
+            }
+        }
+        return ports.toArray(new BlockPos[0]);
+    }
+    /** Original {@code ISidedInventory}: slots {4-9}; solids inserted per recipe, outputs 7-9 and clogged inputs extracted. */
+    @Override
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { 4, 5, 6, 7, 8, 9 }; }
+            @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return isItemValidForSlot(slot, stack); }
+            @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return (slot >= 7 && slot <= 9) || getModule().isSlotClogged(slot); }
+        };
     }
 
-    @SuppressWarnings("UnstableApiUsage")
-    private static class ChemPlantFabricFluidStorage implements net.fabricmc.fabric.api.transfer.v1.storage.Storage<net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant> {
-        private final MachineChemicalPlantBlockEntity be;
-        ChemPlantFabricFluidStorage(MachineChemicalPlantBlockEntity be) { this.be = be; }
+    // ── Redstone-over-Radio (1:1 TileEntityMachineChemicalPlant) ──
 
-        @Override
-        public long insert(net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant resource, long maxAmount,
-                           net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext transaction) {
-            if (resource.isBlank() || maxAmount <= 0) return 0;
-            int bound = be.getActiveFluidInputSlotCount();
-            for (int i = 0; i < bound; i++) {
-                FluidTank tank = be.inputTanks[i];
-                Fluid configured = tank.getConfiguredFluid();
-                if (configured == Fluids.EMPTY || configured == ModFluids.NONE.getSource()) continue;
-                if (!com.hbm_m.api.fluids.VanillaFluidEquivalence.sameSubstance(configured, resource.getFluid())) continue;
-                long spaceMb = tank.getCapacityMb() - tank.getFluidAmountMb();
-                if (spaceMb <= 0) continue;
-                long dropletsToFill = Math.min(maxAmount, spaceMb * 81L);
-                if (dropletsToFill <= 0) continue;
-                long inserted = tank.getStorage().insert(resource, dropletsToFill, transaction);
-                if (inserted > 0) be.setChanged();
-                return inserted;
-            }
-            return 0;
-        }
-
-        @Override
-        public long extract(net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant resource, long maxAmount,
-                            net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext transaction) {
-            if (resource.isBlank() || maxAmount <= 0) return 0;
-            for (int i = 0; i < 3; i++) {
-                FluidTank tank = be.outputTanks[i];
-                if (tank.isEmpty()) continue;
-                if (!com.hbm_m.api.fluids.VanillaFluidEquivalence.sameSubstance(tank.getStoredFluid(), resource.getFluid())) continue;
-                long availableDroplets = (long) tank.getFluidAmountMb() * 81L;
-                long dropletsToExtract = Math.min(maxAmount, availableDroplets);
-                if (dropletsToExtract <= 0) continue;
-                long extracted = tank.getStorage().extract(resource, dropletsToExtract, transaction);
-                if (extracted > 0) be.setChanged();
-                return extracted;
-            }
-            return 0;
-        }
-
-        @Override public java.util.Iterator<net.fabricmc.fabric.api.transfer.v1.storage.StorageView<net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant>> iterator() {
-            return java.util.Collections.emptyIterator();
-        }
+    /** Original {@code chemplantModule.restrictedMode} - blue progress bar in the GUI. */
+    public boolean isRestrictedMode() {
+        return module != null && module.restrictedMode;
     }
-    *///?}
+
+    @Override
+    public String[] getFunctionInfo() {
+        return new String[] {
+                PREFIX_VALUE + "progress",
+                PREFIX_VALUE + "recipe",
+                PREFIX_VALUE + "active",
+                PREFIX_FUNCTION + "setrecipe" + NAME_SEPARATOR + "name",
+        };
+    }
+
+    @Override
+    public String provideRORValue(String name) {
+        if ((PREFIX_VALUE + "progress").equals(name)) return "" + (int) Math.round(module.getProgressPercent() * 100);
+        if ((PREFIX_VALUE + "recipe").equals(name))   return com.hbm_m.api.redstoneoverradio.RORRecipeNames.name(module.getSelectedRecipeId());
+        if ((PREFIX_VALUE + "active").equals(name))   return "" + (module.getDidProcess() ? 1 : 0);
+        return null;
+    }
+
+    @Override
+    public String runRORFunction(String name, String[] params) {
+        // Original: params.length == 1; foreign recipe IDs ("ns:path") split into two parts at the parameter delimiter
+        if ((PREFIX_FUNCTION + "setrecipe").equals(name) && (params.length == 1 || params.length == 2)) {
+            this.setSelectedRecipe(com.hbm_m.api.redstoneoverradio.RORRecipeNames.parse(params));
+            module.restrictedMode = true;
+            this.setChanged();
+            if (level != null && !level.isClientSide) sendUpdateToClient();
+            return null;
+        }
+        return null;
+    }
+
 }

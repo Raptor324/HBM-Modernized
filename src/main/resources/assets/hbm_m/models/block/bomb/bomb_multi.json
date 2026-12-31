@@ -1,0 +1,18 @@
+{
+  "loader": "hbm_m:nmesh_obj",
+  "model": "hbm_m:models/block/bomb/bomb_multi.obj",
+  "flip_v": true,
+  "shade_quads": false,
+  "ao": false,
+  "emissive_ambient": false,
+  "textures": {
+    "default": "hbm_m:block/bomb/bomb_multi",
+    "particle": "hbm_m:block/bomb/bomb_multi"
+  },
+  "transform": {
+    "origin": "corner",
+    "translation": [0.5, -0.5, -0.5],
+    "rotation": [180, 0, 0],
+    "scale": 1
+  }
+}

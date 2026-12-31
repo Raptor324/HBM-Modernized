@@ -1,0 +1,11 @@
+{
+  "enabled": false,
+  "id": "space_release_v1",
+  "minHbmVersion": "",
+  "targets": [
+    "1.20.1:forge",
+    "1.21.1:neoforge"
+  ],
+  "modrinth": "",
+  "curseforge": ""
+}

@@ -51,26 +51,19 @@ public class MachinePumpjackBlock extends BaseEntityBlock implements IMultiblock
     }
 
     private static MultiblockStructureHelper defineStructure() {
-        String[] layer0 = { "C" };
-        String[] layer1 = { "O" };
-        String[] layer2 = { "O" };
-        String[] layer3 = { "O" };
-
-        Map<Character, PartRole> roleMap = Map.of(
-                'O', PartRole.DEFAULT,
-                'C', PartRole.CONTROLLER
-        );
-
-        Map<Character, Supplier<BlockState>> symbolMap = Map.of();
-
-        return MultiblockStructureHelper.createFromLayersWithRoles(
-                new String[][] { layer0, layer1, layer2, layer3 },
-                symbolMap,
-                () -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState(),
-                roleMap,
-                null,
-                null
-        );
+        // 1:1 MachinePumpjack: getDimensions {3,0,0,0,0,6} (beam 7 blocks across), getOffset 0; fillSpace extra boxes
+        // {0,0,-1,1,1,1} and {0,0,1,-1,2,2} around core + rot(DOWN)*3 (= beam center, side -3), makeExtra at their four
+        // diagonals.
+        return com.hbm_m.multiblock.DummyableStructureBuilder.create()
+                .box(3, 0, 0, 0, 0, 6)
+                .boxAt(0, 0, -3, 0, 0, -1, 1, 1, 1)
+                .boxAt(0, 0, -3, 0, 0, 1, -1, 2, 2)
+                .extra(1, 0, -2)
+                .extra(1, 0, -4)
+                .extra(-1, 0, -2)
+                .extra(-1, 0, -4)
+                .placementOffset(0)
+                .build(() -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
     }
 
     @Override
@@ -115,13 +108,29 @@ public class MachinePumpjackBlock extends BaseEntityBlock implements IMultiblock
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock()) && !level.isClientSide()) {
+            // The drill keeps a battery and upgrades: destroying the structure without dropping
+            // them deleted the contents.
+            com.hbm_m.block.MachineDrops.dropInventory(level, pos);
             structureHelper.destroyStructure(level, pos, state.getValue(FACING));
         }
         super.onRemove(state, level, pos, newState, isMoving);
     }
 
+    //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide());
+        return openMenu(state, level, pos, player, hand, hit);
+    }
+    //?} else {
+    /*@Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide());
+        return openMenu(state, level, pos, player, InteractionHand.MAIN_HAND, hit);
+    }
+    *///?}
+
+    private InteractionResult openMenu(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide) {
             BlockEntity entity = level.getBlockEntity(pos);
             if (entity instanceof MenuProvider menuProvider) {
@@ -143,11 +152,30 @@ public class MachinePumpjackBlock extends BaseEntityBlock implements IMultiblock
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
+        return RenderShape.ENTITYBLOCK_ANIMATED; // Crank/head/rods rendered by PumpjackRenderer (RenderPumpjack)
     }
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return Shapes.block();
+    }
+
+    //? if >1.20.1 {
+    /*public static final com.mojang.serialization.MapCodec<MachinePumpjackBlock> CODEC = simpleCodec(MachinePumpjackBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.BaseEntityBlock> codec() {
+        return CODEC;
+    }
+    *///?}
+    // Verbatim port of the original MachinePumpjack.getAllPorts.
+    @Override
+    public int[][] getAllPorts(Direction facing) {
+        return rotatePorts(new int[][] {
+            {-2, 0, 1, Direction.SOUTH.get3DDataValue()},
+            {-4, 0, 1, Direction.SOUTH.get3DDataValue()},
+            {-2, 0, -1, Direction.NORTH.get3DDataValue()},
+            {-4, 0, -1, Direction.NORTH.get3DDataValue()}
+        }, facing);
     }
 }

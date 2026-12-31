@@ -1,0 +1,16 @@
+{
+	"name": "Minecraft Grade Copper",
+	"icon": [
+		"hbm:item.ingot_red_copper",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_red_copper"
+		],
+		[
+			"hbm:item.powder_red_copper"
+		]
+	]
+}

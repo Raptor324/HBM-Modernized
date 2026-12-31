@@ -1,0 +1,15 @@
+{
+	"name": "Anthrax Buckshot",
+	"icon": [
+		"hbm:item.ammo_standard",
+		1,
+		96
+	],
+	"trigger": [
+		[
+			"hbm:item.ammo_standard",
+			1,
+			96
+		]
+	]
+}

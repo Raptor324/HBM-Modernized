@@ -1,5 +1,8 @@
 package com.hbm_m.inventory.gui;
 
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -25,6 +28,8 @@ import net.minecraft.world.item.ItemStack;
  * буфера и перехватываем {@code putBulkData}, умножая альфу в параметре {@code a},
  * плюс фильтруем {@code defaultColor} для возможных non-quad путей рендера.
  */
+
+@OnlyIn(Dist.CLIENT)
 public final class GhostItemRenderUtil {
 
     private GhostItemRenderUtil() {
@@ -45,10 +50,13 @@ public final class GhostItemRenderUtil {
         PoseStack pose = guiGraphics.pose();
         pose.pushPose();
         pose.translate(x + 8.0F, y + 8.0F, 150.0F);
-        pose.mulPoseMatrix(new org.joml.Matrix4f().scaling(1.0F, -1.0F, 1.0F));
+        com.hbm_m.platform.RenderHooks.mulPoseMatrix(pose, new org.joml.Matrix4f().scaling(1.0F, -1.0F, 1.0F));
         pose.scale(16.0F, 16.0F, 16.0F);
 
         MultiBufferSource tintedSource = tintBufferSource(guiGraphics.bufferSource(), alpha);
+        //? if >=26.1 {
+        /*com.hbm_m.platform.legacy.client.GuiGeometry.setAlpha(alpha);
+        *///?}
 
         boolean flatLight = !model.usesBlockLight();
         if (flatLight) {
@@ -86,6 +94,7 @@ public final class GhostItemRenderUtil {
         // на лету в putBulkData и defaultColor.
         return new VertexConsumer() {
 
+            //? if < 1.21.1 {
             // ─── потоковые вызовы: просто фильтруем ───
             @Override
             public VertexConsumer vertex(double x, double y, double z) {
@@ -124,44 +133,18 @@ public final class GhostItemRenderUtil {
 
             // ─── критический путь для моделей ───
 
-            /**
-             * Vanilla ItemRenderer вызывает именно этот метод для передачи
-             * baked-квада с цветом и светом в буфер. Мы умножаем {@code a}
-             * таким образом, чтобы итоговая полупрозрачность применялась и
-             * к 3D-блокам, и к OBJ-моделям (через кастомные беры).
-             */
             //? if forge {
             @Override
-            public void putBulkData(PoseStack.Pose matrix, BakedQuad quad,
-                                    float r, float g, float b, float a,
-                                    int light, int overlay, boolean hasAmbientOcclusion) {
+            public void putBulkData(PoseStack.Pose matrix, BakedQuad quad, float r, float g, float b, float a, int light, int overlay, boolean hasAmbientOcclusion) {
                 inner.putBulkData(matrix, quad, r, g, b, a * alpha, light, overlay, hasAmbientOcclusion);
             }
 
-            // Упрощённый вариант без ambient occlusion. Alpha-канал здесь не
-            // передаётся явно, ванильная реализация просто вызывает полную
-            // сигнатуру с a=1.0F. Затемняем цвет, чтобы у полупрозрачной
-            // текстуры slot-подложки призрак «темнел» (визуальный fallback,
-            // так же поступают порты 1.7.10, где GL11.glColor4f влиял и на RGB).
             @Override
-            public void putBulkData(PoseStack.Pose matrix, BakedQuad quad,
-                                    float r, float g, float b,
-                                    int light, int overlay) {
+            public void putBulkData(PoseStack.Pose matrix, BakedQuad quad, float r, float g, float b, int light, int overlay) {
                 inner.putBulkData(matrix, quad, r * alpha, g * alpha, b * alpha, light, overlay);
             }
             //?}
 
-            //? if fabric {
-            /*public void putBulkData(PoseStack.Pose matrix, BakedQuad quad,
-                                    float r, float g, float b,
-                                    int light, int overlay) {
-                // Fabric 1.20.x поддерживает только этот вариант, поэтому
-                // приходится разом затенять цвет — при альфе=0.5 фактычески
-                // получается затемнение. Это acceptable fallback на Fabric,
-                // где нет альфа-пути через putBulkData.
-                inner.putBulkData(matrix, quad, r * alpha, g * alpha, b * alpha, light, overlay);
-            }
-            *///?}
 
             // ─── дефолтный цвет (для путей, использующих defaultColor) ───
             @Override
@@ -174,5 +157,88 @@ public final class GhostItemRenderUtil {
                 inner.unsetDefaultColor();
             }
         };
+        //?} elif <26.1 {
+            /*@Override
+            public VertexConsumer addVertex(float x, float y, float z) {
+                return inner.addVertex(x, y, z);
+            }
+
+            @Override
+            public VertexConsumer setColor(int red, int green, int blue, int a) {
+                return inner.setColor(red, green, blue, (int) (a * alpha));
+            }
+
+            @Override
+            public VertexConsumer setUv(float u, float v) {
+                return inner.setUv(u, v);
+            }
+
+            @Override
+            public VertexConsumer setUv1(int u, int v) {
+                return inner.setUv1(u, v);
+            }
+
+            @Override
+            public VertexConsumer setUv2(int u, int v) {
+                return inner.setUv2(u, v);
+            }
+
+            @Override
+            public VertexConsumer setNormal(float x, float y, float z) {
+                return inner.setNormal(x, y, z);
+            }
+
+            @Override
+            public void putBulkData(PoseStack.Pose matrix, BakedQuad quad,
+                                    float r, float g, float b, float a,
+                                    int light, int overlay, boolean readExistingColor) {
+                inner.putBulkData(matrix, quad, r, g, b, a * alpha, light, overlay, readExistingColor);
+            }
+        };
+        *///?} else {
+            /*// 26.x: Quads laufen über die Standardmethoden (putBakedQuad -> addVertex/setColor); Alpha in setColor.
+            @Override
+            public VertexConsumer addVertex(float x, float y, float z) {
+                return inner.addVertex(x, y, z);
+            }
+
+            @Override
+            public VertexConsumer setColor(int red, int green, int blue, int a) {
+                return inner.setColor(red, green, blue, (int) (a * alpha));
+            }
+
+            @Override
+            public VertexConsumer setColor(int argb) {
+                int a = (int) (((argb >>> 24) & 0xFF) * alpha);
+                return inner.setColor((a << 24) | (argb & 0xFFFFFF));
+            }
+
+            @Override
+            public VertexConsumer setUv(float u, float v) {
+                return inner.setUv(u, v);
+            }
+
+            @Override
+            public VertexConsumer setUv1(int u, int v) {
+                return inner.setUv1(u, v);
+            }
+
+            @Override
+            public VertexConsumer setUv2(int u, int v) {
+                return inner.setUv2(u, v);
+            }
+
+            @Override
+            public VertexConsumer setUv3(float u, float v) {
+                return inner.setUv3(u, v);
+            }
+
+            @Override
+            public VertexConsumer setNormal(float x, float y, float z) {
+                return inner.setNormal(x, y, z);
+            }
+            // setLineWidth ergänzt die Regel für anonyme VertexConsumer.
+        };
+        *///?}
     }
 }

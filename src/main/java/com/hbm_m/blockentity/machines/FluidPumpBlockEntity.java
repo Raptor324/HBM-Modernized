@@ -1,23 +1,22 @@
 package com.hbm_m.blockentity.machines;
 
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import com.hbm_m.api.fluids.ConnectionPriority;
 import com.hbm_m.api.fluids.IFluidStandardTransceiverMK2;
 import com.hbm_m.api.fluids.VanillaFluidEquivalence;
 import com.hbm_m.block.machines.FluidPumpBlock;
+import com.hbm_m.blockentity.BaseHbmBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.inventory.fluid.tank.FluidTank;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
@@ -34,7 +33,7 @@ import net.minecraft.world.level.material.Fluids;
  * Ориентация: хранится в BlockState направление «вперёд» (direction.name() в NBT),
  * входная сторона — повёрнутая на 90° по часовой CW, выходная — её противоположность.
  */
-public class FluidPumpBlockEntity extends BlockEntity implements IFluidStandardTransceiverMK2 {
+public class FluidPumpBlockEntity extends BaseHbmBlockEntity implements IFluidStandardTransceiverMK2, com.hbm_m.api.tile.IControlReceiver {
 
     /** Размер буфера по умолчанию (мБ). */
     public int bufferSize = 100;
@@ -94,6 +93,8 @@ public class FluidPumpBlockEntity extends BlockEntity implements IFluidStandardT
     // Tick
     // =====================================================================================
 
+    private int lastKnownFill = -1;
+
     public static void tick(Level level, BlockPos pos, BlockState state, FluidPumpBlockEntity entity) {
         if (level.isClientSide || !(level instanceof ServerLevel)) return;
 
@@ -108,7 +109,7 @@ public class FluidPumpBlockEntity extends BlockEntity implements IFluidStandardT
             entity.tank.changeTankSize(nextSize);
         }
 
-        entity.redstonePowered = level.hasNeighborSignal(pos);
+        entity.redstonePowered = com.hbm_m.util.SafeRedstone.hasNeighborSignal(level, pos);
 
         // Входная сторона (CW от facing): подписка как receiver
         Direction inDir  = rotateClockwise(entity.facing);
@@ -118,6 +119,13 @@ public class FluidPumpBlockEntity extends BlockEntity implements IFluidStandardT
         entity.trySubscribe(entity.fluidType, level, pos.relative(inDir), inDir);
         if (!entity.redstonePowered) {
             entity.tryProvide(entity.fluidType, level, pos.relative(outDir), outDir);
+        }
+
+        // The buffer is filled and drained by the fluid network, which never marks the block entity
+        // dirty, so its contents could be lost on chunk unload.
+        if (entity.tank.getFill() != entity.lastKnownFill) {
+            entity.lastKnownFill = entity.tank.getFill();
+            entity.setChanged();
         }
     }
 
@@ -151,13 +159,33 @@ public class FluidPumpBlockEntity extends BlockEntity implements IFluidStandardT
         setChanged();
     }
 
+    /** Original {@code receiveControl} (GUIPump): throughput 0-10,000 mB, pressure 0-5 PU, priority. */
+    @Override
+    public void receiveControl(CompoundTag data) {
+        if (data.contains("capacity")) {
+            this.bufferSize = net.minecraft.util.Mth.clamp(data.getInt("capacity"), 0, 10_000);
+        }
+        if (data.contains("pressure")) {
+            this.tank.withPressure(net.minecraft.util.Mth.clamp(data.getByte("pressure"), 0, 5));
+        }
+        if (data.contains("priority")) {
+            this.priority = fromOrdinal(ConnectionPriority.class, data.getByte("priority"));
+        }
+        setChanged();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    @Override
+    public boolean hasPermission(net.minecraft.world.entity.player.Player player) {
+        return player.distanceToSqr(worldPosition.getX() + 0.5D, worldPosition.getY() + 0.5D, worldPosition.getZ() + 0.5D) <= 128.0D;
+    }
+
     // =====================================================================================
     // NBT
     // =====================================================================================
 
     @Override
-    protected void saveAdditional(@NotNull CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void writeNbtData(@NotNull CompoundTag tag, @Nullable HolderLookup.Provider registries) {
         tank.writeToNBT(tag, "t");
         tag.putByte("priority", (byte) priority.ordinal());
         tag.putInt("bufferSize", bufferSize);
@@ -165,8 +193,7 @@ public class FluidPumpBlockEntity extends BlockEntity implements IFluidStandardT
     }
 
     @Override
-    public void load(@NotNull CompoundTag tag) {
-        super.load(tag);
+    protected void readNbtData(@NotNull CompoundTag tag, @Nullable HolderLookup.Provider registries) {
         tank.readFromNBT(tag, "t");
         fluidType = tank.getTankType();
         priority = fromOrdinal(ConnectionPriority.class, tag.getByte("priority"));
@@ -180,19 +207,7 @@ public class FluidPumpBlockEntity extends BlockEntity implements IFluidStandardT
 
     private static <E extends Enum<E>> E fromOrdinal(Class<E> clazz, byte ordinal) {
         E[] values = clazz.getEnumConstants();
-        if (ordinal < 0 || ordinal >= values.length) return values[2]; // NORMAL
+        if (ordinal < 0 || ordinal >= values.length) return values[2];
         return values[ordinal];
-    }
-
-    @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag();
-        saveAdditional(tag);
-        return tag;
-    }
-
-    @Override
-    public Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
     }
 }

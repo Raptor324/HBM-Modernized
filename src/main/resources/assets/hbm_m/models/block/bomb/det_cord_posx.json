@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "hbm_m:nmesh_obj",
+  "model": "hbm_m:models/block/bomb/det_cord_posx.obj",
+  "flip_v": true,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "texture": "hbm_m:block/bomb/det_cord",
+    "particle": "hbm_m:block/bomb/det_cord"
+  },
+  "shade_quads": false,
+  "ao": false,
+  "emissive_ambient": false
+}

@@ -117,13 +117,20 @@ public class UpdateRadarC2SPacket implements C2SPacket {
                 return;
             }
 
-            var blockEntity = player.level().getBlockEntity(packet.pos);
+            var blockEntity = ModPacketHandler.blockEntityAt(player, packet.pos);
             if (!(blockEntity instanceof MachineRadarBlockEntity radar)) {
+                return;
+            }
+            boolean inMain = player.containerMenu instanceof MachineRadarMenu m
+                    && m.getBlockEntity() == radar && m.stillValid(player);
+            boolean inSlots = player.containerMenu instanceof MachineRadarSlotsMenu s
+                    && s.getBlockEntity() == radar && s.stillValid(player);
+            if (!inMain && !inSlots) {
                 return;
             }
 
             if (packet.hasLaunch) {
-                radar.handleLaunchCommand(packet.linkSlot, packet.launchAction,
+                radar.handleLaunchCommand(player, packet.linkSlot, packet.launchAction,
                         packet.targetId, packet.targetX, packet.targetZ);
             } else if (packet.buttonId == MachineRadarBlockEntity.ACTION_OPEN_SLOTS) {
                 MenuRegistry.openExtendedMenu(player,

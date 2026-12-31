@@ -1,15 +1,42 @@
 package com.hbm_m.inventory.gui;
+import com.hbm_m.client.GuiCompat;
 
 import com.hbm_m.blockentity.machines.rbmk.RBMKBoilerBlockEntity;
 import com.hbm_m.inventory.menu.RBMKBoilerMenu;
+import com.hbm_m.lib.RefStrings;
+import com.mojang.blaze3d.systems.RenderSystem;
+
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
+/**
+ * 1:1 port of {@code GUIRBMKBoiler} (1.7.10 original, {@code ContainerRBMKGeneric}):
+ * xSize/ySize (176x186) and the original UVs for the water (feed) and steam fill levels
+ * as well as the steam type indicator were taken 1:1 from {@code drawGuiContainerBackgroundLayer}.
+ * The previous placeholder version only drew fill rectangles without a texture and with the wrong
+ * image height (166 instead of 186) - as a result, the player inventory slots (see
+ * {@link RBMKBoilerMenu}) were also positioned 20px too high.
+ */
 public class GUIRBMKBoiler extends GuiInfoScreen<RBMKBoilerMenu> {
 
-    private static final String[] GRADE_NAMES = { "Steam", "Hot Steam", "Super-Hot", "Ultra-Hot" };
+    private static final ResourceLocation TEXTURE =
+            ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/reactors/gui_rbmk_boiler.png");
+
+    private static final String[] GRADE_NAMES = { "Steam", "Hot Steam", "Super-Hot Steam", "Ultra-Hot Steam" };
+
+    // Steam type indicator / click area for cycling the compression level
+    // (Original: guiLeft+33..53, guiTop+21..85 -> mouseClicked; texture at 36,24, 14x58)
+    private static final int TYPE_X = 33, TYPE_Y = 21, TYPE_W = 20, TYPE_H = 64;
+    private static final int TYPE_TEX_X = 36, TYPE_TEX_Y = 24, TYPE_TEX_W = 14, TYPE_TEX_H = 58;
+
+    // Water (feed) fill level indicator (Original: guiLeft+126, guiTop+24, 16x56 hover area)
+    private static final int WATER_X = 126, WATER_Y = 24, WATER_W = 14, WATER_H = 58;
+
+    // Steam fill level indicator (Original: guiLeft+89, guiTop+39, 8x28 hover area)
+    private static final int STEAM_X = 89, STEAM_Y = 39, STEAM_W = 8, STEAM_H = 28;
 
     private final RBMKBoilerBlockEntity be;
 
@@ -17,47 +44,83 @@ public class GUIRBMKBoiler extends GuiInfoScreen<RBMKBoilerMenu> {
         super(menu, inv, title);
         this.be = menu.getBlockEntity();
         this.imageWidth  = 176;
-        this.imageHeight = 166;
-    }
-
-    @Override
-    protected void init() {
-        super.init();
-        addRenderableWidget(Button.builder(Component.literal("Cycle Steam Grade"), btn -> {
-            be.cycleCompressor();
-        }).bounds(leftPos + 40, topPos + 90, 100, 16).build());
+        this.imageHeight = 186;
+        this.inventoryLabelY = imageHeight - 96 + 2;
     }
 
     @Override
     protected void renderBg(GuiGraphics g, float partial, int mx, int my) {
-        g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFF2B2B2B);
-        g.fill(leftPos + 1, topPos + 1, leftPos + imageWidth - 1, topPos + imageHeight - 1, 0xFFC6C6C6);
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
 
-        // Water tank bar
+        int x = leftPos, y = topPos;
+        g.blit(TEXTURE, x, y, 0, 0, imageWidth, imageHeight);
+        // тайл может отсутствовать в реплее Flashback
+        if (be == null) return;
+
+        // Water (feed) fill level: grows from bottom (guiLeft+126, guiTop+82-i, 176, 58-i, 14, i)
         int maxW = be.waterTank.getMaxFill();
-        int fillW = maxW > 0 ? (int)(be.waterTank.getFill() * 20 / maxW) : 0;
-        g.fill(leftPos + 20, topPos + 55, leftPos + 40, topPos + 75, 0xFF555555);
-        g.fill(leftPos + 20, topPos + 75 - fillW, leftPos + 40, topPos + 75, 0xFF2266FF);
+        int fillW = maxW > 0 ? be.waterTank.getFill() * 58 / maxW : 0;
+        if (fillW > 0) {
+            g.blit(TEXTURE, x + 126, y + 82 - fillW, 176, 58 - fillW, 14, fillW);
+        }
 
-        // Steam tank bar
+        // Steam fill level: small column (guiLeft+91, guiTop+65-j, 190, 24-j, 4, j)
         int maxS = be.steamTank.getMaxFill();
-        int fillS = maxS > 0 ? (int)(be.steamTank.getFill() * 20 / maxS) : 0;
-        g.fill(leftPos + 136, topPos + 55, leftPos + 156, topPos + 75, 0xFF555555);
-        g.fill(leftPos + 136, topPos + 75 - fillS, leftPos + 156, topPos + 75, 0xFFCCCCCC);
+        int fillS = maxS > 0 ? be.steamTank.getFill() * 22 / maxS : 0;
+        if (fillS > 0) fillS++;
+        if (fillS > 22) fillS++;
+        if (fillS > 0) {
+            g.blit(TEXTURE, x + 91, y + 65 - fillS, 190, 24 - fillS, 4, fillS);
+        }
+
+        // Steam type indicator depending on compression level (194/208/222/236, 0, 14, 58)
+        int grade = Math.min(Math.max(be.getSteamGrade(), 0), 3);
+        g.blit(TEXTURE, x + TYPE_TEX_X, y + TYPE_TEX_Y, 194 + grade * 14, 0, TYPE_TEX_W, TYPE_TEX_H);
     }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float partial) {
-        renderBackground(g);
+        GuiCompat.renderBackground(this, g, mx, my, partial);
         super.render(g, mx, my, partial);
 
-        int x = leftPos + 8, y = topPos + 8;
-        g.drawString(font, "RBMK Boiler", x, y, 0x333333, false);
-        g.drawString(font, String.format("Heat:  %.1f°C", be.heat), x, y + 12, 0x990000, false);
-        g.drawString(font, String.format("Water: %d / %d mB", be.waterTank.getFill(), be.waterTank.getMaxFill()), x, y + 22, 0x004499, false);
-        g.drawString(font, String.format("Steam: %d / %d mB", be.steamTank.getFill(), be.steamTank.getMaxFill()), x, y + 32, 0x888888, false);
-        g.drawString(font, "Type: " + GRADE_NAMES[Math.min(be.steamGrade, 3)], x, y + 42, 0x666666, false);
+        // тайл может отсутствовать в реплее Flashback
+        if (be != null) {
+        if (isPointInRect(WATER_X, WATER_Y, WATER_W, WATER_H, mx, my)) {
+            g.renderTooltip(font, Component.literal(
+                    be.waterTank.getFill() + " / " + be.waterTank.getMaxFill() + " mB Water"), mx, my);
+        } else if (isPointInRect(STEAM_X, STEAM_Y, STEAM_W, STEAM_H, mx, my)) {
+            g.renderTooltip(font, Component.literal(
+                    be.steamTank.getFill() + " / " + be.steamTank.getMaxFill() + " mB Steam"), mx, my);
+        } else if (isPointInRect(TYPE_X, TYPE_Y, TYPE_W, TYPE_H, mx, my)) {
+            g.renderTooltip(font, java.util.List.of(
+                    Component.literal("Type: " + GRADE_NAMES[Math.min(Math.max(be.getSteamGrade(), 0), 3)]),
+                    Component.literal(String.format("Heat: %.1f°C", be.heat)),
+                    Component.literal("Click to cycle steam grade")
+            ), java.util.Optional.empty(), mx, my);
+        }
+        }
 
         renderTooltip(g, mx, my);
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics g, int mx, int my) {
+        g.drawString(font, title, imageWidth / 2 - font.width(title) / 2, 6, 0x404040, false);
+        g.drawString(font, playerInventoryTitle, 8, inventoryLabelY, 0x404040, false);
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        // тайл может отсутствовать в реплее Flashback
+        if (be == null) return super.mouseClicked(mx, my, button);
+        if (isPointInRect(TYPE_X, TYPE_Y, TYPE_W, TYPE_H, (int) mx, (int) my)) {
+            // The screen's block entity is the client-side copy; the change has to go to the
+            // server or it is reverted by the next sync.
+            com.hbm_m.network.RBMKBoilerPacket.sendCycleCompressor(be.getBlockPos());
+            playClickSound();
+            return true;
+        }
+        return super.mouseClicked(mx, my, button);
     }
 }

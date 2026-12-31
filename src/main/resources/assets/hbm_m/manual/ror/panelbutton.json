@@ -1,0 +1,13 @@
+{
+	"name": "Redstone-over-Radio Keypad",
+	"icon": [
+		"hbm:tile.rbmk_key_pad",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.rbmk_key_pad"
+		]
+	]
+}

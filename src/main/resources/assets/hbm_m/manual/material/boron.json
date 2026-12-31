@@ -1,0 +1,19 @@
+{
+	"name": "Boron",
+	"icon": [
+		"hbm:item.ingot_boron",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_boron"
+		],
+		[
+			"hbm:item.powder_boron"
+		],
+		[
+			"hbm:item.fragment_boron"
+		]
+	]
+}

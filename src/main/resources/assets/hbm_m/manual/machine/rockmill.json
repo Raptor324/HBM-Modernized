@@ -1,0 +1,13 @@
+{
+	"name": "Rock Mill",
+	"icon": [
+		"hbm:tile.machine_rockmill",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_rockmill"
+		]
+	]
+}

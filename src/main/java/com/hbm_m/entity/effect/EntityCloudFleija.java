@@ -17,6 +17,7 @@ public class EntityCloudFleija extends Entity {
             SynchedEntityData.defineId(EntityCloudFleija.class, EntityDataSerializers.INT);
 
     public int age;
+    private boolean farBroadcasted = false;
 
     public EntityCloudFleija(EntityType<? extends EntityCloudFleija> type, Level level) {
         super(type, level);
@@ -37,9 +38,21 @@ public class EntityCloudFleija extends Entity {
         return this.entityData.get(MAX_AGE);
     }
 
+    //? if < 1.21.1 {
+
     @Override
     protected void defineSynchedData() {
-        this.entityData.define(MAX_AGE, 100);
+
+var defs = com.hbm_m.platform.EntityDataHooks.sink(this.entityData);
+    //?} else {
+    /*@Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+
+var defs = com.hbm_m.platform.EntityDataHooks.sink(builder);
+    *///?}
+
+        defs.define(MAX_AGE, 100);
+    
     }
 
     @Override
@@ -49,8 +62,18 @@ public class EntityCloudFleija extends Entity {
 
         if (level().isClientSide) {
             level().setSkyFlashTime(2);
-        } else if (this.age >= getMaxAge()) {
-            this.discard();
+        } else {
+            if (!this.farBroadcasted) {
+                this.farBroadcasted = true;
+                CompoundTag tag = new CompoundTag();
+                tag.putInt("maxAge", Math.max(1, getMaxAge()));
+                tag.putBoolean("rainbow", false);
+                com.hbm_m.particle.helper.IParticleCreator.broadcastFar(
+                        level(), "fleija_cloud", getX(), getY(), getZ(), tag);
+            }
+            if (this.age >= getMaxAge()) {
+                this.discard();
+            }
         }
     }
 

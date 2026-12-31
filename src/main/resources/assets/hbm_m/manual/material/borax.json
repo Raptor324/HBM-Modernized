@@ -1,0 +1,13 @@
+{
+	"name": "Borax",
+	"icon": [
+		"hbm:item.powder_borax",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.powder_borax"
+		]
+	]
+}

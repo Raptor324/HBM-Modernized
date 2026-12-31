@@ -1,0 +1,9 @@
+{
+	"name": "Redstone over Radio",
+	"icon": [
+		"hbm:tile.radio_telex",
+		1,
+		0
+	],
+	"trigger": []
+}

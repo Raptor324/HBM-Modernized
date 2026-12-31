@@ -57,11 +57,8 @@ public final class MissileRenderHelper {
                                       int packedLight, float yaw, float pitch, BlockPos lightPos) {
         poseStack.pushPose();
 
-        poseStack.mulPose(Axis.YP.rotationDegrees(yaw - 90.0F));
-        poseStack.mulPose(Axis.ZP.rotationDegrees(pitch));
-        poseStack.mulPose(Axis.YN.rotationDegrees(yaw - 90.0F));
-
-        applyLaunchFacingRotation(poseStack, entity.getLaunchFacing());
+        poseStack.mulPose(com.hbm_m.client.missile.track.MissileVisualPose.orientation(
+                yaw, pitch, entity.getLaunchFacing()));
 
         MissileRenderData data = resolveFlightData(entity);
         if (data != null) {
@@ -124,19 +121,14 @@ public final class MissileRenderHelper {
         }
     }
 
+    // Forge paths with ItemTransformHelperCompat also apply to NeoForge where display wrappers are installed.
     @Nullable
     public static MissileBakedModel resolveMissileModel(ResourceLocation itemId) {
         BakedModel model = resolveBakedModel(itemId);
-        //? if forge {
-        MissileBakedModel missileModel = com.hbm_m.client.compat.ItemTransformHelperCompat.unwrapMissileDelegate(model);
+        MissileBakedModel missileModel = com.hbm_m.client.compat.itemtransformhelper.ItemTransformHelperCompat.unwrapMissileDelegate(model);
         if (missileModel != null) {
             return missileModel;
         }
-        //?} else {
-        /*if (model instanceof MissileBakedModel missileModel) {
-            return missileModel;
-        }
-        *///?}
         debugMissile("resolveMissileModel: {} is not MissileBakedModel", itemId);
         return null;
     }
@@ -146,7 +138,9 @@ public final class MissileRenderHelper {
         if (stack.isEmpty()) {
             return null;
         }
-        //? if forge {
+        //? if >=26.1 {
+        /*return resolveBakedModel(BuiltInRegistries.ITEM.getKey(stack.getItem()));
+        *///?} else {
         BakedModel shaperModel = Minecraft.getInstance().getItemRenderer()
                 .getItemModelShaper()
                 .getItemModel(stack);
@@ -154,8 +148,8 @@ public final class MissileRenderHelper {
                 && shaperModel != Minecraft.getInstance().getModelManager().getMissingModel()) {
             return AbstractPartBasedRenderer.unwrapFabricForwardingModels(shaperModel);
         }
-        //?}
         return resolveBakedModel(BuiltInRegistries.ITEM.getKey(stack.getItem()));
+        //?}
     }
 
     @Nullable
@@ -163,33 +157,27 @@ public final class MissileRenderHelper {
         if (itemId == null) {
             return null;
         }
+        //? if >=26.1 {
+        /*// 26.x: Parts directly from model JSON.
+        return com.hbm_m.platform.legacy.client.model.NMeshPartRegistry.model(
+                ResourceLocation.fromNamespaceAndPath(itemId.getNamespace(), "item/" + meshModelId(itemId).getPath()));
+        *///?} else {
         var modelManager = Minecraft.getInstance().getModelManager();
         BakedModel itemModel = modelManager.getModel(new ModelResourceLocation(itemId, "inventory"));
         itemModel = AbstractPartBasedRenderer.unwrapFabricForwardingModels(itemModel);
-        //? if forge {
-        if (com.hbm_m.client.compat.ItemTransformHelperCompat.unwrapMissileDelegate(itemModel) != null) {
+        if (com.hbm_m.client.compat.itemtransformhelper.ItemTransformHelperCompat.unwrapMissileDelegate(itemModel) != null) {
             return itemModel;
         }
-        //?} else {
-        /*if (itemModel instanceof MissileBakedModel) {
-            return itemModel;
-        }
-        *///?}
         ResourceLocation meshId = meshModelId(itemId);
         if (!meshId.equals(itemId)) {
             BakedModel meshModel = modelManager.getModel(new ModelResourceLocation(meshId, "inventory"));
             meshModel = AbstractPartBasedRenderer.unwrapFabricForwardingModels(meshModel);
-            //? if forge {
-            if (com.hbm_m.client.compat.ItemTransformHelperCompat.unwrapMissileDelegate(meshModel) != null) {
+            if (com.hbm_m.client.compat.itemtransformhelper.ItemTransformHelperCompat.unwrapMissileDelegate(meshModel) != null) {
                 return meshModel;
             }
-            //?} else {
-            /*if (meshModel instanceof MissileBakedModel) {
-                return meshModel;
-            }
-            *///?}
         }
         return itemModel;
+        //?}
     }
 
     /**
@@ -202,14 +190,8 @@ public final class MissileRenderHelper {
             return;
         }
         RandomSource random = RandomSource.create(42L);
-        List<BakedQuad> quads;
-        //? if forge {
-        quads = model.getQuads(null, null, random, net.minecraftforge.client.model.data.ModelData.EMPTY,
-                RenderType.solid());
-        //?}
-        //? if fabric {
-        /*quads = model.getQuads(null, null, random);
-        *///?}
+        // Cross-loader: forge/neoforge - ModelData+RenderType, fabric - 3-arg.
+        List<BakedQuad> quads = com.hbm_m.platform.RenderHooks.getPartQuads(model, null, null, random);
         if (quads.isEmpty()) {
             debugMissile("drawBakedQuads: no quads for {}", BuiltInRegistries.ITEM.getKey(stack.getItem()));
             return;
@@ -218,12 +200,8 @@ public final class MissileRenderHelper {
         PoseStack.Pose pose = poseStack.last();
         int overlay = overlay();
         for (BakedQuad quad : quads) {
-            //? if forge {
-            consumer.putBulkData(pose, quad, 1.0F, 1.0F, 1.0F, 1.0F, packedLight, overlay, false);
-            //?}
-            //? if fabric {
-            /*consumer.putBulkData(pose, quad, 1.0F, 1.0F, 1.0F, packedLight, overlay);
-            *///?}
+            com.hbm_m.platform.RenderHooks.putBulkData(consumer, pose, quad,
+                    1.0F, 1.0F, 1.0F, 1.0F, packedLight, overlay, false);
         }
     }
 
@@ -242,6 +220,30 @@ public final class MissileRenderHelper {
                                        @Nullable MultiBufferSource bufferSource,
                                        @Nullable BlockEntity blockEntity) {
         bindBlockAtlas();
+        // The missile does not participate in the machines' distance fade - draw
+        // strictly opaque. fade is SingleMeshVboRenderer static; force 1.0,
+        // otherwise (a leak from another BER) the draw would go with blend +
+        // depthMask(false) - a translucent mesh without depth writes that later
+        // machine flushes draw on top of.
+        float prevFadeAlpha = SingleMeshVboRenderer.getFadeAlpha();
+        SingleMeshVboRenderer.setFadeAlpha(1.0F);
+        // The GPU fade ramp never applied to missiles - but the old global
+        // pendingFadeMode arming here was consumed by nothing: the missile path
+        // draws through SingleMeshVboRenderer only, which never reaches
+        // addInstance. Per-instance fade MODE now travels in PartEnqueueRequest;
+        // there is no global to arm (and no stale FADE_MODE_NONE that a later
+        // machine record could have consumed).
+        try {
+            drawMissileMeshInner(stack, missileModel, poseStack, packedLight, lightPos, bufferSource, blockEntity);
+        } finally {
+            SingleMeshVboRenderer.setFadeAlpha(prevFadeAlpha);
+        }
+    }
+
+    private static void drawMissileMeshInner(ItemStack stack, MissileBakedModel missileModel, PoseStack poseStack,
+                                             int packedLight, BlockPos lightPos,
+                                             @Nullable MultiBufferSource bufferSource,
+                                             @Nullable BlockEntity blockEntity) {
         String cachePrefix = missileModel.getModelId().toString();
         boolean drewAny = false;
         for (String partName : missileModel.getRenderablePartNames()) {
@@ -311,6 +313,6 @@ public final class MissileRenderHelper {
     }
 
     public static float lerpRotation(float prev, float current, float partialTicks) {
-        return Mth.lerp(partialTicks, prev, current);
+        return Mth.rotLerp(partialTicks, prev, current);
     }
 }

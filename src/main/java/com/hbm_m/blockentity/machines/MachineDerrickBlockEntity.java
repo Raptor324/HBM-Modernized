@@ -6,7 +6,6 @@ import com.hbm_m.inventory.fluid.ModFluids;
 import com.hbm_m.inventory.menu.MachineDerrickMenu;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -23,12 +22,14 @@ public class MachineDerrickBlockEntity extends OilDrillBaseBlockEntity {
     private static final int  CONSUMPTION   = 100;
     private static final int  DELAY         = 50;
 
-    private static final int OIL_PER_DEPOSIT     = 1000;
+    /** Original {@code TileEntityMachineOilWell}: 500 mB oil, 100-500 mB gas, 5% chance to deplete the deposit. */
+    private static final int OIL_PER_DEPOSIT     = 500;
     private static final int GAS_PER_DEPOSIT_MIN = 100;
     private static final int GAS_PER_DEPOSIT_MAX = 500;
+    private static final double DRAIN_CHANCE     = 0.05D;
 
     public MachineDerrickBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.DERRICK_BE.get(), pos, state);
+        super(ModBlockEntities.DERRICK_BE.get(), pos, state, MAX_POWER);
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, MachineDerrickBlockEntity blockEntity) {
@@ -51,20 +52,36 @@ public class MachineDerrickBlockEntity extends OilDrillBaseBlockEntity {
     }
 
     @Override
-    public void onSuck(BlockPos pos) {
+    public void onDrill(BlockPos pos) {
+        var gas = drillGas(pos);
+        if (gas == null) return;
+        for (int k = -1; k <= 1; k++) {
+            BlockPos vent = worldPosition.offset(k, 10, k);
+            if (level.isLoaded(vent) && level.getBlockState(vent).canBeReplaced())
+                level.setBlockAndUpdate(vent, gas.defaultBlockState());
+        }
+    }
+
+    /** NTM Space TileEntityMachineOilWell.onSuck(BlockOreFluid ...): splash sound, then base extraction (W-R8B-2). */
+    @Override
+    protected void onSuckDeposit(com.hbm_m.api.space.SpaceResources.FluidDepositBlock dep, BlockPos pos) {
         level.playSound(null, worldPosition, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 2.0F, 0.5F);
-
-        int gas = GAS_PER_DEPOSIT_MIN + level.getRandom().nextInt(GAS_PER_DEPOSIT_MAX - GAS_PER_DEPOSIT_MIN + 1);
-        tanks[0].fillMb(ModFluids.CRUDE_OIL.getSource(), OIL_PER_DEPOSIT);
-        tanks[1].fillMb(ModFluids.GAS.getSource(), gas);
-
-        // one pump exhausts the deposit completely
-        level.setBlockAndUpdate(pos, com.hbm_m.block.ModBlocks.ORE_OIL_EMPTY.get().defaultBlockState());
+        super.onSuckDeposit(dep, pos);
     }
 
     @Override
-    public Direction[] getConPos() {
-        return new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
+    public void onSuck(BlockPos pos) {
+        // Original: "game.neutral.swim.splash", 2.0 / 0.5
+        level.playSound(null, worldPosition, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 2.0F, 0.5F);
+
+        tanks[0].setFill(tanks[0].getFill() + OIL_PER_DEPOSIT);
+        if (tanks[0].getFill() > tanks[0].getMaxFill()) tanks[0].setFill(tanks[0].getMaxFill());
+        tanks[1].setFill(tanks[1].getFill() + (GAS_PER_DEPOSIT_MIN + level.getRandom().nextInt(GAS_PER_DEPOSIT_MAX - GAS_PER_DEPOSIT_MIN + 1)));
+        if (tanks[1].getFill() > tanks[1].getMaxFill()) tanks[1].setFill(tanks[1].getMaxFill());
+
+        if (level.getRandom().nextDouble() < DRAIN_CHANCE) {
+            level.setBlockAndUpdate(pos, com.hbm_m.block.ModBlocks.ORE_OIL_EMPTY.get().defaultBlockState());
+        }
     }
 
     @Override
@@ -74,7 +91,7 @@ public class MachineDerrickBlockEntity extends OilDrillBaseBlockEntity {
 
     @Override
     protected Component getDefaultName() {
-        return Component.translatable("block.hbm_m.derrick");
+        return Component.translatable("container.oilWell");
     }
 
     @Override

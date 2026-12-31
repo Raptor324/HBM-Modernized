@@ -11,22 +11,12 @@ import com.hbm_m.recipe.PressRecipe;
 import com.hbm_m.sound.ModSounds;
 import com.hbm_m.blockentity.BaseMachineBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
-//? if forge {
-import com.hbm_m.capability.ModCapabilities;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-//?}
-//? if fabric {
-/*import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;*///?}
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Containers;
@@ -35,22 +25,23 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.item.crafting.RecipeType;
+import com.hbm_m.platform.recipe.RecipeHooks;
+import com.hbm_m.platform.recipe.RecipeInputWrapper;
 
 public class MachinePressBlockEntity extends BaseMachineBlockEntity {
     
     // Слоты
-    private static final int SLOT_COUNT = 4;
+    /** Original {@code super(13)}: 4 working slots + 9 storage slots (4-12, "Extra Storage") under the press. */
+    private static final int SLOT_COUNT = 13;
     private static final int FUEL_SLOT = 0;
     private static final int STAMP_SLOT = 1;
     private static final int MATERIAL_SLOT = 2;
     private static final int OUTPUT_SLOT = 3;
+    private static final int STORAGE_FIRST_SLOT = 4;
     
     // Константы как в 1.7.10
     private static final int MAX_SPEED = 400;
@@ -70,6 +61,8 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
     private int pressPosition = 0;
     private float visualPressPosition = 0F;
     private float prevVisualPressPosition = 0F;
+    private float syncPressPosition = 0F;
+    private int turnProgress = 0;
     private boolean clientPressInitialized = false;
     
     protected final ContainerData data = new ContainerData() {
@@ -119,19 +112,32 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
         return false;
     }
 
-    //? if forge {
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        // Пресс НЕ является частью энергетической сети и не должен цепляться проводами/заряжаться.
-        if (cap == ModCapabilities.HBM_ENERGY_PROVIDER
-                || cap == ModCapabilities.HBM_ENERGY_RECEIVER
-                || cap == ModCapabilities.HBM_ENERGY_CONNECTOR
-                || cap == ForgeCapabilities.ENERGY) {
-            return LazyOptional.empty();
-        }
-        return super.getCapability(cap, side);
+    public boolean joinsEnergyNetwork() {
+        return false;
     }
-    //?}
+
+    /** Original: all sides {0, 1, 2, 3}, insert per isItemValidForSlot, extract output only. */
+    @Override
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(Direction side) { return new int[] { 0, 1, 2, 3 }; }
+            @Override public boolean canInsert(int slot, ItemStack stack, Direction side) { return isItemValidForSlot(slot, stack); }
+            @Override public boolean canExtract(int slot, ItemStack stack, Direction side) { return slot == OUTPUT_SLOT; }
+        };
+    }
+
+    @Override
+    public <T> com.hbm_m.platform.LazyCap<T> getHbmCapability(com.hbm_m.platform.HbmCap<T> cap, @Nullable Direction side) {
+        // Пресс НЕ является частью энергетической сети и не должен цепляться проводами/заряжаться.
+        if (cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_PROVIDER
+                || cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_RECEIVER
+                || cap == com.hbm_m.platform.HbmCap.HBM_ENERGY_CONNECTOR
+                || cap == com.hbm_m.platform.HbmCap.ENERGY) {
+            return com.hbm_m.platform.LazyCap.empty();
+        }
+        return super.getHbmCapability(cap, side);
+    }
 
 
     
@@ -148,10 +154,11 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         return switch (slot) {
-            case FUEL_SLOT -> getBurnTime(stack.getItem()) > 0;
-            case STAMP_SLOT -> true; // Проверка на stamp type может быть добавлена
-            case MATERIAL_SLOT -> true;
-            case OUTPUT_SLOT -> false; // Выходной слот только для результатов
+            // Original isItemValidForSlot: stamps only in slot 1, combustibles in slot 0, everything else in slot 2
+            case FUEL_SLOT -> !(stack.getItem() instanceof com.hbm_m.item.industrial.ItemStamp) && com.hbm_m.platform.ItemHooks.getFuelBurnTime(stack) > 0;
+            case STAMP_SLOT -> stack.getItem() instanceof com.hbm_m.item.industrial.ItemStamp;
+            case MATERIAL_SLOT -> !(stack.getItem() instanceof com.hbm_m.item.industrial.ItemStamp);
+            case OUTPUT_SLOT -> false;
             default -> false;
         };
     }
@@ -185,19 +192,30 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
         int previousSpeed = this.speed;
         boolean previousRetracting = this.isRetracting;
 
-        // Добавление топлива (как у генератора)
+        // Добавление топлива (как у генератора); контейнер предмета возвращается (ведро и т.п.)
         ItemStack fuelStack = inventory.getStackInSlot(FUEL_SLOT);
         if (!fuelStack.isEmpty() && burnTime < FUEL_PER_OPERATION) {
-            int fuelValue = getBurnTime(fuelStack.getItem());
+            int fuelValue = com.hbm_m.platform.ItemHooks.getFuelBurnTime(fuelStack);
             if (fuelValue > 0) {
-                burnTime += fuelValue * 20; // Конвертируем секунды в тики
-                fuelStack.shrink(1);
+                burnTime += fuelValue;
+                if (fuelStack.getCount() == 1 && fuelStack.hasCraftingRemainingItem()) {
+                    inventory.setStackInSlot(FUEL_SLOT, fuelStack.getCraftingRemainingItem().copy());
+                } else {
+                    fuelStack.shrink(1);
+                }
                 needsSync = true;
             }
         }
 
         boolean canProcess = canProcess();
-        boolean preheated = false; // TODO: проверка на press_preheater если нужно
+        // Original: preheater on any of the six sides
+        boolean preheated = false;
+        for (Direction dir : Direction.values()) {
+            if (level.getBlockState(worldPosition.relative(dir)).is(com.hbm_m.block.ModBlocks.PRESS_PREHEATER.get())) {
+                preheated = true;
+                break;
+            }
+        }
 
         // Логика ускорения/замедления (как в 1.7.10)
         if ((canProcess || isRetracting) && burnTime >= FUEL_PER_OPERATION) {
@@ -222,7 +240,6 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
             if (isRetracting) {
                 press -= stampSpeed;
                 if (press <= 0) {
-                    press = 0;
                     isRetracting = false;
                     delay = 5;
                 }
@@ -263,26 +280,28 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
             sendUpdateToClient();
         }
     }
-//? if forge {
-@OnlyIn(Dist.CLIENT)
-//?}
-//? if fabric {
-/*@Environment(EnvType.CLIENT)*///?}
+    @OnlyIn(Dist.CLIENT)
     private void clientTick() {
-        float target = convertPressToProgress();
+        // 1:1 with 1.7.10 TileEntityMachinePress approach-based interpolation.
         if (!clientPressInitialized) {
-            visualPressPosition = target;
-            prevVisualPressPosition = target;
+            float initial = convertPressToProgress();
+            visualPressPosition = initial;
+            prevVisualPressPosition = initial;
+            syncPressPosition = initial;
+            turnProgress = 0;
             clientPressInitialized = true;
+            return;
         }
         prevVisualPressPosition = visualPressPosition;
-        visualPressPosition = Mth.lerp(0.25F, visualPressPosition, target);
+        if (turnProgress > 0) {
+            visualPressPosition += (syncPressPosition - visualPressPosition) / (float) turnProgress;
+            turnProgress--;
+        } else {
+            visualPressPosition = syncPressPosition;
+        }
     }
-//? if forge {
-@OnlyIn(Dist.CLIENT)
-//?}
-//? if fabric {
-/*@Environment(EnvType.CLIENT)*///?}
+    @OnlyIn(Dist.CLIENT)
+
     public float getPressAnimationProgress(float partialTick) {
         float interpolated = Mth.lerp(partialTick, prevVisualPressPosition, visualPressPosition);
         return Mth.clamp(interpolated, 0.0F, 1.0F);
@@ -323,14 +342,11 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
         // Проверяем, что штамп не бесконечный (Desh штампы)
         if (stamp.isDamageableItem()) {
             stamp.setDamageValue(stamp.getDamageValue() + 1);
-            
+
             // Если штамп сломался - удаляем его
             if (stamp.getDamageValue() >= stamp.getMaxDamage()) {
+                // Original: the stamp disappears without a dedicated sound
                 inventory.setStackInSlot(STAMP_SLOT, ItemStack.EMPTY);
-                
-                // Звук ломающегося предмета
-                level.playSound(null, worldPosition, SoundEvents.ITEM_BREAK,
-                    SoundSource.BLOCKS, 1.5f, 0.8f);
             }
         }
         
@@ -357,31 +373,40 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
                outputSlot.getDamageValue() == result.getDamageValue();
     }
     
-    private Optional<PressRecipe> getCurrentRecipe() {
-        SimpleContainer container = new SimpleContainer(inventory.getSlots());
-        for (int i = 0; i < inventory.getSlots(); i++) {
-            container.setItem(i, inventory.getStackInSlot(i));
-        }
+    /**
+     * Кэшированный скан рецептов: подпись — фингерпринты всех 13 слотов (изменение любого
+     * слота, включая износ штампа, меняет подпись). SimpleContainer собирается ТОЛЬКО внутри
+     * сканера; output-headroom проверяется per-tick в canProcess — CachedRecipeResolver
+     * CONTRACT 1. craftItem использует тот же кэш через getCurrentRecipe().
+     */
+    private final com.hbm_m.recipe.index.CachedRecipeResolver<PressRecipe> recipeResolver =
+            new com.hbm_m.recipe.index.CachedRecipeResolver<>();
 
-        // getRecipeFor() иногда не сходится по дженерикам в зависимости от маппингов,
-        // поэтому берём список рецептов и матчим вручную.
-        @SuppressWarnings("rawtypes")
-        RecipeType type = (RecipeType) PressRecipe.Type.INSTANCE;
-        for (Object holderObj : level.getRecipeManager().getAllRecipesFor(type)) {
-            if (holderObj instanceof PressRecipe recipe && recipe.matches(container, level)) {
-                return Optional.of(recipe);
-            }
+    private Optional<PressRecipe> getCurrentRecipe() {
+        if (level == null) return Optional.empty();
+        long[] slotSigs = new long[inventory.getSlots()];
+        for (int i = 0; i < slotSigs.length; i++) {
+            slotSigs[i] = com.hbm_m.platform.StackNbt.fingerprint(inventory.getStackInSlot(i));
         }
-        return Optional.empty();
+        long signature = com.hbm_m.recipe.index.CachedRecipeResolver.sign(5, slotSigs);
+        PressRecipe cached = recipeResolver.resolve(level, PressRecipe.Type.INSTANCE, signature, (lvl, all) -> {
+            SimpleContainer container = new SimpleContainer(inventory.getSlots());
+            for (int i = 0; i < inventory.getSlots(); i++) {
+                container.setItem(i, inventory.getStackInSlot(i));
+            }
+
+            RecipeInputWrapper wrapper = new RecipeInputWrapper(container);
+            for (PressRecipe recipe : all) {
+                if (recipe.matchesRecipe(wrapper, lvl)) {
+                    return recipe;
+                }
+            }
+            return null;
+        });
+        return Optional.ofNullable(cached);
     }
     
     // ==================== UTILITY ====================
-    
-    public int getBurnTime(Item item) {
-        int vanillaBurnTimeTicks = AbstractFurnaceBlockEntity.getFuel().getOrDefault(item, 0);
-        if (vanillaBurnTimeTicks <= 0) return 0;
-        return vanillaBurnTimeTicks / 20;
-    }
     
     public int getHeatState() {
         return heatState;
@@ -413,8 +438,8 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
     // ==================== NBT ====================
     
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag); // ОБЯЗАТЕЛЬНО ПЕРВЫМ
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries); // ОБЯЗАТЕЛЬНО ПЕРВЫМ
         tag.putInt("press", press);
         tag.putInt("burnTime", burnTime);
         tag.putInt("speed", speed);
@@ -425,8 +450,8 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
     }
     
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
         press = tag.getInt("press");
         burnTime = tag.getInt("burnTime");
         speed = tag.getInt("speed");
@@ -436,10 +461,15 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
         pressPosition = tag.getInt("pressPosition");
 
         float progress = convertPressToProgress(); // press / (float) MAX_PRESS
-
-        clientPressInitialized = true;
-        visualPressPosition = progress;
-        prevVisualPressPosition = progress;
+        syncPressPosition = progress;
+        if (!clientPressInitialized) {
+            clientPressInitialized = true;
+            visualPressPosition = progress;
+            prevVisualPressPosition = progress;
+            turnProgress = 0;
+        } else {
+            turnProgress = 2;
+        }
     }
 
 
@@ -449,6 +479,10 @@ public class MachinePressBlockEntity extends BaseMachineBlockEntity {
 
     public ItemStack getStampStack() {
         return inventory.getStackInSlot(STAMP_SLOT);
+    }
+
+    public boolean isPressing() {
+        return this.press > 0 || this.isRetracting || this.speed > 0;
     }
 
     private float convertPressToProgress() {

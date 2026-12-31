@@ -1,0 +1,16 @@
+{
+	"name": "Bakelite",
+	"icon": [
+		"hbm:item.ingot_bakelite",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_bakelite"
+		],
+		[
+			"hbm:item.powder_bakelite"
+		]
+	]
+}

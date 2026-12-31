@@ -1,8 +1,9 @@
 package com.hbm_m.inventory.menu;
 
 import com.hbm_m.blockentity.machines.MachineMixerBlockEntity;
-import com.hbm_m.capability.ModCapabilities;
+import com.hbm_m.interfaces.IItemFluidIdentifier;
 import com.hbm_m.inventory.ModItemStackHandlerContainer;
+import com.hbm_m.item.industrial.ItemMachineUpgrade;
 import com.hbm_m.lib.RefStrings;
 
 import net.minecraft.core.BlockPos;
@@ -15,67 +16,57 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
-//? if forge {
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-//?}
+import com.hbm_m.platform.ModItemStackHandler;
 
+/** 1:1 {@code ContainerMixer}: battery (12,72), solid (52,72), fluid ID (126,72), upgrades (148,18/36). */
 public class MachineMixerMenu extends AbstractContainerMenu {
 
-    private static final int SLOT_BATTERY = 0;
-    private static final int MACHINE_SLOTS = 1;
+    private static final int MACHINE_SLOTS = MachineMixerBlockEntity.SLOT_COUNT;
 
-    private final MachineMixerBlockEntity blockEntity;
+    private final MachineMixerBlockEntity mixer;
     private final ContainerData data;
 
     public MachineMixerMenu(int id, Inventory inventory, FriendlyByteBuf extraData) {
-        this(id, inventory, getBlockEntity(inventory, extraData));
-    }
-
-    public MachineMixerMenu(int id, Inventory inventory, MachineMixerBlockEntity blockEntity) {
-        this(id, inventory, blockEntity, new SimpleContainerData(6));
-    }
-
-    public MachineMixerMenu(int id, Inventory inventory, MachineMixerBlockEntity blockEntity, ContainerData data) {
-        super(ModMenuTypes.MIXER_MENU.get(), id);
-        this.blockEntity = blockEntity;
-        this.data = data;
-
-        ModItemStackHandlerContainer machineInventory =
-                new ModItemStackHandlerContainer(blockEntity.getInventory(), blockEntity::setChanged);
-
-        // Battery slot, positioned over the battery icon under input tank A.
-        this.addSlot(new Slot(machineInventory, SLOT_BATTERY, 23, 95) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                boolean hbm = stack.getCapability(ModCapabilities.HBM_ENERGY_PROVIDER)
-                        .map(provider -> provider.canExtract())
-                        .orElse(false);
-                if (hbm) return true;
-                //? if forge {
-                return stack.getCapability(ForgeCapabilities.ENERGY)
-                        .map(storage -> storage.canExtract())
-                        .orElse(false);
-                //?} else {
-                /*return false;
-                *///?}
-            }
-        });
-
-        for (int row = 0; row < 3; row++) {
-            for (int col = 0; col < 9; col++) {
-                this.addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 122 + row * 18));
-            }
-        }
-
-        for (int col = 0; col < 9; col++) {
-            this.addSlot(new Slot(inventory, col, 8 + col * 18, 180));
-        }
-
-        addDataSlots(this.data);
+        this(id, inventory, getBlockEntity(inventory, extraData), new SimpleContainerData(5));
     }
 
     public static MachineMixerMenu create(int id, Inventory inventory, MachineMixerBlockEntity blockEntity) {
         return new MachineMixerMenu(id, inventory, blockEntity, blockEntity.getContainerData());
+    }
+
+    public MachineMixerMenu(int id, Inventory player, MachineMixerBlockEntity mixer, ContainerData data) {
+        super(ModMenuTypes.MIXER_MENU.get(), id);
+        this.mixer = mixer;
+        this.data = data;
+
+        // На клиенте тайл может отсутствовать (реплей Flashback) — подставляем пустую заглушку,
+        // чтобы конструктор дошёл до конца и пакет открытия меню не уронил клиент
+        ModItemStackHandlerContainer machineInventory =
+                new ModItemStackHandlerContainer(
+                        mixer != null ? mixer.getInventory() : new ModItemStackHandler.Dummy(MACHINE_SLOTS),
+                        mixer != null ? mixer::setChanged : null);
+
+        // Battery
+        this.addSlot(new Slot(machineInventory, 0, 12, 72));
+        // Item Input
+        this.addSlot(new Slot(machineInventory, 1, 52, 72));
+        // Fluid ID
+        this.addSlot(new Slot(machineInventory, 2, 126, 72));
+        // Upgrades
+        this.addSlot(new Slot(machineInventory, 3, 148, 18));
+        this.addSlot(new Slot(machineInventory, 4, 148, 36));
+
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 9; j++) {
+                this.addSlot(new Slot(player, j + i * 9 + 9, 8 + j * 18, 122 + i * 18));
+            }
+        }
+
+        for (int i = 0; i < 9; i++) {
+            this.addSlot(new Slot(player, i, 8 + i * 18, 180));
+        }
+
+        addDataSlots(data);
     }
 
     private static MachineMixerBlockEntity getBlockEntity(Inventory inventory, FriendlyByteBuf buffer) {
@@ -84,91 +75,69 @@ public class MachineMixerMenu extends AbstractContainerMenu {
         if (blockEntity instanceof MachineMixerBlockEntity mixerBlockEntity) {
             return mixerBlockEntity;
         }
-        throw new IllegalStateException("No MachineMixerBlockEntity found at " + pos + " for menu " + RefStrings.MODID + ":mixer_menu");
+        // На клиенте тайл может отсутствовать (реплей Flashback) — не крашим пакет, возвращаем null.
+        // На сервере отсутствие тайла — реальный баг, поэтому там падаем как раньше.
+        if (inventory.player.level().isClientSide) {
+            return null;
+        }
+        throw new MenuBlockEntityMissingException("No MachineMixerBlockEntity found at " + pos + " for menu " + RefStrings.MODID + ":mixer_menu");
     }
 
-    public MachineMixerBlockEntity getBlockEntity() {
-        return blockEntity;
+    public MachineMixerBlockEntity getBlockEntity() { return mixer; }
+
+    public int getProgress() { return data.get(0); }
+    public int getProcessTime() { return data.get(1); }
+    public long getPower() { return data.get(2); }
+    public int getRecipeIndex() { return data.get(3); }
+    public boolean wasOn() { return data.get(4) != 0; }
+
+    @Override
+    public ItemStack quickMoveStack(Player p, int par2) {
+        ItemStack var3 = ItemStack.EMPTY;
+        Slot var4 = this.slots.get(par2);
+
+        if (var4 != null && var4.hasItem()) {
+            ItemStack var5 = var4.getItem();
+            var3 = var5.copy();
+
+            if (par2 <= 4) {
+                if (!this.moveItemStackTo(var5, 5, this.slots.size(), true)) {
+                    return ItemStack.EMPTY;
+                }
+            } else {
+
+                if (com.hbm_m.api.energy.ItemEnergyAccess.getHbmProvider(var3).isPresent()
+                        || com.hbm_m.api.energy.ItemEnergyAccess.getHbmReceiver(var3).isPresent()) {
+                    if (!this.moveItemStackTo(var5, 0, 1, false)) {
+                        return ItemStack.EMPTY;
+                    }
+                } else if (var3.getItem() instanceof IItemFluidIdentifier) {
+                    if (!this.moveItemStackTo(var5, 2, 3, false)) {
+                        return ItemStack.EMPTY;
+                    }
+                } else if (var3.getItem() instanceof ItemMachineUpgrade) {
+                    if (!this.moveItemStackTo(var5, 3, 4, false)) {
+                        return ItemStack.EMPTY;
+                    }
+                } else {
+                    if (!this.moveItemStackTo(var5, 1, 2, false)) {
+                        return ItemStack.EMPTY;
+                    }
+                }
+            }
+
+            if (var5.isEmpty()) {
+                var4.set(ItemStack.EMPTY);
+            } else {
+                var4.setChanged();
+            }
+        }
+
+        return var3;
     }
 
     @Override
     public boolean stillValid(Player player) {
-        if (blockEntity == null || blockEntity.getLevel() != player.level()) {
-            return false;
-        }
-        BlockPos pos = blockEntity.getBlockPos();
-        return player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) <= 64.0D;
-    }
-
-    @Override
-    public ItemStack quickMoveStack(Player player, int index) {
-        Slot slot = this.slots.get(index);
-        if (slot == null || !slot.hasItem()) {
-            return ItemStack.EMPTY;
-        }
-
-        ItemStack slotStack = slot.getItem();
-        ItemStack copy = slotStack.copy();
-
-        int playerInvStart = MACHINE_SLOTS;
-        int playerInvEnd = this.slots.size();
-
-        if (index < MACHINE_SLOTS) {
-            if (!this.moveItemStackTo(slotStack, playerInvStart, playerInvEnd, true)) {
-                return ItemStack.EMPTY;
-            }
-        } else {
-            boolean isBattery = slotStack.getCapability(ModCapabilities.HBM_ENERGY_PROVIDER)
-                    .map(provider -> provider.canExtract())
-                    .orElse(false);
-            //? if forge {
-            isBattery = isBattery || slotStack.getCapability(ForgeCapabilities.ENERGY)
-                    .map(storage -> storage.canExtract())
-                    .orElse(false);
-            //?}
-
-            if (isBattery) {
-                if (!this.moveItemStackTo(slotStack, SLOT_BATTERY, SLOT_BATTERY + 1, false)) {
-                    return ItemStack.EMPTY;
-                }
-            } else {
-                return ItemStack.EMPTY;
-            }
-        }
-
-        if (slotStack.isEmpty()) {
-            slot.set(ItemStack.EMPTY);
-        } else {
-            slot.setChanged();
-        }
-
-        slot.onTake(player, slotStack);
-        return copy;
-    }
-
-    public int getProgress() {
-        return data.get(0);
-    }
-
-    public int getMaxProgress() {
-        return data.get(1);
-    }
-
-    public int getScaledProgress(int scale) {
-        int progress = getProgress();
-        int maxProgress = getMaxProgress();
-        return maxProgress == 0 ? 0 : progress * scale / maxProgress;
-    }
-
-    public long getEnergyLong() {
-        long lo = data.get(2) & 0xFFFFFFFFL;
-        long hi = (long) data.get(3) << 32;
-        return hi | lo;
-    }
-
-    public long getMaxEnergyLong() {
-        long lo = data.get(4) & 0xFFFFFFFFL;
-        long hi = (long) data.get(5) << 32;
-        return hi | lo;
+        return MenuReach.stillValid(player, mixer);
     }
 }

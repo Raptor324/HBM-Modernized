@@ -1,6 +1,7 @@
 package com.hbm_m.client;
 
 import com.hbm_m.config.ModClothConfig;
+import com.hbm_m.platform.RenderHooks;
 // Этот класс отвечает за отрисовку радиации в чанках в режиме отладки. 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -14,7 +15,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
-
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+@OnlyIn(Dist.CLIENT)
 public class ChunkRadiationDebugRenderer {
 
     /**
@@ -34,7 +37,8 @@ public class ChunkRadiationDebugRenderer {
         // Объявляем переменную dimension и получаем ее из текущего уровня.
         final ResourceLocation dimension = level.dimension().location();
 
-        if (!ModClothConfig.get().enableDebugRender || !mc.options.renderDebug) return;
+        ModClothConfig.RadiationDebugSettings dbg = ModClothConfig.get().radiationDebug;
+        if (dbg.mode == ModClothConfig.RadiationDebugMode.OFF || !RenderHooks.isDebugScreenVisible()) return;
 
         // Если радиация отключена в конфиге, не рендерим ничего.
         // ClientRadiationData может содержать устаревшие значения с прошлого сеанса,
@@ -45,10 +49,10 @@ public class ChunkRadiationDebugRenderer {
         }
 
         boolean isCreativeOrSpectator = player.isCreative() || player.isSpectator();
-        if (!ModClothConfig.get().debugRenderInSurvival && !isCreativeOrSpectator) return;
-        // Используем значения из ClothConfig:
-        int radius = ModClothConfig.get().debugRenderDistance; // Сколько чанков вокруг игрока показывать
-        float scale = ModClothConfig.get().debugRenderTextSize; // Размер текста
+        if (!dbg.showsFor(isCreativeOrSpectator)) return;
+        // Используем значения из группы radiationDebug:
+        int radius = dbg.distance; // Сколько чанков вокруг игрока показывать
+        float scale = dbg.textSize; // Размер текста
 
         MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
         Font font = mc.font;
@@ -86,7 +90,7 @@ public class ChunkRadiationDebugRenderer {
                     poseStack.pushPose();
                     poseStack.translate(x - camPos.x, y - camPos.y, z - camPos.z);
                     poseStack.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
-                    poseStack.scale(-scale, -scale, scale);
+                    RenderHooks.scaleBillboardText(poseStack, scale);
 
                     font.drawInBatch(text, -font.width(text) / 2f, 0, 0xFFFFFF, false, poseStack.last().pose(), buffer, Font.DisplayMode.SEE_THROUGH, 0, 15728880);
                     

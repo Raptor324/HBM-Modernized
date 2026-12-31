@@ -1,0 +1,13 @@
+{
+	"name": "Pumpjack",
+	"icon": [
+		"hbm:tile.machine_pumpjack",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_pumpjack"
+		]
+	]
+}

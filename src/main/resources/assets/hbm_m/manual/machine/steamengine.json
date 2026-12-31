@@ -1,0 +1,13 @@
+{
+	"name": "Steam Engine",
+	"icon": [
+		"hbm:tile.machine_steam_engine",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_steam_engine"
+		]
+	]
+}

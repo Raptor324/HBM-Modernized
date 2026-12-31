@@ -1,13 +1,12 @@
 package com.hbm_m.blockentity.machines;
 
-//? if forge {
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+
 import org.jetbrains.annotations.NotNull;
 
 import com.hbm_m.api.fluids.VanillaFluidEquivalence;
 import com.hbm_m.inventory.fluid.tank.FluidTank;
-
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
 
 /**
  * Forge fluid capability bridge for Refinery.
@@ -49,7 +48,7 @@ public class RefineryFluidHandler implements IFluidHandler {
 
     @Override
     public int fill(FluidStack resource, FluidAction action) {
-        if (resource.isEmpty() || !blockEntity.canAcceptInputFluid(resource.getFluid())) {
+        if (blockEntity.hasExploded || resource.isEmpty() || !blockEntity.canAcceptInputFluid(resource.getFluid())) {
             return 0;
         }
 
@@ -61,12 +60,14 @@ public class RefineryFluidHandler implements IFluidHandler {
             return maxInsert;
         }
 
-        return input.fillMb(resource.getFluid(), maxInsert);
+        int filled = input.fillMb(resource.getFluid(), maxInsert);
+        if (filled > 0) blockEntity.setChanged();
+        return filled;
     }
 
     @Override
     public @NotNull FluidStack drain(FluidStack resource, FluidAction action) {
-        if (resource.isEmpty()) return FluidStack.EMPTY;
+        if (blockEntity.hasExploded || resource.isEmpty()) return FluidStack.EMPTY;
 
         for (int tankIndex = 1; tankIndex <= 4; tankIndex++) {
             FluidTank out = blockEntity.getTank(tankIndex);
@@ -77,6 +78,7 @@ public class RefineryFluidHandler implements IFluidHandler {
             if (planned <= 0) return FluidStack.EMPTY;
 
             int drained = action == FluidAction.EXECUTE ? out.drainMb(planned) : planned;
+            if (action == FluidAction.EXECUTE && drained > 0) blockEntity.setChanged();
             return drained > 0 ? new FluidStack(out.getTankType(), drained) : FluidStack.EMPTY;
         }
 
@@ -85,7 +87,7 @@ public class RefineryFluidHandler implements IFluidHandler {
 
     @Override
     public @NotNull FluidStack drain(int maxDrain, FluidAction action) {
-        if (maxDrain <= 0) return FluidStack.EMPTY;
+        if (blockEntity.hasExploded || maxDrain <= 0) return FluidStack.EMPTY;
 
         for (int tankIndex = 1; tankIndex <= 4; tankIndex++) {
             FluidTank out = blockEntity.getTank(tankIndex);
@@ -94,6 +96,7 @@ public class RefineryFluidHandler implements IFluidHandler {
             int planned = Math.min(maxDrain, out.getFill());
             int drained = action == FluidAction.EXECUTE ? out.drainMb(planned) : planned;
             if (drained > 0) {
+                if (action == FluidAction.EXECUTE) blockEntity.setChanged();
                 return new FluidStack(out.getTankType(), drained);
             }
         }
@@ -101,4 +104,3 @@ public class RefineryFluidHandler implements IFluidHandler {
         return FluidStack.EMPTY;
     }
 }
-//?}

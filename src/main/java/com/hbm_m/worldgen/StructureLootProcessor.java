@@ -3,6 +3,9 @@ package com.hbm_m.worldgen;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.main.MainRegistry;
 import com.mojang.serialization.Codec;
+//? if >= 1.21.1 {
+/*import com.mojang.serialization.MapCodec;
+*///?}
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -31,13 +34,22 @@ import org.jetbrains.annotations.Nullable;
  */
 public class StructureLootProcessor extends StructureProcessor {
 
+    //? if < 1.21.1 {
     public static final Codec<StructureLootProcessor> CODEC = Codec.unit(StructureLootProcessor::new);
+    //?} else {
+    /*public static final MapCodec<StructureLootProcessor> CODEC = MapCodec.unit(StructureLootProcessor::new);
+    *///?}
 
     /** Тематические авторские таблицы для ванильных сундуков. */
     private static final ResourceLocation[] CHEST_TABLES = new ResourceLocation[] {
             rl("chests/generic"), rl("chests/radio_station"), rl("chests/military_cache"),
             rl("chests/nuclear_lab"), rl("chests/vault_rusty"), rl("chests/tech_cache"),
-            rl("chests/supply_drop"), rl("chests/bunker_supplies")
+            rl("chests/supply_drop"), rl("chests/bunker_supplies"),
+            // 1:1-порты пулов 1.7.10 (loot_tables/pools), которых нет в тематических таблицах выше
+            rl("pools/pool_machine_parts"), rl("pools/pool_nuke_fuel"), rl("pools/pool_nuke_trash"),
+            rl("pools/pool_silo"), rl("pools/pool_office_trash"), rl("pools/pool_filing_cabinet"),
+            rl("pools/pool_vault_lab"), rl("pools/pool_vault_lockers"), rl("pools/pool_vault_standard"),
+            rl("pools/pool_vault_reinforced"), rl("pools/pool_vault_unbreakable"), rl("pools/pool_meteorite_treasure")
     };
 
     /** Варианты лута для железных ящиков (порт ItemPools* из 1.7.10). */
@@ -55,6 +67,7 @@ public class StructureLootProcessor extends StructureProcessor {
 
     private static final ResourceLocation DESH_TABLE = rl("crates/desh_crate");
     private static final ResourceLocation TUNGSTEN_TABLE = rl("crates/tungsten_crate");
+    private static final ResourceLocation FILING_CABINET_TABLE = rl("crates/filing_cabinet");
 
     private static ResourceLocation rl(String path) {
         return ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, path);
@@ -103,6 +116,9 @@ public class StructureLootProcessor extends StructureProcessor {
         }
         if (block == ModBlocks.CRATE_TUNGSTEN.get()) {
             return TUNGSTEN_TABLE;
+        }
+        if (block instanceof com.hbm_m.block.decorations.FileCabinetBlock) {
+            return FILING_CABINET_TABLE;
         }
         return null;
     }

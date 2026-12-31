@@ -1,0 +1,15 @@
+{
+	"name": "Unsaturated Hydrocarbons",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		68
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			68
+		]
+	]
+}

@@ -1,0 +1,15 @@
+{
+	"name": "Coal Oil",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		62
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			62
+		]
+	]
+}

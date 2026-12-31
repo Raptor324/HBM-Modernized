@@ -1,0 +1,13 @@
+{
+	"name": "RBMK Crane Console",
+	"icon": [
+		"hbm:tile.rbmk_crane_console",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.rbmk_crane_console"
+		]
+	]
+}

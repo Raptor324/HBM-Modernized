@@ -13,12 +13,11 @@
 // import java.util.List;
 
 // /**
-//  * Класс-адаптер для эмуляции поведения ModelRenderer из 1.7.10.
-//  * Позволяет копипастить старый код моделей с минимальными правками.
+//  * Adapter emulating 1.7.10 {@code ModelRenderer} behavior for legacy model ports.
 //  */
 // public class HbmModelRenderer {
     
-//     // Данные для построения (Baking)
+//     // Baking data
 //     private final List<StoredBox> boxes = new ArrayList<>();
 //     private final List<HbmModelRenderer> children = new ArrayList<>();
     
@@ -31,7 +30,7 @@
 //     private float textureHeight = 32.0F;
     
 //     private final int texOffX, texOffY;
-//     private ModelPart bakedPart; // Скомпилированная часть (для рендера)
+//     private ModelPart bakedPart; // Compiled part for rendering
 
 //     public HbmModelRenderer(int texOffX, int texOffY) {
 //         this.texOffX = texOffX;
@@ -40,7 +39,7 @@
 
     
 
-//     // === Методы 1.7.10 ===
+//     // === 1.7.10 API ===
 
 //     public void addBox(float x, float y, float z, int w, int h, int d) {
 //         boxes.add(new StoredBox(texOffX, texOffY, x, y, z, w, h, d, 0.0F, mirror));
@@ -56,7 +55,7 @@
 //         this.children.add(child);
 //     }
 
-//     // === Метод Рендера (Runtime) ===
+//     // === Runtime Render ===
     
 //     public void render(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay) {
 //         if (!showModel) return;
@@ -64,7 +63,7 @@
 //             bake();
 //         }
 
-//         // Передаем вращение и позицию в ванильный ModelPart
+//         // Copy rotation and position into vanilla ModelPart
 //         bakedPart.xRot = rotateAngleX;
 //         bakedPart.yRot = rotateAngleY;
 //         bakedPart.zRot = rotateAngleZ;
@@ -72,14 +71,13 @@
 //         bakedPart.y = rotationPointY;
 //         bakedPart.z = rotationPointZ;
         
-//         // Рендерим этот кусок
+//         // Render this part
 //         bakedPart.render(poseStack, buffer, packedLight, packedOverlay);
         
-//         // Рендерим детей (мы их не добавляем в bakedPart.children, а рендерим отдельно, чтобы сохранить контроль)
-//         // Важно: Дети должны рендериться ОТНОСИТЕЛЬНО родителя.
+//         // Render children relative to parent (kept separate from bakedPart.children for explicit control)
 //         if (!children.isEmpty()) {
 //              poseStack.pushPose();
-//              bakedPart.translateAndRotate(poseStack); // Применяем трансформацию родителя
+//              bakedPart.translateAndRotate(poseStack); // Apply parent transform
 //              for (HbmModelRenderer child : children) {
 //                  child.render(poseStack, buffer, packedLight, packedOverlay);
 //              }
@@ -87,7 +85,7 @@
 //         }
 //     }
     
-//     // === Внутренняя магия (Baking) ===
+//     // === Baking ===
     
 //     private void bake() {
 //         MeshDefinition mesh = new MeshDefinition();
@@ -100,7 +98,7 @@
 //                    .addBox(box.x, box.y, box.z, box.w, box.h, box.d);
 //         }
         
-//         // Создаем слой с размерами текстуры, которые были заданы через setTextureSize
+//         // Create layer with configured texture dimensions
 //         root.addOrReplaceChild("main", builder, PartPose.ZERO);
 //         this.bakedPart = LayerDefinition.create(mesh, (int)textureWidth, (int)textureHeight).bakeRoot().getChild("main");
 //     }

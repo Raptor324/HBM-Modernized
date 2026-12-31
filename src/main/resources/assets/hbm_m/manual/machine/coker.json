@@ -1,0 +1,13 @@
+{
+	"name": "Coker Unit",
+	"icon": [
+		"hbm:tile.machine_coker",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_coker"
+		]
+	]
+}

@@ -1,0 +1,13 @@
+{
+	"name": "Electric Heater",
+	"icon": [
+		"hbm:tile.heater_electric",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.heater_electric"
+		]
+	]
+}

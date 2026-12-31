@@ -1,0 +1,16 @@
+{
+	"name": "Groundwater Pump",
+	"icon": [
+		"hbm:tile.pump_steam",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.pump_steam"
+		],
+		[
+			"hbm:tile.pump_electric"
+		]
+	]
+}

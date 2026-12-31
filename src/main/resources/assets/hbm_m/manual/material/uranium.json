@@ -1,0 +1,25 @@
+{
+	"name": "Uranium",
+	"icon": [
+		"hbm:item.ingot_uranium",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_uranium"
+		],
+		[
+			"hbm:item.billet_uranium"
+		],
+		[
+			"hbm:item.nugget_uranium"
+		],
+		[
+			"hbm:item.powder_uranium"
+		],
+		[
+			"hbm:tile.ore_uranium"
+		]
+	]
+}

@@ -1,0 +1,20 @@
+{
+	"name": "Buckshot",
+	"icon": [
+		"hbm:item.ammo_standard",
+		1,
+		44
+	],
+	"trigger": [
+		[
+			"hbm:item.ammo_standard",
+			1,
+			44
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			78
+		]
+	]
+}

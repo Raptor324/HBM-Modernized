@@ -1,0 +1,19 @@
+{
+	"name": "Reactor-Grade Plutonium",
+	"icon": [
+		"hbm:item.billet_pu_mix",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_pu_mix"
+		],
+		[
+			"hbm:item.billet_pu_mix"
+		],
+		[
+			"hbm:item.nugget_pu_mix"
+		]
+	]
+}

@@ -39,6 +39,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import com.hbm_m.platform.StackNbt;
 //? if forge {
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 //?}
@@ -85,9 +86,16 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
     private static final int MAP_UPDATE_INTERVAL = 5;
     /** Максимум последовательных слайсов в одном сетевом пакете. */
     private static final int MAP_SYNC_MAX_SLICES = 20;
-    /** AABB-скан локальных сущностей (игроки, мобы, джаммеры). Ракеты и снаряды
-     *  детектятся ТОЛЬКО через MissileTrackBroadcaster — AABB на 6000 блоков
-     *  заставляет сервер перебирать ~140k секций чанков и вешает главный поток. */
+    /** На сколько тиков вперёд запускать фоновое чтение heightmap из region-файлов. */
+    private static final int PREFETCH_TICKS = 8;
+    /** Максимум одновременных фоновых IO-запросов на чтение region-файлов. */
+    private static final int MAX_READS_IN_FLIGHT = 256;
+    /** Лимит кэша сохранённых карт высот (полный радиус 1000 м ~ 15.6k чанков). */
+    private static final int MAX_SAVED_CHUNK_CACHE = 16_384;
+    /** Маркер для чанка, который никогда не сохранялся на диск. */
+    private static final int[] NEVER_SAVED = new int[0];
+    /** AABB-скан локальных сущностей (джаммеры). Игроки сканируются через
+     *  serverLevel.players() на полный радиус, а ракеты — через MissileTrackBroadcaster. */
     private static final int LOCAL_SCAN_RANGE = 200;
 
     private int progress = 0;
@@ -110,28 +118,47 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
 
     /** Карта высот 200x200 (порт TileEntityMachineRadarNT.map). */
     public byte[] map = new byte[MAP_LENGTH];
+    /** Монотонный счётчик изменений карты (для быстрого обновления текстуры в GUI и на экране). */
+    public int mapRevision = 0;
+    /** Кэш асинхронно прочитанных heightmap выгруженных чанков (без загрузки/генерации). */
+    private final java.util.Map<Long, java.util.concurrent.CompletableFuture<int[]>> savedChunks =
+            new java.util.LinkedHashMap<>(1024, 0.75F, true) {
+                @Override
+                protected boolean removeEldestEntry(java.util.Map.Entry<Long, java.util.concurrent.CompletableFuture<int[]>> eldest) {
+                    return size() > MAX_SAVED_CHUNK_CACHE && eldest.getValue().isDone();
+                }
+            };
+    private final java.util.concurrent.atomic.AtomicInteger readsInFlight = new java.util.concurrent.atomic.AtomicInteger();
+    /** Локальный кэш наличия джаммера (проверяется раз в 20 тиков). */
+    private boolean localJammerPresent = false;
+    /** Флаг отправки последнего непустого списка контактов для мгновенной очистки на клиенте. */
+    private boolean hadContactsLastSync = false;
+    /** Сигнатура последнего набора контактов для пропуска избыточных пакетов. */
+    private long lastContactsSig = 0L;
+    private boolean contactsChanged = false;
     /** Серверный флаг очистки карты (порт TileEntityMachineRadarNT.clearFlag). */
     public boolean clearFlag = false;
     /** Индекс текущего слайса карты для инкрементальной генерации/синхронизации. */
     private int mapSliceIndex = 0;
-    /** Первый слайс очереди, ожидающей отправки клиенту. */
-    private int mapSyncStartIndex = 0;
-    /** Количество последовательных слайсов в очереди синхронизации. */
-    private int mapSyncSliceCount = 0;
-    /** Слайс изменился и должен попасть в ближайший update packet. */
-    private boolean mapSliceReady = false;
-    /** Сколько новых чанков было принудительно загружено за текущий проход карты. */
-    private int generatedChunksThisMap = 0;
+    /** Точный набор грязных слайсов для инкрементального сетевого синка (не теряет несмежные). */
+    private final java.util.BitSet dirtyMapSlices = new java.util.BitSet(MAP_SLICES);
+    /** Точный набор грязных слайсов для передачи связанному настенному экрану. */
+    private final java.util.BitSet pendingScreenDirtySlices = new java.util.BitSet(MAP_SLICES);
+    private boolean pendingScreenClear = false;
     /** Транзитный импульс очистки карты для клиентского синка (сбрасывается после отправки). */
     public boolean clearPulse = false;
+    /** Флаг полной отправки карты клиенту (например, при включении showMap). */
+    private boolean fullMapSyncPending = false;
 
     private int lastRedPower = 0;
 
     private final List<Entity> trackedEntities = new ArrayList<>();
     public final List<int[]> nearbyMissiles = new ArrayList<>();
+    public final java.util.Map<Integer, String> contactCustomNames = new java.util.HashMap<>();
 
     public MachineRadarBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.RADAR_BE.get(), pos, state, SLOT_COUNT, 250_000L, 2_500L, 0L);
+        // Original: maxPower = 100_000, acceptance up to full buffer
+        super(ModBlockEntities.RADAR_BE.get(), pos, state, SLOT_COUNT, 100_000L, 100_000L, 0L);
     }
 
     /**
@@ -207,6 +234,7 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
         chargeFromAdjacentBlocks();
 
         boolean wasActive = active;
+        boolean wasJammed = jammed;
         active = getEnergyStored() > 0;
 
         if (worldPosition.getY() < RADAR_ALTITUDE) {
@@ -219,11 +247,22 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
             if (level.getGameTime() % RADAR_SCAN_INTERVAL == 0) {
                 performRadarScan();
             }
+
+            if (level.getGameTime() % 20 == 0) {
+                com.hbm_m.satellite.RayScanEvents.reportEvent(level, worldPosition, com.hbm_m.satellite.RayScanEvents.INFO_RADAR, 200);
+                com.hbm_m.satellite.DetectorEvents.reportEvent(level, com.hbm_m.satellite.DetectorEvents.DURATION_MEDIUM,
+                        com.hbm_m.satellite.DetectorEvents.BurstIntensity.MEDIUM, worldPosition.getX(), worldPosition.getZ());
+            }
             setEnergyStored(Math.max(0L, getEnergyStored() - ENERGY_DRAIN_PER_TICK));
             active = getEnergyStored() > 0;
+            if (!active) {
+                clearScanData();
+            }
         } else {
             clearScanData();
         }
+
+        com.hbm_m.server.radar.RadarGuidanceRegistry.updateRadar(this);
 
         progress = (progress + 1) % Math.max(1, maxProgress);
 
@@ -254,38 +293,156 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
             } else {
                 Arrays.fill(map, (byte) 0);
             }
+            savedChunks.clear();
+            mapRevision++;
             mapSliceIndex = 0;
-            mapSyncStartIndex = 0;
-            mapSyncSliceCount = 0;
-            mapSliceReady = false;
-            generatedChunksThisMap = 0;
+            dirtyMapSlices.clear();
+            pendingScreenDirtySlices.clear();
+            pendingScreenClear = true;
             clearFlag = false;
             clearPulse = true;
             setChanged();
             sendUpdateToClient();
         }
 
-        // Линковка к Radar Screen (порт slots[8]==radar_linker → TileEntityMachineRadarScreen).
-        pushDataToRadarScreen();
+        // Линковка к Radar Screen (раз в 5 тиков, как частота скана — без дублирования каждый тик).
+        boolean scanTick = level.getGameTime() % RADAR_SCAN_INTERVAL == 0;
+        if (scanTick || pendingScreenClear) {
+            pushDataToRadarScreen();
+        }
 
-        // Скан идёт каждый тик, но несколько последовательных слайсов объединяются
-        // в один пакет. Поэтому клиент не получает редкие полосы и при этом не тонет
-        // в потоке BlockEntityDataPacket/NBT.
-        // ВАЖНО: здесь ТОЛЬКО сеть (sendBlockUpdated). setChanged() не вызываем:
-        // координаты целей и слайсы карты — транзитные данные, они не должны
-        // помечать чанк грязным и заставлять сервер сбрасывать 40+ КБ NBT на диск.
-        boolean periodicSync = level.getGameTime() % MAP_UPDATE_INTERVAL == 0;
-        if (mapSliceReady || wasActive != active || periodicSync || progress == 0) {
+        // Сетевой синк: только при смене active/jammed, наличии новых слайсов карты, изменении контактов
+        // или наличии живых контактов (простаивающий радар с готовой картой шлёт 0 пакетов/сек).
+        boolean periodicTick = level.getGameTime() % MAP_UPDATE_INTERVAL == 0;
+        boolean hasContacts = !nearbyMissiles.isEmpty();
+        if (wasActive != active
+                || wasJammed != jammed
+                || (periodicTick && ((showMap && (!dirtyMapSlices.isEmpty() || fullMapSyncPending)) || hasContacts || hadContactsLastSync || contactsChanged))) {
+            hadContactsLastSync = hasContacts;
+            contactsChanged = false;
             sendUpdateToClient();
         }
     }
 
     /**
-     * Инкрементальная генерация карты высот: 100 пикселей за тик
-     * (порт {@code TileEntityMachineRadarNT.updateEntity} showMap-цикла).
-     *
-     * <p>Для незагруженных чанков используется базовая высота текущего генератора,
-     * а явная загрузка чанков ограничена {@link #CHUNK_LOAD_CAP} за тик.
+     * Декодирует упакованный массив Heightmap (MC 1.18+) в 256 абсолютных Y-значений.
+     */
+    @org.jetbrains.annotations.Nullable
+    public static int[] unpackHeightmap(long[] raw, int levelHeight, int minBuildHeight) {
+        if (raw == null || levelHeight <= 0) {
+            return null;
+        }
+        int bits = net.minecraft.util.Mth.ceillog2(levelHeight + 1);
+        if (bits <= 0 || bits > 32) {
+            return null;
+        }
+        int perLong = 64 / bits;
+        int expectedLongs = (256 + perLong - 1) / perLong;
+        if (raw.length != expectedLongs) {
+            return null;
+        }
+        long mask = (1L << bits) - 1L;
+        int[] out = new int[256];
+        for (int i = 0; i < 256; i++) {
+            long val = raw[i / perLong];
+            int shift = (i % perLong) * bits;
+            out[i] = (int) ((val >>> shift) & mask) + minBuildHeight;
+        }
+        return out;
+    }
+
+    private static long packChunkKey(int cx, int cz) {
+        return ((long) cx & 0xFFFFFFFFL) | (((long) cz & 0xFFFFFFFFL) << 32);
+    }
+
+    private void startSavedHeightRead(net.minecraft.server.level.ServerLevel server, int cx, int cz, long key) {
+        readsInFlight.incrementAndGet();
+        final int levelHeight = server.getHeight();
+        final int minBuildHeight = server.getMinBuildHeight();
+        try {
+            java.util.concurrent.CompletableFuture<int[]> future = server.getChunkSource().chunkMap
+                    .read(new net.minecraft.world.level.ChunkPos(cx, cz))
+                    .thenApply(opt -> {
+                        if (opt == null || opt.isEmpty()) {
+                            return NEVER_SAVED;
+                        }
+                        CompoundTag nbt = opt.get();
+                        if (!nbt.contains("Heightmaps", Tag.TAG_COMPOUND)) {
+                            return NEVER_SAVED;
+                        }
+                        CompoundTag heightmaps = nbt.getCompound("Heightmaps");
+                        long[] raw = heightmaps.getLongArray("MOTION_BLOCKING");
+                        if (raw == null || raw.length == 0) {
+                            raw = heightmaps.getLongArray("WORLD_SURFACE");
+                        }
+                        int[] unpacked = unpackHeightmap(raw, levelHeight, minBuildHeight);
+                        return unpacked != null ? unpacked : NEVER_SAVED;
+                    })
+                    .exceptionally(ex -> NEVER_SAVED)
+                    .whenComplete((h, err) -> readsInFlight.decrementAndGet());
+            savedChunks.put(key, future);
+        } catch (Throwable t) {
+            readsInFlight.decrementAndGet();
+            savedChunks.put(key, java.util.concurrent.CompletableFuture.completedFuture(NEVER_SAVED));
+        }
+    }
+
+    @org.jetbrains.annotations.Nullable
+    private int[] savedHeights(net.minecraft.server.level.ServerLevel server, int cx, int cz) {
+        long key = packChunkKey(cx, cz);
+        java.util.concurrent.CompletableFuture<int[]> read = savedChunks.get(key);
+        if (read == null) {
+            if (readsInFlight.get() < MAX_READS_IN_FLIGHT) {
+                startSavedHeightRead(server, cx, cz, key);
+            }
+            return null;
+        }
+        if (!read.isDone()) {
+            return null;
+        }
+        int[] heights = read.getNow(NEVER_SAVED);
+        return heights.length == 256 ? heights : NEVER_SAVED;
+    }
+
+    private void prefetchHeightmapSlot(net.minecraft.server.level.ServerLevel server, int slot) {
+        int range = getRange();
+        int radarX = worldPosition.getX();
+        int radarZ = worldPosition.getZ();
+        int baseIndex = slot * MAP_SLICE_SIZE;
+        long previous = Long.MIN_VALUE;
+
+        for (int i = 0; i < MAP_SLICE_SIZE; i++) {
+            int index = baseIndex + i;
+            if (map[index] != 0) {
+                continue;
+            }
+            int iX = (index % MAP_DIM) * range * 2 / MAP_DIM;
+            int iZ = (index / MAP_DIM) * range * 2 / MAP_DIM;
+            int x = radarX - range + iX;
+            int z = radarZ - range + iZ;
+            int cx = x >> 4;
+            int cz = z >> 4;
+            long key = packChunkKey(cx, cz);
+            if (key == previous) {
+                continue;
+            }
+            previous = key;
+            if (server.hasChunk(cx, cz) || savedChunks.containsKey(key)) {
+                continue;
+            }
+            if (readsInFlight.get() >= MAX_READS_IN_FLIGHT) {
+                return;
+            }
+            startSavedHeightRead(server, cx, cz, key);
+        }
+    }
+
+    /**
+     * Инкрементальная генерация карты высот: 100 пикселей за тик.
+     * Для загруженных чанков читает живую высоту поверхности.
+     * Для выгруженных чанков асинхронно подгружает сохранённые heightmap из region-файлов
+     * (никогда не загружает и не генерирует чанки). Никогда не генерированные чанки
+     * помечаются значением 50 (чёрный цвет).
      */
     private void generateHeightmapSlice() {
         if (level == null || level.isClientSide || !(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
@@ -297,6 +454,7 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
         int radarZ = worldPosition.getZ();
         int slice = mapSliceIndex;
         int baseIndex = slice * MAP_SLICE_SIZE;
+        boolean sliceChanged = false;
 
         for (int i = 0; i < MAP_SLICE_SIZE; i++) {
             int index = baseIndex + i;
@@ -307,25 +465,40 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
             int cx = x >> 4;
             int cz = z >> 4;
 
-            // ТОЛЬКО уже загруженные чанки. Серверу нельзя звать getChunk() на
-            // незагруженный чанк: это синхронная генерация на главном потоке,
-            // а после тика чанк без тикета уходит в выгрузку и сохраняется —
-            // бесконечный цикл загрузка→выгрузка→PalettedContainer.pack.
-            // Пиксели за пределами загруженного мира просто остаются 0,
-            // как пустые клетки карты в оригинале.
             if (serverLevel.hasChunk(cx, cz)) {
                 net.minecraft.world.level.chunk.LevelChunk chunk = serverLevel.getChunk(cx, cz);
-                int h = chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
-                map[index] = (byte) net.minecraft.util.Mth.clamp(h, 50, 128);
+                int h = chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15);
+                byte next = (byte) net.minecraft.util.Mth.clamp(h, 50, 128);
+                if (map[index] != next) {
+                    map[index] = next;
+                    sliceChanged = true;
+                }
+            } else if (map[index] == 0) {
+                int[] heights = savedHeights(serverLevel, cx, cz);
+                if (heights == null) {
+                    continue;
+                }
+                byte next;
+                if (heights == NEVER_SAVED) {
+                    next = 50;
+                } else {
+                    int h = heights[(x & 15) + (z & 15) * 16];
+                    next = (byte) net.minecraft.util.Mth.clamp(h, 50, 128);
+                }
+                if (map[index] != next) {
+                    map[index] = next;
+                    sliceChanged = true;
+                }
             }
         }
 
-        if (mapSyncSliceCount == 0) {
-            mapSyncStartIndex = slice;
+        if (sliceChanged) {
+            dirtyMapSlices.set(slice);
+            pendingScreenDirtySlices.set(slice);
+            mapRevision++;
         }
-        mapSyncSliceCount = Math.min(MAP_SYNC_MAX_SLICES, mapSyncSliceCount + 1);
-        mapSliceReady = true;
         mapSliceIndex = (slice + 1) % MAP_SLICES;
+        prefetchHeightmapSlot(serverLevel, (slice + PREFETCH_TICKS) % MAP_SLICES);
     }
 
     /**
@@ -358,6 +531,8 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
                 }
                 lastScreenLinkerPos = null;
             }
+            pendingScreenClear = false;
+            pendingScreenDirtySlices.clear();
             return;
         }
         lastScreenLinkerPos = screenPos;
@@ -370,7 +545,11 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
         if (be instanceof MachineRadarScreenBlockEntity screen) {
             screen.receiveFromRadar(nearbyMissiles,
                     worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), getRange(),
-                    showMap, map);
+                    showMap, map, mapRevision,
+                    pendingScreenDirtySlices.isEmpty() ? null : (java.util.BitSet) pendingScreenDirtySlices.clone(),
+                    pendingScreenClear);
+            pendingScreenDirtySlices.clear();
+            pendingScreenClear = false;
         }
     }
 
@@ -393,10 +572,14 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
             return;
         }
 
-        for (Direction dir : Direction.values()) {
-            tryPullEnergyFromPos(worldPosition.relative(dir), dir.getOpposite());
-            if (!canReceive()) {
-                return;
+        // 6 прямых соседей — раз в 20 тиков (probeDue, фаза размазана по позиции),
+        // как и прежний ежетиковый обход, гарантирующий подзарядку буфера.
+        if (probeDue(20)) {
+            for (Direction dir : Direction.values()) {
+                tryPullEnergyFromPos(worldPosition.relative(dir), dir.getOpposite());
+                if (!canReceive()) {
+                    return;
+                }
             }
         }
 
@@ -463,54 +646,92 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
                 receiveEnergy(extracted, false);
             }
         });
-        //?}
+        //?} elif neoforge {
+        /*com.hbm_m.platform.HbmCaps.get(source, com.hbm_m.platform.HbmCap.HBM_ENERGY_PROVIDER, side).ifPresent(provider -> {
+            if (!provider.canExtract()) {
+                return;
+            }
+            long toPull = Math.min(pullLimit, provider.getProvideSpeed());
+            long extracted = provider.extractEnergy(toPull, false);
+            if (extracted > 0) {
+                receiveEnergy(extracted, false);
+            }
+        });
+
+        if (!canReceive()) {
+            return;
+        }
+        long feNeeded = Math.min(getMaxEnergyStored() - getEnergyStored(), getReceiveSpeed());
+        if (feNeeded <= 0) {
+            return;
+        }
+        final int fePullLimit = (int) Math.min(Integer.MAX_VALUE, feNeeded);
+
+        com.hbm_m.platform.HbmCaps.get(source, com.hbm_m.platform.HbmCap.ENERGY, side).ifPresent(fe -> {
+            if (!fe.canExtract()) {
+                return;
+            }
+            if (fePullLimit <= 0) {
+                return;
+            }
+            int extracted = fe.extractEnergy(fePullLimit, false);
+            if (extracted > 0) {
+                receiveEnergy(extracted, false);
+            }
+        });
+        *///?}
     }
 
     private void performRadarScan() {
-        if (level == null || level.isClientSide) {
+        if (level == null || level.isClientSide || !(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
             return;
         }
 
         nearbyMissiles.clear();
+        contactCustomNames.clear();
         trackedEntities.clear();
         jammed = false;
 
-        // Локальный AABB-скан: ТОЛЬКО малый радиус (игроки, мобы, джаммеры).
-        // Ни в коем случае не раздувать до getRange(): коробка 6000x6000 заставляет
-        // level.getEntities перебирать ~140k секций чанков каждые 5 тиков —
-        // это чёрная дыра для главного потока. Все ракеты/снаряды видны через
-        // глобальный реестр даже в выгруженных чанках, поэтому дальний AABB не нужен.
-        AABB area = new AABB(
-                worldPosition.getX() + 0.5D - LOCAL_SCAN_RANGE,
-                level.getMinBuildHeight(),
-                worldPosition.getZ() + 0.5D - LOCAL_SCAN_RANGE,
-                worldPosition.getX() + 0.5D + LOCAL_SCAN_RANGE,
-                level.getMaxBuildHeight() + 4096.0,
-                worldPosition.getZ() + 0.5D + LOCAL_SCAN_RANGE
-        );
-
-        // getEntitiesOfClass гонит тот же пространственный индекс, но локальный
-        // радиус держит стоимость скана в рамках нескольких секций чанков.
-        List<Player> players = level.getEntitiesOfClass(Player.class, area, Entity::isAlive);
-        List<LivingEntity> mobs = level.getEntitiesOfClass(LivingEntity.class, area,
-                e -> e.isAlive() && !(e instanceof Player));
-
-        // Jamming-сущности проверяем на любой высоте (как и в 1.7.10 — фильтр высоты
-        // применялся только к missile/shell-целям, не к игрокам и не к jammer'ам).
-        for (LivingEntity mob : mobs) {
-            if (isJammingEntity(mob)) {
-                jammed = true;
-                nearbyMissiles.clear();
-                trackedEntities.clear();
-                return;
+        // Проверка джаммеров локально раз в 20 тиков вместо тяжёлого AABB-скана каждые 5 тиков.
+        if (level.getGameTime() % 20L == 0L) {
+            AABB area = new AABB(
+                    worldPosition.getX() + 0.5D - LOCAL_SCAN_RANGE,
+                    level.getMinBuildHeight(),
+                    worldPosition.getZ() + 0.5D - LOCAL_SCAN_RANGE,
+                    worldPosition.getX() + 0.5D + LOCAL_SCAN_RANGE,
+                    level.getMaxBuildHeight() + 256.0D,
+                    worldPosition.getZ() + 0.5D + LOCAL_SCAN_RANGE
+            );
+            localJammerPresent = false;
+            List<LivingEntity> mobs = level.getEntitiesOfClass(LivingEntity.class, area,
+                    e -> e.isAlive() && !(e instanceof Player));
+            for (LivingEntity mob : mobs) {
+                if (isJammingEntity(mob)) {
+                    localJammerPresent = true;
+                    break;
+                }
             }
         }
 
-        // Игроки детектятся на ЛЮБОЙ высоте (порт 1.7.10: players не имели buffer).
+        if (localJammerPresent) {
+            jammed = true;
+            return;
+        }
+
+        // Игроки детектятся на ПОЛНЫЙ радиус радара через список игроков измерения (O(N), без AABB).
         if (scanPlayers) {
-            for (Player player : players) {
+            double cx = worldPosition.getX() + 0.5D;
+            double cz = worldPosition.getZ() + 0.5D;
+            int scan = getRange();
+            for (net.minecraft.server.level.ServerPlayer player : serverLevel.players()) {
                 if (nearbyMissiles.size() >= MAX_CONTACTS) {
                     break;
+                }
+                if (!player.isAlive()) {
+                    continue;
+                }
+                if (Math.abs(player.getX() - cx) > scan || Math.abs(player.getZ() - cz) > scan) {
+                    continue;
                 }
                 nearbyMissiles.add(createContact(player, getTargetTypeIndex(player)));
                 trackedEntities.add(player);
@@ -521,6 +742,19 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
         // (порт IRadarDetectableNT — оригинал видел ракеты через глобальный реестр).
         // Реестр не привязан к загрузке чанков и работает за O(число ракет).
         scanGlobalTrackedMissiles();
+        scanGlobalTrackedShells();
+
+        long sig = nearbyMissiles.size() * 1009L;
+        for (int[] c : nearbyMissiles) {
+            if (c != null && c.length >= 5) {
+                sig = sig * 31L + c[0] * 3L + c[1] * 5L + c[2] * 7L + c[4]
+                        + (c.length >= 7 ? c[6] * 13L : 0L);
+            }
+        }
+        if (sig != lastContactsSig) {
+            lastContactsSig = sig;
+            contactsChanged = true;
+        }
     }
 
     /**
@@ -563,7 +797,7 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
             if (missile.getY() < worldPosition.getY() + RADAR_BUFFER) {
                 continue;
             }
-            if (!missile.canBeDetectedByRadar()) {
+            if (!missile.canBeSeenBy(this)) {
                 continue;
             }
             int type = getTargetTypeIndex(missile);
@@ -572,12 +806,50 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
             if (type != IRadarDetectable.RadarTargetType.MISSILE_AB.ordinal()) {
                 if (smartMode) {
                     Vec3 motion = missile.getDeltaMovement();
-                    if (motion.y <= 0.0D && isEntityApproaching(missile)) {
+                    if (motion.y < 0.0D) {
                         trackedEntities.add(missile);
                     }
                 } else {
                     trackedEntities.add(missile);
                 }
+            }
+        }
+    }
+
+    private void scanGlobalTrackedShells() {
+        if (level == null || level.isClientSide || !(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
+            return;
+        }
+        if (!scanShells) {
+            return;
+        }
+        double cx = worldPosition.getX() + 0.5D;
+        double cz = worldPosition.getZ() + 0.5D;
+        int scan = getRange();
+        for (Entity shell : com.hbm_m.entity.projectile.ArtilleryChunkLoader.getActiveArtillery(serverLevel)) {
+            if (nearbyMissiles.size() >= MAX_CONTACTS) {
+                break;
+            }
+            if (!(shell instanceof IRadarDetectable detectable)) {
+                continue;
+            }
+            if (Math.abs(shell.getX() - cx) > scan || Math.abs(shell.getZ() - cz) > scan) {
+                continue;
+            }
+            if (shell.getY() < worldPosition.getY() + RADAR_BUFFER) {
+                continue;
+            }
+            if (!detectable.canBeSeenBy(this)) {
+                continue;
+            }
+            int type = getTargetTypeIndex(shell);
+            nearbyMissiles.add(createContact(shell, type));
+            if (smartMode) {
+                if (shell.getDeltaMovement().y < 0.0D) {
+                    trackedEntities.add(shell);
+                }
+            } else {
+                trackedEntities.add(shell);
             }
         }
     }
@@ -589,7 +861,7 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
         if (entity instanceof IRadarDetectable detectable) {
             return detectable.getTargetType() != IRadarDetectable.RadarTargetType.PLAYER;
         }
-        String name = entity.getType().toString().toLowerCase();
+        String name = entity.getType().toString().toLowerCase(java.util.Locale.ROOT);
         return name.contains("missile")
                 || name.contains("rocket")
                 || name.contains("airstrike")
@@ -601,13 +873,8 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
         if (!(entity instanceof LivingEntity living)) {
             return false;
         }
-
-        String typeName = living.getType().toString().toLowerCase();
-        String displayName = living.getName().getString().toLowerCase();
-        return typeName.contains("digamma")
-                || typeName.contains("jam")
-                || displayName.contains("digamma")
-                || displayName.contains("jam");
+        String path = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(living.getType()).getPath();
+        return path.contains("digamma") || path.contains("jam");
     }
 
     /**
@@ -619,7 +886,7 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
         if (entity instanceof MissileBaseEntity) {
             return false;
         }
-        String name = entity.getType().toString().toLowerCase();
+        String name = entity.getType().toString().toLowerCase(java.util.Locale.ROOT);
         return name.contains("shell")
                 || name.contains("artillery")
                 || name.contains("mortar")
@@ -633,6 +900,9 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
     private int[] createContact(Entity entity, int type, boolean mobContact) {
         // Порт RadarEntry: добавлен entityID (индекс 6) — без него невозможен клик-перехват
         // конкретной ракеты через sendCommandEntity (1.7.10 RadarEntry.entityID).
+        if (entity instanceof Player player) {
+            contactCustomNames.put(entity.getId(), player.getGameProfile().getName());
+        }
         return new int[] {
                 (int) entity.getX(),
                 (int) entity.getY(),
@@ -649,13 +919,30 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
         return (int) (Math.sqrt(motion.x * motion.x + motion.y * motion.y + motion.z * motion.z) * 20.0D);
     }
 
-    private boolean isEntityApproaching(Entity entity) {
-        Vec3 motion = entity.getDeltaMovement();
-        boolean xAxisApproaching = (worldPosition.getX() < entity.getX() && motion.x < 0.0D)
-                || (worldPosition.getX() > entity.getX() && motion.x > 0.0D);
-        boolean zAxisApproaching = (worldPosition.getZ() < entity.getZ() && motion.z < 0.0D)
-                || (worldPosition.getZ() > entity.getZ() && motion.z > 0.0D);
-        return xAxisApproaching && zAxisApproaching;
+    public boolean isGuidanceCapable() {
+        return !this.isRemoved()
+                && this.active
+                && !this.jammed
+                && this.worldPosition.getY() >= RADAR_ALTITUDE;
+    }
+
+    public boolean isLinkedToPos(BlockPos pos) {
+        if (pos == null) {
+            return false;
+        }
+        for (int slot = SLOT_LINK_FIRST; slot <= SLOT_LINK_LAST; slot++) {
+            if (pos.equals(getLinkerPos(slot))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public void setRemoved() {
+        com.hbm_m.server.radar.RadarGuidanceRegistry.unregister(this);
+        savedChunks.clear();
+        super.setRemoved();
     }
 
     private int getTargetTypeIndex(Entity entity) {
@@ -674,6 +961,18 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
             return IRadarDetectable.RadarTargetType.MISSILE_TIER0.name;
         }
         return values[index].name;
+    }
+
+    public Component getTargetTypeComponent(int index) {
+        IRadarDetectable.RadarTargetType[] values = IRadarDetectable.RadarTargetType.values();
+        if (index < 0 || index >= values.length) {
+            return Component.translatable(IRadarDetectable.RadarTargetType.MISSILE_TIER0.translationKey);
+        }
+        return Component.translatable(values[index].translationKey);
+    }
+
+    public @org.jetbrains.annotations.Nullable String getContactCustomName(int entityId) {
+        return contactCustomNames.get(entityId);
     }
 
     public long getPowerScaled(int scale) {
@@ -710,7 +1009,11 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
             case ACTION_TOGGLE_PLAYERS -> scanPlayers = !scanPlayers;
             case ACTION_TOGGLE_SMART -> smartMode = !smartMode;
             case ACTION_TOGGLE_RED -> redMode = !redMode;
-            case ACTION_TOGGLE_MAP -> showMap = !showMap;
+            case ACTION_TOGGLE_MAP -> {
+                showMap = !showMap;
+                dirtyMapSlices.clear();
+                fullMapSyncPending = showMap;
+            }
             case ACTION_CLEAR_MAP -> clearFlag = true;
             default -> {
                 return;
@@ -743,10 +1046,31 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
      * @return true если команда принята установкой
      */
     public boolean handleLaunchCommand(int linkSlot, int action, int targetId, int x, int z) {
+        return handleLaunchCommand(null, linkSlot, action, targetId, x, z);
+    }
+
+    public boolean handleLaunchCommand(@org.jetbrains.annotations.Nullable net.minecraft.world.entity.player.Player player,
+                                       int linkSlot, int action, int targetId, int x, int z) {
         if (level == null || level.isClientSide) {
             return false;
         }
         if (linkSlot < SLOT_LINK_FIRST || linkSlot > SLOT_LINK_LAST) {
+            return false;
+        }
+
+        // 1:1 TileEntityMachineRadarNT.receiveControl: a relay satellite chip in the link slot sends the
+        // coordinates (y = 60) as onCoordAction to the satellite on its frequency.
+        net.minecraft.world.item.ItemStack linkStack = inventory.getStackInSlot(linkSlot);
+        if (!linkStack.isEmpty() && linkStack.is(com.hbm_m.item.ModItems.SAT_RELAY.get())) {
+            if (action == ACTION_LAUNCH_AT_COORDS && player != null && level instanceof net.minecraft.server.level.ServerLevel server) {
+                com.hbm_m.satellite.Satellite sat = com.hbm_m.satellite.SatelliteManager.get(server)
+                        .getSatFromFreq(com.hbm_m.item.ISatChip.getFreqS(linkStack));
+                int y = 60; //one day I will make radars transmit Y coordinate as well and you will be butchered alhamdulila
+                level.playSound(null, player.getX(), player.getY(), player.getZ(), com.hbm_m.sound.ModSounds.TOOL_TECH_BLEEP.get(),
+                        SoundSource.PLAYERS, 1.0F, 1.0F);
+                if (sat != null) sat.onCoordAction(server, player, x, y, z);
+                return true;
+            }
             return false;
         }
 
@@ -766,7 +1090,11 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
             if (target == null) {
                 return false;
             }
-            ok = receiver.sendCommandEntity(target);
+            if (be instanceof LaunchPadBaseBlockEntity pad) {
+                ok = pad.launchToEntity(target, this.worldPosition);
+            } else {
+                ok = receiver.sendCommandEntity(target);
+            }
         } else if (action == ACTION_LAUNCH_AT_COORDS) {
             ok = receiver.sendCommandPosition(new BlockPos(x, worldPosition.getY(), z));
         } else {
@@ -806,7 +1134,7 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
         if (linker.isEmpty()) {
             return null;
         }
-        net.minecraft.nbt.CompoundTag tag = PlatformHooks.getItemTag(linker);
+        net.minecraft.nbt.CompoundTag tag = StackNbt.read(linker);
         if (tag == null || !tag.contains("xCoord")) {
             return null;
         }
@@ -840,19 +1168,29 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
         }
 
         int powerOut = 0;
-        for (int[] contact : nearbyMissiles) {
-            if (contact == null || contact.length < 5) {
-                continue;
+        for (Entity entity : trackedEntities) {
+            int typeIndex = getTargetTypeIndex(entity);
+            int levelValue;
+            if (typeIndex == IRadarDetectable.RadarTargetType.DOOMSDAY.ordinal()) {
+                levelValue = IRadarDetectable.RadarTargetType.MISSILE_TIER4.ordinal() + 1;
+            } else if (typeIndex == IRadarDetectable.RadarTargetType.SHUTTLE.ordinal()) {
+                levelValue = IRadarDetectable.RadarTargetType.MISSILE_TIER3.ordinal() + 1;
+            } else {
+                levelValue = typeIndex + 1;
             }
-            powerOut = Math.max(powerOut, contact[4] + 1);
+            powerOut = Math.max(powerOut, levelValue);
         }
         return Math.max(0, Math.min(15, powerOut));
     }
 
     private void clearScanData() {
         jammed = false;
+        localJammerPresent = false;
+        lastContactsSig = 0L;
         nearbyMissiles.clear();
+        contactCustomNames.clear();
         trackedEntities.clear();
+        com.hbm_m.server.radar.RadarGuidanceRegistry.unregister(this);
     }
 
     private void notifyRedstoneNeighbors() {
@@ -900,12 +1238,14 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
         return active;
     }
 
+    
+    // (кастомный лёгкий getUpdateTag/handleUpdateTag ниже сохранён как есть)
     @Override
-    public void saveAdditional(CompoundTag tag) {
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         // Никакого snapshot.copy()/merge: в 1.20.1 chunk NBT собирается на главном
         // потоке, а побайтная запись уже уходит в IOWorker. Глубокое копирование
         // 40 КБ дерева и побайтный merge обратно — чистый расход главного потока.
-        super.saveAdditional(tag);
+        super.writeNbtData(tag, registries);
         tag.putInt("progress", progress);
         tag.putInt("max_progress", maxProgress);
         tag.putBoolean("active", active);
@@ -943,15 +1283,22 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
             contactTag.putInt("v", entry[3]);
             contactTag.putInt("t", entry[4]);
             contactTag.putInt("m", entry.length >= 6 ? entry[5] : 0);
-            contactTag.putInt("eid", entry.length >= 7 ? entry[6] : -1);
+            int eid = entry.length >= 7 ? entry[6] : -1;
+            contactTag.putInt("eid", eid);
+            String customName = contactCustomNames.get(eid);
+            if (customName != null && !customName.isEmpty()) {
+                contactTag.putString("name", customName);
+            }
             contacts.add(contactTag);
         }
         tag.put("contacts", contacts);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
+        setEnergyCapacity(100_000L); // old worlds: previously 250000
+
         progress = tag.getInt("progress");
         maxProgress = tag.getInt("max_progress");
         if (maxProgress <= 0) {
@@ -972,17 +1319,34 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
         showMap = tag.getBoolean("show_map");
         jammed = tag.getBoolean("jammed");
 
-        // Карта: с диска — целиком, из сети — инкрементальный слайс (см. getUpdateTag).
+        // Полная карта с диска
         if (tag.contains("map")) {
             byte[] saved = tag.getByteArray("map");
             if (saved != null && saved.length == MAP_LENGTH) {
-                // clone() обязателен: getByteArray() возвращает массив, которым владеет
-                // ByteArrayTag загруженного chunk NBT. Без копии тик радара продолжал бы
-                // менять массив, который IOWorker пишет на диск в другом потоке.
+                if (map == null || map.length != MAP_LENGTH) {
+                    map = new byte[MAP_LENGTH];
+                }
                 map = saved.clone();
+                mapRevision++;
             }
         }
-        if (tag.contains("mapSliceIdx")) {
+        
+        // Синхронизация слайсов карты по сети (поддержка пакетов обоих версий)
+        if (tag.contains("mapSlices")) {
+            int start = tag.getInt("mapSliceStart");
+            byte[] slices = tag.getByteArray("mapSlices");
+            int count = Math.min(tag.getInt("mapSliceCount"), slices.length / MAP_SLICE_SIZE);
+            if (start >= 0 && start < MAP_SLICES && count > 0) {
+                if (map == null || map.length != MAP_LENGTH) {
+                    map = new byte[MAP_LENGTH];
+                }
+                for (int i = 0; i < count; i++) {
+                    int slice = (start + i) % MAP_SLICES;
+                    System.arraycopy(slices, i * MAP_SLICE_SIZE, map, slice * MAP_SLICE_SIZE, MAP_SLICE_SIZE);
+                }
+                mapRevision++;
+            }
+        } else if (tag.contains("mapSliceIdx")) {
             int idx = tag.getInt("mapSliceIdx");
             byte[] slice = tag.getByteArray("mapSlice");
             if (slice != null && idx >= 0 && idx * MAP_SLICE_SIZE + slice.length <= MAP_LENGTH) {
@@ -990,20 +1354,28 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
                     map = new byte[MAP_LENGTH];
                 }
                 System.arraycopy(slice, 0, map, idx * MAP_SLICE_SIZE, slice.length);
+                mapRevision++;
             }
         }
+
         if (tag.getBoolean("mapClear")) {
             if (map == null || map.length != MAP_LENGTH) {
                 map = new byte[MAP_LENGTH];
             } else {
                 Arrays.fill(map, (byte) 0);
             }
+            mapRevision++;
         }
 
         nearbyMissiles.clear();
+        contactCustomNames.clear();
         ListTag contacts = tag.getList("contacts", Tag.TAG_COMPOUND);
         for (int i = 0; i < contacts.size(); i++) {
             CompoundTag contactTag = contacts.getCompound(i);
+            int eid = contactTag.getInt("eid");
+            if (contactTag.contains("name")) {
+                contactCustomNames.put(eid, contactTag.getString("name"));
+            }
             nearbyMissiles.add(new int[] {
                     contactTag.getInt("x"),
                     contactTag.getInt("y"),
@@ -1011,7 +1383,7 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
                     contactTag.getInt("v"),
                     contactTag.getInt("t"),
                     contactTag.getInt("m"),
-                    contactTag.getInt("eid")
+                    eid
             });
         }
     }
@@ -1030,9 +1402,7 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
      * Лёгкий сетевой синк: без инвентаря и полной карты (40 КБ).
      * Карта — несколько последовательных инкрементальных слайсов по 100 байт.
      */
-    @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = new CompoundTag();
+    private void writeBaseSyncFields(CompoundTag tag) {
         tag.putLong("energy", getEnergyStored());
         tag.putBoolean("active", active);
         tag.putBoolean("scan_missiles", scanMissiles);
@@ -1055,40 +1425,78 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
             contactTag.putInt("v", entry[3]);
             contactTag.putInt("t", entry[4]);
             contactTag.putInt("m", entry.length >= 6 ? entry[5] : 0);
-            contactTag.putInt("eid", entry.length >= 7 ? entry[6] : -1);
+            int eid = entry.length >= 7 ? entry[6] : -1;
+            contactTag.putInt("eid", eid);
+            String customName = contactCustomNames.get(eid);
+            if (customName != null && !customName.isEmpty()) {
+                contactTag.putString("name", customName);
+            }
             contacts.add(contactTag);
         }
         tag.put("contacts", contacts);
+    }
 
-        if (showMap && level != null && !level.isClientSide && mapSliceReady && map != null) {
-            int count = Math.min(mapSyncSliceCount, MAP_SYNC_MAX_SLICES);
-            byte[] slices = new byte[count * MAP_SLICE_SIZE];
-            for (int i = 0; i < count; i++) {
-                int slice = (mapSyncStartIndex + i) % MAP_SLICES;
-                System.arraycopy(map, slice * MAP_SLICE_SIZE, slices,
-                        i * MAP_SLICE_SIZE, MAP_SLICE_SIZE);
-            }
-            tag.putInt("mapSliceStart", mapSyncStartIndex);
-            tag.putInt("mapSliceCount", count);
-            tag.putByteArray("mapSlices", slices);
-            mapSyncSliceCount -= count;
-            if (mapSyncSliceCount > 0) {
-                mapSyncStartIndex = (mapSyncStartIndex + count) % MAP_SLICES;
-            }
-            if (mapSyncSliceCount <= 0) {
-                mapSyncSliceCount = 0;
-                mapSliceReady = false;
-            }
+    /**
+     * Загрузка чанка (вызывается из {@code BaseHbmBlockEntity.getUpdateTag}):
+     * отдаёт полную карту новым игрокам, не сбрасывая инкрементальную очередь слайсов.
+     */
+    @Override
+    protected void writeClientSyncTag(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        writeBaseSyncFields(tag);
+        if (showMap && map != null && map.length == MAP_LENGTH) {
+            tag.putByteArray("map", Arrays.copyOf(map, MAP_LENGTH));
         }
+    }
+
+    private CompoundTag buildIncrementalSyncTag() {
+        CompoundTag tag = new CompoundTag();
+        writeBaseSyncFields(tag);
         if (clearPulse) {
             tag.putBoolean("mapClear", true);
             clearPulse = false;
+            fullMapSyncPending = false;
+        } else if (fullMapSyncPending && showMap && map != null && map.length == MAP_LENGTH) {
+            tag.putByteArray("map", Arrays.copyOf(map, MAP_LENGTH));
+            fullMapSyncPending = false;
+            dirtyMapSlices.clear();
+        } else if (showMap && level != null && !level.isClientSide && !dirtyMapSlices.isEmpty() && map != null) {
+            int count = Math.min(dirtyMapSlices.cardinality(), MAP_SYNC_MAX_SLICES);
+            int[] indices = new int[count];
+            byte[] slices = new byte[count * MAP_SLICE_SIZE];
+            int idx = 0;
+            for (int s = dirtyMapSlices.nextSetBit(0); s >= 0 && idx < count; s = dirtyMapSlices.nextSetBit(s + 1)) {
+                indices[idx] = s;
+                System.arraycopy(map, s * MAP_SLICE_SIZE, slices, idx * MAP_SLICE_SIZE, MAP_SLICE_SIZE);
+                dirtyMapSlices.clear(s);
+                idx++;
+            }
+            tag.putIntArray("mapDirtyIdx", indices);
+            tag.putByteArray("mapSlices", slices);
         }
         return tag;
     }
 
+    //? if < 1.21.1 {
     @Override
-    public void handleUpdateTag(CompoundTag tag) {
+    public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(
+                this, be -> ((MachineRadarBlockEntity) be).buildIncrementalSyncTag());
+    }
+    //?} else {
+    /*@Override
+    public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(
+                this, (be, reg) -> ((MachineRadarBlockEntity) be).buildIncrementalSyncTag());
+    }
+    *///?}
+
+    /**
+     * Общий клиентский обработчик для Forge (<1.21.1) и NeoForge (>=1.21.1).
+     * Намеренно НЕ вызывает {@code super.readNbtData}, чтобы частичные пакеты
+     * синхронизации никогда не обнуляли клиентский инвентарь.
+     */
+    @Override
+    protected void applyClientUpdate(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         if (tag.contains("energy")) {
             setEnergyStored(tag.getLong("energy"));
         }
@@ -1103,17 +1511,54 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
 
         if (tag.contains("contacts")) {
             nearbyMissiles.clear();
+            contactCustomNames.clear();
             ListTag contacts = tag.getList("contacts", Tag.TAG_COMPOUND);
             for (int i = 0; i < contacts.size(); i++) {
                 CompoundTag ct = contacts.getCompound(i);
+                int eid = ct.getInt("eid");
+                if (ct.contains("name")) {
+                    contactCustomNames.put(eid, ct.getString("name"));
+                }
                 nearbyMissiles.add(new int[] {
                         ct.getInt("x"), ct.getInt("y"), ct.getInt("z"),
-                        ct.getInt("v"), ct.getInt("t"), ct.getInt("m"), ct.getInt("eid")
+                        ct.getInt("v"), ct.getInt("t"), ct.getInt("m"), eid
                 });
             }
         }
 
-        if (tag.contains("mapSlices")) {
+        if (tag.getBoolean("mapClear")) {
+            if (map == null || map.length != MAP_LENGTH) {
+                map = new byte[MAP_LENGTH];
+            } else {
+                Arrays.fill(map, (byte) 0);
+            }
+            mapRevision++;
+        } else if (tag.contains("map", Tag.TAG_BYTE_ARRAY)) {
+            byte[] fullMap = tag.getByteArray("map");
+            if (fullMap != null && fullMap.length == MAP_LENGTH) {
+                if (map == null || map.length != MAP_LENGTH) {
+                    map = new byte[MAP_LENGTH];
+                }
+                System.arraycopy(fullMap, 0, map, 0, MAP_LENGTH);
+                mapRevision++;
+            }
+        } else if (tag.contains("mapDirtyIdx") && tag.contains("mapSlices")) {
+            int[] indices = tag.getIntArray("mapDirtyIdx");
+            byte[] slices = tag.getByteArray("mapSlices");
+            int count = Math.min(indices.length, slices.length / MAP_SLICE_SIZE);
+            if (count > 0) {
+                if (map == null || map.length != MAP_LENGTH) {
+                    map = new byte[MAP_LENGTH];
+                }
+                for (int i = 0; i < count; i++) {
+                    int s = indices[i];
+                    if (s >= 0 && s < MAP_SLICES) {
+                        System.arraycopy(slices, i * MAP_SLICE_SIZE, map, s * MAP_SLICE_SIZE, MAP_SLICE_SIZE);
+                    }
+                }
+                mapRevision++;
+            }
+        } else if (tag.contains("mapSlices")) {
             int start = tag.getInt("mapSliceStart");
             byte[] slices = tag.getByteArray("mapSlices");
             int count = Math.min(tag.getInt("mapSliceCount"), slices.length / MAP_SLICE_SIZE);
@@ -1123,9 +1568,9 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
                 }
                 for (int i = 0; i < count; i++) {
                     int slice = (start + i) % MAP_SLICES;
-                    System.arraycopy(slices, i * MAP_SLICE_SIZE, map,
-                            slice * MAP_SLICE_SIZE, MAP_SLICE_SIZE);
+                    System.arraycopy(slices, i * MAP_SLICE_SIZE, map, slice * MAP_SLICE_SIZE, MAP_SLICE_SIZE);
                 }
+                mapRevision++;
             }
         } else if (tag.contains("mapSliceIdx")) {
             int idx = tag.getInt("mapSliceIdx");
@@ -1137,22 +1582,9 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
                         map = new byte[MAP_LENGTH];
                     }
                     System.arraycopy(slice, 0, map, from, slice.length);
+                    mapRevision++;
                 }
             }
-        }
-        if (tag.getBoolean("mapClear")) {
-            if (map == null || map.length != MAP_LENGTH) {
-                map = new byte[MAP_LENGTH];
-            } else {
-                Arrays.fill(map, (byte) 0);
-            }
-        }
-    }
-
-    @Override
-    public void onDataPacket(net.minecraft.network.Connection net, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket pkt) {
-        if (PlatformHooks.getItemTag(pkt) != null) {
-            handleUpdateTag(PlatformHooks.getItemTag(pkt));
         }
     }
 
@@ -1179,6 +1611,7 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
         if (slot >= SLOT_LINK_FIRST && slot <= SLOT_LINK_LAST) {
             return stack.getItem() instanceof com.hbm_m.item.tool.ItemRadarLinker
                     || stack.getItem() instanceof com.hbm_m.api.item.IDesignatorItem
+                    || stack.is(com.hbm_m.item.ModItems.SAT_RELAY.get())
                     || isBattery(stack);
         }
         return false;
@@ -1192,10 +1625,10 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
             return true;
         }
         //? if forge {
-        return stack.getCapability(ForgeCapabilities.ENERGY).isPresent();
+        return com.hbm_m.api.energy.ItemEnergyAccess.getForgeEnergy(stack).isPresent();
         //?}
-        //? if fabric {
-        /*return teamreborn.energy.api.EnergyStorage.ITEM.find(stack, null) != null;
+        //? if neoforge {
+        /*return stack.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.ITEM) != null;
         *///?}
     }
 
@@ -1203,4 +1636,23 @@ public class MachineRadarBlockEntity extends BaseMachineBlockEntity {
     public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
         return MachineRadarMenu.create(id, inventory, this);
     }
-}
+
+    // Большой радар (MachineLargeRadarBlock) регистрировал ENERGY-части структуры;
+    // обычный радар узлов частей не создавал. Ядро подписывается базовым классом.
+    @Override
+    protected BlockPos[] getExtraEnergyPorts() {
+        if (level == null || level.isClientSide) return new BlockPos[0];
+        if (!(getBlockState().getBlock() instanceof com.hbm_m.block.machines.MachineLargeRadarBlock block)) {
+            return new BlockPos[0];
+        }
+        var helper = block.getStructureHelper();
+        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+
+        java.util.List<BlockPos> ports = new java.util.ArrayList<>();
+        for (BlockPos localPos : helper.getStructureMap().keySet()) {
+            if (block.getPartRole(localPos).canReceiveEnergy()) {
+                ports.add(helper.getRotatedPos(worldPosition, localPos, facing));
+            }
+        }
+        return ports.toArray(new BlockPos[0]);
+    }}

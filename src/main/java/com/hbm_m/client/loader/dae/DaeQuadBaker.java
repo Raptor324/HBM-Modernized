@@ -10,7 +10,8 @@ import org.joml.Vector4f;
 
 import java.util.ArrayList;
 import java.util.List;
-
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 /**
  * Bakes DAE scene meshes into block-atlas {@link BakedQuad}s. Each triangle becomes a
  * degenerate quad (the 4th vertex repeats the 3rd) and the V coordinate is flipped like
@@ -18,6 +19,7 @@ import java.util.List;
  * entity renderer's pose-stack geometry. Shared by the item model loader and the
  * transition seal BER.
  */
+@OnlyIn(Dist.CLIENT)
 public final class DaeQuadBaker {
 
     private DaeQuadBaker() { }
@@ -63,6 +65,11 @@ public final class DaeQuadBaker {
         Vector4f v0 = new Vector4f();
         Vector4f v1 = new Vector4f();
         Vector4f v2 = new Vector4f();
+        org.joml.Matrix3f normalMat = new org.joml.Matrix3f(matrix);
+        if (Math.abs(normalMat.determinant()) > 1e-6f) {
+            normalMat.invert().transpose();
+        }
+        org.joml.Vector3f nrmTmp = new org.joml.Vector3f();
         List<BakedQuad> quads = new ArrayList<>(mesh.tris.size());
 
         for (int[] tri : mesh.tris) {
@@ -96,6 +103,12 @@ public final class DaeQuadBaker {
                 float nrmX = normalIdx >= 0 && normalIdx + 2 < normals.length ? normals[normalIdx] : 0F;
                 float nrmY = normalIdx >= 0 && normalIdx + 2 < normals.length ? normals[normalIdx + 1] : 1F;
                 float nrmZ = normalIdx >= 0 && normalIdx + 2 < normals.length ? normals[normalIdx + 2] : 0F;
+                nrmTmp.set(nrmX, nrmY, nrmZ).mul(normalMat);
+                if (nrmTmp.lengthSquared() > 1e-12f) {
+                    nrmTmp.normalize();
+                } else {
+                    nrmTmp.set(0F, 1F, 0F);
+                }
 
                 float u = hasUvs && uvIdx >= 0 && uvIdx + 1 < uvs.length ? uvs[uvIdx] : 0F;
                 float w = hasUvs && uvIdx >= 0 && uvIdx + 1 < uvs.length ? 1F - uvs[uvIdx + 1] : 0F;
@@ -105,10 +118,12 @@ public final class DaeQuadBaker {
                 data[base + 1] = Float.floatToIntBits(v.y);
                 data[base + 2] = Float.floatToIntBits(v.z);
                 data[base + 3] = 0xFFFFFFFF;
-                data[base + 4] = Float.floatToIntBits(sprite.getU(u * 16.0F));
-                data[base + 5] = Float.floatToIntBits(sprite.getV(w * 16.0F));
+                // 1.21.1+: getU/getV take normalized 0..1 UVs (1.20.1 uses 0..16 texels);
+                // lerping across getU0/getU1/getV0/getV1 has identical semantics on both versions.
+                data[base + 4] = Float.floatToIntBits(net.minecraft.util.Mth.lerp(u, sprite.getU0(), sprite.getU1()));
+                data[base + 5] = Float.floatToIntBits(net.minecraft.util.Mth.lerp(w, sprite.getV0(), sprite.getV1()));
                 data[base + 6] = 0;
-                data[base + 7] = packNormal(nrmX, nrmY, nrmZ);
+                data[base + 7] = packNormal(nrmTmp.x, nrmTmp.y, nrmTmp.z);
             }
 
             System.arraycopy(data, 2 * 8, data, 3 * 8, 8);

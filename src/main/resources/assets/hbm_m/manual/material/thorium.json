@@ -1,0 +1,22 @@
+{
+	"name": "Thorium-232",
+	"icon": [
+		"hbm:item.billet_th232",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_th232"
+		],
+		[
+			"hbm:item.billet_th232"
+		],
+		[
+			"hbm:item.nugget_th232"
+		],
+		[
+			"hbm:item.powder_thorium"
+		]
+	]
+}

@@ -1,48 +1,116 @@
 {
-  "textures": {
-    "particle": "hbm_m:block/machine/cyclotron"
+  "loader": "hbm_m:machine_parts_loader",
+  "model": "hbm_m:models/machines/cyclotron.obj",
+  "flip_v": true,
+  "render_type": "minecraft:cutout",
+  "parts": {
+    "Body": { "group": "Body", "texture": "hbm_m:models/machines/cyclotron" },
+    "B1Empty": { "group": "B1", "texture": "hbm_m:models/machines/cyclotron_ashes" },
+    "B1Filled": { "group": "B1", "texture": "hbm_m:models/machines/cyclotron_ashes_filled" },
+    "B2Empty": { "group": "B2", "texture": "hbm_m:models/machines/cyclotron_book" },
+    "B2Filled": { "group": "B2", "texture": "hbm_m:models/machines/cyclotron_book_filled" },
+    "B3Empty": { "group": "B3", "texture": "hbm_m:models/machines/cyclotron_gavel" },
+    "B3Filled": { "group": "B3", "texture": "hbm_m:models/machines/cyclotron_gavel_filled" },
+    "B4Empty": { "group": "B4", "texture": "hbm_m:models/machines/cyclotron_coin" },
+    "B4Filled": { "group": "B4", "texture": "hbm_m:models/machines/cyclotron_coin_filled" }
   },
-  "loader": "forge:composite",
-  "children": {
-    "cyclotron_model": {
-      "loader": "forge:obj",
-      "model": "hbm_m:models/block/machines/cyclotron.obj",
-      "flip_v": true,
-      "render_type": "minecraft:solid",
-      "textures": {
-        "default": "hbm_m:block/machine/cyclotron"
-      }
-    }
+  "textures": {
+    "particle": "hbm_m:models/machines/cyclotron",
+    "default": "hbm_m:models/machines/cyclotron"
   },
   "transform": {
-    "translation": [0.5, 0, 0.5],
-    "rotation": [0, 0, 0],
+    "translation": [
+      0.5,
+      0,
+      0.5
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
     "scale": 1.0
   },
   "display": {
     "gui": {
-      "rotation": [30, 225, 0],
-      "translation": [0, -3.75, 0],
-      "scale": [0.18, 0.18, 0.18]
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        -1.3091,
+        0
+      ],
+      "scale": [
+        0.1346,
+        0.1346,
+        0.1346
+      ]
     },
     "fixed": {
-      "rotation": [0, 180, 0],
-      "translation": [0, 0, 0],
-      "scale": [0.3, 0.3, 0.3]
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.3,
+        0.3,
+        0.3
+      ]
     },
     "ground": {
-      "translation": [0, 3, 0],
-      "scale": [0.18, 0.18, 0.18]
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.18,
+        0.18,
+        0.18
+      ]
     },
     "thirdperson_righthand": {
-      "rotation": [75, 45, 0],
-      "translation": [0, 2.5, 0],
-      "scale": [0.2, 0.2, 0.2]
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ],
+      "scale": [
+        0.2,
+        0.2,
+        0.2
+      ]
     },
     "firstperson_righthand": {
-      "rotation": [0, 45, 0],
-      "translation": [0.75, 1, 0],
-      "scale": [0.2, 0.2, 0.2]
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "translation": [
+        0.75,
+        1,
+        0
+      ],
+      "scale": [
+        0.2,
+        0.2,
+        0.2
+      ]
     }
   }
 }

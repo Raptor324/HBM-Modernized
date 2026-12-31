@@ -3,10 +3,11 @@ package com.hbm_m.blockentity.crates;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import com.hbm_m.block.machines.crates.CrateValidation;
+import com.hbm_m.blockentity.BaseHbmBlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -14,7 +15,7 @@ import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -34,7 +35,12 @@ import net.minecraft.world.phys.Vec3;
  * {@code WeightedRandomChestContent.generateChestContents}; современный эквивалент —
  * JSON лут-таблица, назначаемая {@link com.hbm_m.worldgen.StructureLootProcessor}.</p>
  */
-public abstract class BaseCrateBlockEntity extends BlockEntity implements MenuProvider {
+public abstract class BaseCrateBlockEntity extends BaseHbmBlockEntity implements MenuProvider, com.hbm_m.api.tile.ILockableTile {
+
+    /** 1:1 {@code TileEntityLockableBase}: lock of the crate. */
+    public final com.hbm_m.api.tile.LockState lockState = new com.hbm_m.api.tile.LockState();
+    /** 1:1 {@code TileEntityCrateBase.hasSpiders}: on first open, three cave spiders jump out. */
+    public boolean hasSpiders = false;
 
     protected final ModItemStackHandler itemHandler;
 
@@ -54,38 +60,110 @@ public abstract class BaseCrateBlockEntity extends BlockEntity implements MenuPr
 
             @Override
             public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-                return CrateValidation.isValidForCrate(stack);
+                return true; // Original TileEntityCrateBase.isItemValidForSlot: any item, including other crates
             }
         };
     }
 
-    // Forge item handler capabilities removed for Fabric compilation.
+    /** Original {@code TileEntityCrateBase}: all slots from all sides, insertion and extraction only without lock. */
+    @Override
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(Direction side) { return com.hbm_m.blockentity.SidedItemAccess.range(0, itemHandler.getSlots() - 1); }
+            @Override public boolean canInsert(int slot, ItemStack stack, Direction side) { return canInsertAutomation(slot, stack); }
+            @Override public boolean canExtract(int slot, ItemStack stack, Direction side) { return canExtractAutomation(slot, stack); }
+        };
+    }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected net.minecraftforge.items.IItemHandlerModifiable getSidedInventorySource() {
+        return getItemHandler();
+    }
+
+    /** Original {@code canInsertItem}: {@code isItemValidForSlot && !isLocked}. */
+    protected boolean canInsertAutomation(int slot, ItemStack stack) {
+        return !isLocked() && itemHandler.isItemValid(slot, stack);
+    }
+
+    /** Original {@code canExtractItem}: {@code !isLocked}. */
+    protected boolean canExtractAutomation(int slot, ItemStack stack) {
+        return !isLocked();
+    }
+
+    @Override
+    protected void writeClientSyncTag(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        if (lockState.isLocked) lockState.writePublic(tag);
+        if (hasSpiders) tag.putBoolean("spiders", true);
+    }
+
+    @Override
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries);
         if (this.lootTable != null) {
             tag.putString("LootTable", this.lootTable.toString());
             if (this.lootTableSeed != 0L) {
                 tag.putLong("LootTableSeed", this.lootTableSeed);
             }
         }
-        tag.put("inventory", itemHandler.serializeNBT());
+        tag.put("inventory", itemHandler.serialize( registries));
+        if (lockState.isLocked) lockState.write(tag);
+        if (hasSpiders) tag.putBoolean("spiders", true);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
         if (tag.contains("LootTable", 8)) {
             this.lootTable = ResourceLocation.parse(tag.getString("LootTable"));
             this.lootTableSeed = tag.getLong("LootTableSeed");
         }
         if (tag.contains("inventory")) {
-            itemHandler.deserializeNBT(tag.getCompound("inventory"));
+            itemHandler.deserialize(tag.getCompound("inventory"), registries);
         }
+        if (tag.contains("isLocked")) lockState.read(tag);
+        hasSpiders = tag.getBoolean("spiders");
+    }
+
+    public boolean canAccess(Player player) {
+        return lockState.canAccess(level, player);
+    }
+
+    // ---- ILockableTile ----
+    @Override public com.hbm_m.api.tile.LockState getLockState() { return lockState; }
+    @Override public boolean isLocked() { return lockState.isLocked; }
+    @Override public void lock() { lockState.lock(this); setChanged(); }
+    @Override public void unlock() { lockState.isLocked = false; setChanged(); }
+    @Override public void setPins(int pins) { lockState.lock = pins; setChanged(); }
+    @Override public int getPins() { return lockState.lock; }
+    @Override public void setMod(double mod) { lockState.lockMod = mod; setChanged(); }
+    @Override public double getMod() { return lockState.lockMod; }
+    @Override public boolean isCheesable() { return lockState.cheesable; }
+
+    /** 1:1 {@code TileEntityCrateBase.fillWithSpiders}. */
+    public void fillWithSpiders() {
+        this.hasSpiders = true;
+        setChanged();
+    }
+
+    /** 1:1 {@code TileEntityCrateBase.spawnSpiders}: three cave spiders targeting the opener. */
+    public void spawnSpiders(Player player) {
+        if (!hasSpiders || level == null) return;
+        java.util.Random random = new java.util.Random();
+        for (int i = 0; i < 3; i++) {
+            net.minecraft.world.entity.monster.CaveSpider spider = net.minecraft.world.entity.EntityType.CAVE_SPIDER.create(level);
+            if (spider == null) continue;
+            spider.moveTo(worldPosition.getX() + random.nextGaussian() * 2, worldPosition.getY() + 1, worldPosition.getZ() + random.nextGaussian() * 2, random.nextFloat(), 0);
+            spider.setTarget(player);
+            level.addFreshEntity(spider);
+        }
+        hasSpiders = false;
+        setChanged();
     }
 
     public boolean isEmpty() {
+        // A structure crate holds its loot as a pending LootTable until first opened; without this a
+        // crate mined before opening was packed as empty and its loot was lost.
+        if (lootTable != null) return false;
         for (int i = 0; i < itemHandler.getSlots(); i++) {
             if (!itemHandler.getStackInSlot(i).isEmpty()) {
                 return false;
@@ -94,12 +172,42 @@ public abstract class BaseCrateBlockEntity extends BlockEntity implements MenuPr
         return true;
     }
 
+    // The chunk packet does not need every stack of every crate in render distance: nothing on the
+    // client reads them (the menu syncs its own slots, and there is no crate renderer).
+    //? if < 1.21.1 {
+    @Override
+    public @NotNull CompoundTag getUpdateTag() {
+        return new CompoundTag();
+    }
+    //?} else {
+    /*@Override
+    public @NotNull CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+        return new CompoundTag();
+    }
+    *///?}
+
     public void saveToItem(ItemStack stack) {
-        CompoundTag tag = new CompoundTag();
-        this.saveAdditional(tag);
+        CompoundTag tag = com.hbm_m.platform.BlockHooks.saveWithoutMetadata(this);
         if (!tag.isEmpty()) {
-            stack.addTagElement("BlockEntityTag", tag);
+            com.hbm_m.platform.BlockEntityItemData.write(stack, this.getType(), tag);
         }
+    }
+
+    // Upstream TileEntityCrateBase is an ISidedInventory open on every side; the port dropped the
+    // item capability during the Fabric port, so hoppers, pipes and every automation mod saw nothing.
+    @Override
+    public @Nullable Object getItemHandler(@Nullable Direction side) {
+        if (side != null) return super.getItemHandler(side);
+        return itemHandler;
+    }
+
+    /** Clears inventory and loot table - after packing into the crate item. */
+    public void clearContents() {
+        for (int i = 0; i < itemHandler.getSlots(); i++) {
+            itemHandler.setStackInSlot(i, ItemStack.EMPTY);
+        }
+        lootTable = null;
+        lootTableSeed = 0L;
     }
 
     public ModItemStackHandler getItemHandler() {
@@ -122,7 +230,13 @@ public abstract class BaseCrateBlockEntity extends BlockEntity implements MenuPr
         if (this.level == null || this.level.isClientSide() || !(this.level instanceof ServerLevel serverLevel)) {
             return;
         }
+        //? if < 1.21.1 {
         LootTable table = serverLevel.getServer().getLootData().getLootTable(this.lootTable);
+        //?} else {
+        /*// 1.21.1: getLootData() → reloadableRegistries(); ключ лут-таблицы теперь ResourceKey<LootTable>.
+        LootTable table = serverLevel.getServer().reloadableRegistries().getLootTable(
+                net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, this.lootTable));
+        *///?}
         if (table == LootTable.EMPTY) {
             // Таблица не найдена — очищаем ссылку, чтобы не пытаться повторно.
             this.lootTable = null;

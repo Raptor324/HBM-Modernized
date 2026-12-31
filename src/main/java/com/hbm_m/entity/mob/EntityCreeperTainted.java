@@ -52,7 +52,8 @@ public class EntityCreeperTainted extends Creeper {
         }
 
         this.dead = true;
-        this.level().explode(this, this.getX(), this.getY(), this.getZ(), 5.0F, false, Level.ExplosionInteraction.MOB);
+        // 1.7.10: createExplosion(..., isSmoking = false) - hurts entities, never breaks blocks.
+        this.level().explode(this, this.getX(), this.getY(), this.getZ(), 5.0F, false, Level.ExplosionInteraction.NONE);
 
         if (this.level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
             spreadTaint(this.isPowered());
@@ -145,4 +146,21 @@ public class EntityCreeperTainted extends Creeper {
         }
         level.addFreshEntity(tainted);
     }
+
+    /** Original getDropItem = TNT (dropFewItems-Standard 0-2 + Pluenderung); dazu die Schallplatte aus EntityCreeper.onDeath. */
+    //? if < 1.21.1 {
+    @Override
+    protected void dropCustomDeathLoot(net.minecraft.world.damagesource.DamageSource source, int looting, boolean recentlyHit) {
+        super.dropCustomDeathLoot(source, looting, recentlyHit);
+        CreeperDrops.dropDefault(this, net.minecraft.world.level.block.Blocks.TNT, looting);
+        CreeperDrops.dropRecord(this, source);
+    }
+    //?} else {
+    /*@Override
+    protected void dropCustomDeathLoot(net.minecraft.server.level.ServerLevel serverLevel, net.minecraft.world.damagesource.DamageSource source, boolean recentlyHit) {
+        super.dropCustomDeathLoot(serverLevel, source, recentlyHit);
+        CreeperDrops.dropDefault(this, net.minecraft.world.level.block.Blocks.TNT, 0);
+        CreeperDrops.dropRecord(this, source);
+    }
+    *///?}
 }

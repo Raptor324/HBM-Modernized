@@ -2,27 +2,28 @@ package com.hbm_m.client.handler;
 
 import com.hbm_m.lib.RefStrings;
 import net.minecraft.world.entity.Entity;
+
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+//? if forge {
+import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.fml.common.Mod;
+//?} elif neoforge {
+/*import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderLivingEvent;
+*///?}
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Скрывает рендер «мёртвых» сущностей на клиенте, чтобы эффект скелетонизации
- * (ParticleSkeletonNT) не дублировался с нормальным рендером трупа.
- *
- * Порт {@code ClientProxy.vanish/isVanished} из HBM 1.7.10.
- *
- * Сущность помечается "vanished" на 2 секунды по умолчанию
- * (этого хватает, пока сервер не удалит мёртвую сущность из списка трекинга).
- */
-@OnlyIn(Dist.CLIENT)
+@net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
+//? if forge {
 @Mod.EventBusSubscriber(modid = RefStrings.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
+//?} elif neoforge {
+/*@EventBusSubscriber(modid = RefStrings.MODID, value = Dist.CLIENT)
+*///?}
 public class ClientVanishHandler {
 
     private static final Map<Integer, Long> VANISHED = new ConcurrentHashMap<>();

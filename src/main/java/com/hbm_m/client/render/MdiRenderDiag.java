@@ -1,13 +1,18 @@
 package com.hbm_m.client.render;
 
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.hbm_m.config.ModClothConfig;
 import com.hbm_m.main.MainRegistry;
 
 /**
- * Диагностика MDI через {@link ModClothConfig} (раздел rendering).
+ * MDI diagnostics via {@link ModClothConfig} (rendering section).
  */
+
+@OnlyIn(Dist.CLIENT)
+
 public final class MdiRenderDiag {
 
     private static final AtomicBoolean BANNER = new AtomicBoolean();
@@ -24,12 +29,12 @@ public final class MdiRenderDiag {
 
     public static boolean isDebugEnabled() {
         ModClothConfig c = cfg();
-        return c != null && c.mdiDebugLogDispatch;
+        return c != null && c.isMdiDebugLog();
     }
 
     public static boolean isVerboseEnabled() {
         ModClothConfig c = cfg();
-        return c != null && c.mdiVerboseSubdraws;
+        return c != null && c.isMdiVerboseSubdraws();
     }
 
     public static void logBannerOnce() {
@@ -40,6 +45,6 @@ public final class MdiRenderDiag {
             return;
         }
         MainRegistry.LOGGER.info(
-                "[HBM-M MDI] Диагностика (Cloth → rendering): mdiDebugLogDispatch, mdiVerboseSubdraws.");
+                "[HBM-M MDI] Diagnostics enabled (config -> debug: mdiDebugLogLevel = " + cfg().mdiDebugLogLevel + ").");
     }
 }

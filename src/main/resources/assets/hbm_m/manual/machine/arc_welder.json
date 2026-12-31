@@ -1,0 +1,13 @@
+{
+	"name": "Arc Welder",
+	"icon": [
+		"hbm:tile.machine_arc_welder",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_arc_welder"
+		]
+	]
+}

@@ -1,8 +1,5 @@
 package com.hbm_m.blockentity.machines;
 
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import com.hbm_m.api.fluids.IFluidStandardTransceiverMK2;
 import com.hbm_m.blockentity.BaseMachineBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
@@ -11,55 +8,44 @@ import com.hbm_m.inventory.fluid.tank.FluidTank;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraft.world.phys.AABB;
 
 /**
- * BlockEntity for the Cooling Tower (Small) multiblock.
- *
- * Same passive hot-coolant -> coolant converter logic as the large Cooling
- * Tower, but with smaller tanks and a lower conversion rate matching its
- * smaller 5x5x19 footprint.
+ * 1:1 {@code TileEntityTowerSmall} (a {@code TileEntityCondenser}): condenses exhaust steam (tank 0, 1000 mB) into
+ * water (tank 1, 1000 mB) without power - as much per tick as fits in the water tank. After each conversion,
+ * steam rises from the top for 20 ticks (every 2 ticks, 18 blocks high, lifetime 250-499).
+ * Ports: four fixed pipe cells three blocks from the core (+-X, +-Z, independent of rotation).
  */
 public class MachineTowerSmallBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2 {
 
+    /** Tank 0: Abdampf. */
     public static final int TANK_HOT_IN = 0;
+    /** Tank 1: Wasser. */
     public static final int TANK_COOLANT_OUT = 1;
 
-    /** Small tower: 5x5x19 footprint, central ladder shaft. */
-    private static final int TANK_CAPACITY_HOT = 16_000;
-    private static final int TANK_CAPACITY_COOLANT = 16_000;
-    /** mB of hot coolant converted into cooled coolant per tick (passive, no energy). */
-    private static final int CONVERSION_RATE_MB = 15;
-
-    /** Relative Y offset (above the controller) used for the sky-access check and particle spawn. */
-    private static final int STRUCTURE_HEIGHT = 19;
-
-    private static final int PARTICLE_INTERVAL_TICKS = 10;
+    /** Original (konfigurierbar): {@code inputTankSizeTS = outputTankSizeTS = 1_000}. */
+    public static int inputTankSizeTS = 1_000;
+    public static int outputTankSizeTS = 1_000;
 
     private final FluidTank[] tanks = new FluidTank[] {
-        new FluidTank(ModFluids.COOLANT_HOT.getSource(), TANK_CAPACITY_HOT),
-        new FluidTank(ModFluids.COOLANT.getSource(), TANK_CAPACITY_COOLANT)
+        new FluidTank(ModFluids.SPENTSTEAM.getSource(), inputTankSizeTS),
+        new FluidTank(net.minecraft.world.level.material.Fluids.WATER, outputTankSizeTS)
     };
 
-    private boolean isCooling = false;
-    private int particleTimer = 0;
+    public int age = 0;
+    public int waterTimer = 0;
+    protected int throughput;
 
-    //? if forge {
-    private LazyOptional<IFluidHandler> fluidHandler = LazyOptional.empty();
-    //?}
+    /** State last sent to the client (Original: {@code networkPackNT(150)} every tick). */
+    private int sentIn = -1, sentOut = -1, sentTimer = -1;
 
     public MachineTowerSmallBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.TOWER_SMALL_BE.get(), pos, state, 0, 0L, 0L);
@@ -71,56 +57,57 @@ public class MachineTowerSmallBlockEntity extends BaseMachineBlockEntity impleme
             return;
         }
 
-        FluidTank hotIn = be.tanks[TANK_HOT_IN];
-        FluidTank coolantOut = be.tanks[TANK_COOLANT_OUT];
+        // 1:1 TileEntityCondenser.updateEntity
+        be.age++;
+        if (be.age >= 2) be.age = 0;
 
-        boolean canConvert = hotIn.getFill() > 0
-                && coolantOut.getSpaceMb() > 0
-                && be.hasSkyAccess(level, pos);
+        if (be.waterTimer > 0) be.waterTimer--;
 
-        boolean changed = false;
-        if (canConvert) {
-            int amount = Math.min(CONVERSION_RATE_MB, Math.min(hotIn.getFill(), coolantOut.getSpaceMb()));
-            if (amount > 0) {
-                hotIn.drainMb(amount);
-                coolantOut.fillMb(ModFluids.COOLANT.getSource(), amount);
-                changed = true;
-            }
+        FluidTank in = be.tanks[TANK_HOT_IN];
+        FluidTank out = be.tanks[TANK_COOLANT_OUT];
+
+        int convert = Math.min(in.getFill(), out.getMaxFill() - out.getFill());
+        be.throughput = convert;
+
+        in.setFill(in.getFill() - convert);
+        if (convert > 0) be.waterTimer = 20;
+        // NTM Space: in a Tom firestorm and in a vacuum, steam and water evaporate (never without the Space addon)
+        if (com.hbm_m.api.space.SpaceApi.condenserEvaporates(level, pos, false)) {
+            out.setFill(out.getFill() - convert);
+        } else {
+            out.setFill(out.getFill() + convert);
         }
 
-        if (be.isCooling != canConvert) {
-            be.isCooling = canConvert;
-            changed = true;
-        }
+        // subscribeToAllAround / sendFluidToAll of TileEntityTowerSmall
+        for (Direction dir : CON_DIRS) be.trySubscribe(in.getTankType(), level, pos.relative(dir, 3), dir);
+        for (Direction dir : CON_DIRS) be.tryProvide(out, level, pos.relative(dir, 3), dir);
 
-        if (changed) {
-            be.setChanged();
-            be.sendUpdateToClient();
-        }
-
-        be.ensureNetworkInitialized();
+        if (convert > 0) be.setChanged();
+        be.syncIfChanged();
     }
 
-    /** Sky-access check: looks for an unobstructed path to the sky from the top of the structure. */
-    private boolean hasSkyAccess(Level level, BlockPos pos) {
-        BlockPos topPos = pos.above(STRUCTURE_HEIGHT - 1);
-        return level.canSeeSky(topPos);
+    /** Library.POS_X, NEG_X, POS_Z, NEG_Z in original order. */
+    private static final Direction[] CON_DIRS = { Direction.EAST, Direction.WEST, Direction.SOUTH, Direction.NORTH };
+
+    private void syncIfChanged() {
+        long lo = (long) tanks[0].getFill() | (((long) tanks[1].getFill()) << 32);
+        long hi = (long) waterTimer;
+        syncIfStateChanged(lo, hi);
     }
 
+    /** Original {@code TileEntityTowerSmall}: steam plumes from the top while {@code waterTimer > 0}. */
     private void clientTick(Level level, BlockPos pos) {
-        if (!isCooling) return;
-
-        particleTimer++;
-        if (particleTimer < PARTICLE_INTERVAL_TICKS) return;
-        particleTimer = 0;
-
-        if (!(level instanceof ServerLevel)) {
-            double x = pos.getX() + 0.5D;
-            double y = pos.getY() + STRUCTURE_HEIGHT;
-            double z = pos.getZ() + 0.5D;
-            level.addParticle(ParticleTypes.CLOUD, x, y, z, 0.0D, 0.05D, 0.0D);
-            level.addParticle(ParticleTypes.CLOUD, x + 0.2D, y, z - 0.2D, 0.0D, 0.05D, 0.0D);
-            level.addParticle(ParticleTypes.CLOUD, x - 0.2D, y, z + 0.2D, 0.0D, 0.05D, 0.0D);
+        if (com.hbm_m.config.ClientConfig.coolingTowerParticles && (this.waterTimer > 0 && level.getGameTime() % 2 == 0)) {
+            CompoundTag data = new CompoundTag();
+            data.putString("type", "tower");
+            data.putFloat("lift", 1F);
+            data.putFloat("base", 0.5F);
+            data.putFloat("max", 4F);
+            data.putInt("life", 250 + level.random.nextInt(250));
+            data.putDouble("posX", pos.getX() + 0.5);
+            data.putDouble("posZ", pos.getZ() + 0.5);
+            data.putDouble("posY", pos.getY() + 18);
+            com.hbm_m.particle.helper.ParticleEffectClient.effectNT(data);
         }
     }
 
@@ -132,11 +119,21 @@ public class MachineTowerSmallBlockEntity extends BaseMachineBlockEntity impleme
         return (index >= 0 && index < tanks.length) ? tanks[index] : tanks[0];
     }
 
+    /** Arbeitet gerade (Original: {@code waterTimer > 0}). */
     public boolean isCooling() {
-        return isCooling;
+        return waterTimer > 0;
+    }
+
+    public int getThroughput() {
+        return throughput;
     }
 
     // ═══════════════════════════ IFluidStandardTransceiverMK2 ════════════════════════════════
+
+    @Override
+    public boolean canConnect(net.minecraft.world.level.material.Fluid fluid, Direction fromDir) {
+        return fromDir != null;
+    }
 
     @Override
     public FluidTank[] getReceivingTanks() {
@@ -159,41 +156,39 @@ public class MachineTowerSmallBlockEntity extends BaseMachineBlockEntity impleme
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        for (int i = 0; i < tanks.length; i++) {
-            tanks[i].writeToNBT(tag, "tank_" + i);
-        }
-        tag.putBoolean("isCooling", isCooling);
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries);
+        // Original keys: "water" = input, "steam" = output
+        tanks[0].writeToNBT(tag, "water");
+        tanks[1].writeToNBT(tag, "steam");
+        tag.putByte("waterTimer", (byte) waterTimer);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
-        for (int i = 0; i < tanks.length; i++) {
-            tanks[i].readFromNBT(tag, "tank_" + i);
-        }
-        isCooling = tag.getBoolean("isCooling");
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
+        if (tag.contains("water")) tanks[0].readFromNBT(tag, "water");
+        else if (tag.contains("tank_0")) tanks[0].readFromNBT(tag, "tank_0");
+        if (tag.contains("steam")) tanks[1].readFromNBT(tag, "steam");
+        else if (tag.contains("tank_1")) tanks[1].readFromNBT(tag, "tank_1");
+        waterTimer = tag.getByte("waterTimer");
     }
+
+    @Override
+    protected void setupFluidCapability() {
+        setFluidHandler(new TowerSmallFluidHandler(this));
+    }
+
+    private AABB bb = null;
 
     //? if forge {
     @Override
-    protected void setupFluidCapability() {
-        fluidHandler = LazyOptional.of(() -> new TowerSmallFluidHandler(this));
-    }
-
-    @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.FLUID_HANDLER) return fluidHandler.cast();
-        return super.getCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        fluidHandler.invalidate();
-    }
     //?}
+    public AABB getRenderBoundingBox() {
+        if (bb == null) bb = new AABB(worldPosition.getX() - 2, worldPosition.getY(), worldPosition.getZ() - 2,
+                worldPosition.getX() + 3, worldPosition.getY() + 20, worldPosition.getZ() + 3);
+        return bb;
+    }
 
     @Override
     protected Component getDefaultName() {
@@ -212,7 +207,7 @@ public class MachineTowerSmallBlockEntity extends BaseMachineBlockEntity impleme
 
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
-        // No GUI - purely passive fluid-to-fluid converter.
+        // Original: no GUI
         return null;
     }
 }

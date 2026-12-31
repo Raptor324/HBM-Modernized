@@ -1,0 +1,19 @@
+{
+	"name": "Technetium",
+	"icon": [
+		"hbm:item.ingot_technetium",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.billet_technetium"
+		],
+		[
+			"hbm:item.ingot_technetium"
+		],
+		[
+			"hbm:item.nugget_technetium"
+		]
+	]
+}

@@ -1,0 +1,9 @@
+{
+	"name": "Basic Oil Processing",
+	"icon": [
+		"hbm:tile.machine_refinery",
+		1,
+		0
+	],
+	"trigger": []
+}

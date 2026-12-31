@@ -1,0 +1,15 @@
+{
+	"name": "Cholesterol Solution",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		108
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			108
+		]
+	]
+}

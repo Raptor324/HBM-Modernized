@@ -39,11 +39,14 @@ public class UpdateBatteryC2SPacket implements C2SPacket {
         context.queue(() -> {
             if (!(context.getPlayer() instanceof ServerPlayer player)) return;
 
-            BlockEntity be = player.level().getBlockEntity(msg.pos);
+            BlockEntity be = ModPacketHandler.blockEntityAt(player, msg.pos);
+            if (be == null || !com.hbm_m.inventory.menu.MenuReach.canReach(player, msg.pos, player.level().getBlockState(msg.pos))) return;
             if (be instanceof MachineBatteryBlockEntity battery) {
                 battery.handleButtonPress(msg.buttonId);
             } else if (be instanceof BatterySocketBlockEntity socket) {
                 socket.handleButtonPress(msg.buttonId);
+            } else if (be instanceof com.hbm_m.blockentity.machines.BatteryREDDBlockEntity redd) {
+                redd.handleButtonPress(msg.buttonId);
             }
         });
     }

@@ -44,6 +44,11 @@ public class AuxParticlePacket implements S2CPacket {
             if (mc.level == null) return;
 
             CompoundTag data = msg.nbt.copy();
+            var timeline = com.hbm_m.client.particle.ReplayEffects.sync();
+            if (timeline != null) {
+                int tick = timeline.consumeTick(msg.x, msg.y, msg.z);
+                if (tick >= 0) data.putInt("hbmReplayTick", tick);
+            }
             data.putDouble("posX", msg.x);
             data.putDouble("posY", msg.y);
             data.putDouble("posZ", msg.z);

@@ -10,9 +10,8 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
-//? if forge {
 import net.minecraftforge.items.SlotItemHandler;
-//?}
+import com.hbm_m.platform.ModItemStackHandler;
 
 public class MachineArcWelderMenu extends AbstractContainerMenu {
 
@@ -29,8 +28,8 @@ public class MachineArcWelderMenu extends AbstractContainerMenu {
         super(ModMenuTypes.ARC_WELDER_MENU.get(), id);
         this.blockEntity = be;
 
-        //? if forge {
-        var handler = be.getItemHandler();
+        // На клиенте тайл может отсутствовать (реплей Flashback) — подставляем пустую заглушку
+        var handler = be != null ? be.getItemHandler() : new ModItemStackHandler.Dummy(MACHINE_SLOTS);
         // ── Machine slots (0-7) ──────────────────────────────────────────────
         addSlot(new SlotItemHandler(handler, 0,  17, 36)); // Input 1
         addSlot(new SlotItemHandler(handler, 1,  35, 36)); // Input 2
@@ -40,9 +39,17 @@ public class MachineArcWelderMenu extends AbstractContainerMenu {
         });
         addSlot(new SlotItemHandler(handler, 4, 152, 72)); // Battery
         addSlot(new SlotItemHandler(handler, 5,  17, 63)); // Fluid-ID item
-        addSlot(new SlotItemHandler(handler, 6,  89, 63)); // Upgrade 1
-        addSlot(new SlotItemHandler(handler, 7, 107, 63)); // Upgrade 2
-        //?}
+        addSlot(new SlotItemHandler(handler, 6,  89, 63) { // Upgrade 1 (1:1 SlotUpgrade)
+            @Override public boolean mayPlace(ItemStack s) {
+                return s.getItem() instanceof com.hbm_m.item.industrial.ItemMachineUpgrade;
+            }
+        });
+        addSlot(new SlotItemHandler(handler, 7, 107, 63) { // Upgrade 2 (1:1 SlotUpgrade)
+            @Override public boolean mayPlace(ItemStack s) {
+                return s.getItem() instanceof com.hbm_m.item.industrial.ItemMachineUpgrade;
+            }
+        });
+
 
         // ── Player inventory (8-34) ──────────────────────────────────────────
         for (int row = 0; row < 3; row++)
@@ -62,15 +69,20 @@ public class MachineArcWelderMenu extends AbstractContainerMenu {
         BlockPos pos = buf.readBlockPos();
         BlockEntity be = inv.player.level().getBlockEntity(pos);
         if (be instanceof MachineArcWelderBlockEntity w) return w;
-        throw new IllegalStateException("No MachineArcWelderBlockEntity at " + pos);
+        // На клиенте тайл может отсутствовать (реплей Flashback) — не крашим пакет, возвращаем null.
+        // На сервере отсутствие тайла — реальный баг, поэтому там падаем как раньше.
+        if (inv.player.level().isClientSide) return null;
+        throw new MenuBlockEntityMissingException("No MachineArcWelderBlockEntity at " + pos);
     }
 
     public MachineArcWelderBlockEntity getBlockEntity() { return blockEntity; }
 
     @Override
     public boolean stillValid(Player player) {
-        return blockEntity.getLevel() == player.level()
-            && player.distanceToSqr(blockEntity.getBlockPos().getCenter()) <= 64;
+        if (blockEntity == null) {
+            return false; // тайл может отсутствовать на клиенте (реплей Flashback)
+        }
+        return MenuReach.stillValid(player, blockEntity);
     }
 
     // ── Shift-click routing ──────────────────────────────────────────────────
@@ -88,13 +100,18 @@ public class MachineArcWelderMenu extends AbstractContainerMenu {
             // From machine → player inventory
             if (!moveItemStackTo(stack, MACHINE_SLOTS, slots.size(), true)) return ItemStack.EMPTY;
         } else {
-            // From player inventory → machine
-            // Try battery slot first, then fluid-ID, then upgrades, then inputs
-            if (!moveItemStackTo(stack, 4, 5, false)   // battery
-             && !moveItemStackTo(stack, 5, 6, false)   // fluid-ID
-             && !moveItemStackTo(stack, 6, 8, false)   // upgrades
-             && !moveItemStackTo(stack, 0, 3, false))  // inputs
-                return ItemStack.EMPTY;
+            // From player inventory → machine (1:1 ContainerMachineArcWelder.transferStackInSlot)
+            if (result.getItem() instanceof com.hbm_m.api.item.IBatteryItem
+                    || result.is(com.hbm_m.item.ModItems.CREATIVE_BATTERY.get())
+                    || com.hbm_m.api.energy.ItemEnergyAccess.getHbmProvider(result).isPresent()) {
+                if (!moveItemStackTo(stack, 4, 5, false)) return ItemStack.EMPTY;
+            } else if (result.getItem() instanceof com.hbm_m.item.liquids.FluidIdentifierItem) {
+                if (!moveItemStackTo(stack, 5, 6, false)) return ItemStack.EMPTY;
+            } else if (result.getItem() instanceof com.hbm_m.item.industrial.ItemMachineUpgrade) {
+                if (!moveItemStackTo(stack, 6, 8, false)) return ItemStack.EMPTY;
+            } else {
+                if (!moveItemStackTo(stack, 0, 3, false)) return ItemStack.EMPTY;
+            }
         }
 
         if (stack.isEmpty()) slot.set(ItemStack.EMPTY);

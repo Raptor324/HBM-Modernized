@@ -5,6 +5,7 @@ import java.util.function.Supplier;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.hbm_m.api.fluids.IFluidConnectorBlock;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.MachineDerrickBlockEntity;
@@ -39,7 +40,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import dev.architectury.registry.menu.MenuRegistry;
 
-public class MachineDerrickBlock extends BaseEntityBlock implements IMultiblockController {
+public class MachineDerrickBlock extends BaseEntityBlock implements IMultiblockController, IFluidConnectorBlock {
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 
@@ -132,13 +133,67 @@ public class MachineDerrickBlock extends BaseEntityBlock implements IMultiblockC
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock()) && !level.isClientSide()) {
+            // The drill keeps a battery and upgrades: destroying the structure without dropping
+            // them deleted the contents.
+            com.hbm_m.block.MachineDrops.dropInventory(level, pos);
             structureHelper.destroyStructure(level, pos, state.getValue(FACING));
         }
         super.onRemove(state, level, pos, newState, isMoving);
     }
 
+    /** audit10: explosions on part cells route here via findCore as in the original. */
+    @Override
+    public boolean forwardPartExplosions() {
+        return true;
+    }
+
+    /**
+     * audit10: 1:1 {@code MachineOilWell.onBlockExploded} - the derrick is destroyed; if oil or gas remained in the
+     * tanks, it also explodes (VNT 15, resolution 24, no drops) with a large explosion cloud.
+     */
+    @Override
+    public void onBlockExploded(BlockState state, Level world, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        if (!(world.getBlockEntity(pos) instanceof MachineDerrickBlockEntity well)) {
+            super.onBlockExploded(state, world, pos, explosion);
+            return;
+        }
+
+        boolean filled = well.tanks[0].getFill() > 0 || well.tanks[1].getFill() > 0;
+
+        world.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        wasExploded(world, pos, explosion);
+
+        if (filled) {
+            well.tanks[0].setFill(0);
+            well.tanks[1].setFill(0);
+
+            com.hbm_m.explosion.vanillant.ExplosionVNT xnt = new com.hbm_m.explosion.vanillant.ExplosionVNT(world, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 15F);
+            xnt.setBlockAllocator(new com.hbm_m.explosion.vanillant.standard.BlockAllocatorStandard(24));
+            xnt.setBlockProcessor(new com.hbm_m.explosion.vanillant.standard.BlockProcessorStandard().setNoDrop());
+            xnt.setEntityProcessor(new com.hbm_m.explosion.vanillant.standard.EntityProcessorStandard());
+            xnt.setPlayerProcessor(new com.hbm_m.explosion.vanillant.standard.PlayerProcessorStandard());
+            xnt.explode();
+
+            if (world instanceof net.minecraft.server.level.ServerLevel server)
+                com.hbm_m.particle.helper.ExplosionCreator.composeEffect(server, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 10, 2F, 0.5F, 25F, 5, 8, 20, 0.75F, 1F, -2F, 150);
+        }
+    }
+
+    //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide());
+        return openMenu(state, level, pos, player, hand, hit);
+    }
+    //?} else {
+    /*@Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide());
+        return openMenu(state, level, pos, player, InteractionHand.MAIN_HAND, hit);
+    }
+    *///?}
+
+    private InteractionResult openMenu(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide()) {
             BlockEntity entity = level.getBlockEntity(pos);
             if (entity instanceof MenuProvider menuProvider) {
@@ -150,7 +205,8 @@ public class MachineDerrickBlock extends BaseEntityBlock implements IMultiblockC
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return structureHelper.generateShapeFromParts(state.getValue(FACING));
+        // w16b: core cell only (per-cell raycast like original); full machine outline: MultiblockOutlineForge
+        return structureHelper.getControllerCellShape(state.getValue(FACING));
     }
 
     @Override
@@ -180,5 +236,30 @@ public class MachineDerrickBlock extends BaseEntityBlock implements IMultiblockC
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);
+    }
+
+    //? if >1.20.1 {
+    /*public static final com.mojang.serialization.MapCodec<MachineDerrickBlock> CODEC = simpleCodec(MachineDerrickBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.BaseEntityBlock> codec() {
+        return CODEC;
+    }
+    *///?}
+
+    // Verbatim port of the original MachineOilWell.getAllPorts.
+    @Override
+    public int[][] getAllPorts(Direction facing) {
+        return rotatePorts(new int[][] {
+            {0, 0, 0, Direction.EAST.get3DDataValue()},
+            {0, 0, 0, Direction.WEST.get3DDataValue()},
+            {0, 0, 0, Direction.SOUTH.get3DDataValue()},
+            {0, 0, 0, Direction.NORTH.get3DDataValue()}
+        }, facing);
+    }
+
+    @Override
+    public boolean canConnect(net.minecraft.world.level.material.Fluid fluid, net.minecraft.world.level.LevelReader level, BlockPos pos, Direction dir) {
+        return dir != Direction.UP;
     }
 }

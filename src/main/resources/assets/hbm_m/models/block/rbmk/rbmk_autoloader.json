@@ -1,12 +1,11 @@
-﻿{
-  "parent": "minecraft:block/cube",
+{
+  "loader": "hbm_m:machine_parts_loader",
+  "model": "hbm_m:models/rbmk/models/autoloader.obj",
+  "flip_v": true,
+  "render_type": "minecraft:solid",
   "textures": {
-    "down":  "hbm_m:block/rbmk/rbmk_blank_top",
-    "up":    "hbm_m:block/rbmk/rbmk_blank_top",
-    "north": "hbm_m:block/rbmk/rbmk_blank_side",
-    "south": "hbm_m:block/rbmk/rbmk_blank_side",
-    "east":  "hbm_m:block/rbmk/rbmk_blank_side",
-    "west":  "hbm_m:block/rbmk/rbmk_blank_side",
-    "particle": "hbm_m:block/rbmk/rbmk_blank_side"
-  }
+    "particle": "hbm_m:block/machine/rbmk_autoloader",
+    "default": "hbm_m:block/machine/rbmk_autoloader"
+  },
+  "transform": { "translation": [0, 0, 0] }
 }

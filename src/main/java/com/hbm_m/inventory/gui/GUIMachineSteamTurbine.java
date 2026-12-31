@@ -1,4 +1,5 @@
 package com.hbm_m.inventory.gui;
+import com.hbm_m.client.GuiCompat;
 
 import com.hbm_m.blockentity.machines.MachineSteamTurbineBlockEntity;
 import com.hbm_m.inventory.fluid.ModFluids;
@@ -13,7 +14,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.material.Fluid;
-
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+@OnlyIn(Dist.CLIENT)
 public class GUIMachineSteamTurbine extends GuiInfoScreen<MachineSteamTurbineMenu> {
 
     private static final ResourceLocation TEXTURE =
@@ -33,6 +36,8 @@ public class GUIMachineSteamTurbine extends GuiInfoScreen<MachineSteamTurbineMen
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         guiGraphics.blit(TEXTURE, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight);
+        // тайл может отсутствовать в реплее Flashback
+        if (turbine == null) return;
 
         Fluid inputFluid = turbine.getTanks()[0].getTankType();
         if (isSameFluid(inputFluid, ModFluids.STEAM.getSource())) {
@@ -54,8 +59,8 @@ public class GUIMachineSteamTurbine extends GuiInfoScreen<MachineSteamTurbineMen
             drawInfoPanel(guiGraphics, -16, 68, PanelType.LARGE_RED_EXCLAMATION);
         }
 
-        turbine.getTanks()[0].renderTank(guiGraphics, this.leftPos + 62, this.topPos + 69, 16, 52);
-        turbine.getTanks()[1].renderTank(guiGraphics, this.leftPos + 134, this.topPos + 69, 16, 52);
+        turbine.getTanks()[0].renderTank(guiGraphics, this.leftPos + 62, this.topPos + 17, 16, 52);
+        turbine.getTanks()[1].renderTank(guiGraphics, this.leftPos + 134, this.topPos + 17, 16, 52);
     }
 
     @Override
@@ -67,9 +72,11 @@ public class GUIMachineSteamTurbine extends GuiInfoScreen<MachineSteamTurbineMen
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics);
+        GuiCompat.renderBackground(this, guiGraphics, mouseX, mouseY, partialTick);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
 
+        // тайл может отсутствовать в реплее Flashback
+        if (turbine != null) {
         FluidTank[] tanks = turbine.getTanks();
         tanks[0].renderTankInfo(guiGraphics, this.font, mouseX, mouseY, this.leftPos + 62, this.topPos + 17, 16, 52);
         tanks[1].renderTankInfo(guiGraphics, this.font, mouseX, mouseY, this.leftPos + 134, this.topPos + 17, 16, 52);
@@ -83,6 +90,7 @@ public class GUIMachineSteamTurbine extends GuiInfoScreen<MachineSteamTurbineMen
                     -16, 68, 16, 16,
                     mouseX, mouseY,
                     Component.literal("Error: Invalid fluid!"));
+        }
         }
 
         this.renderTooltip(guiGraphics, mouseX, mouseY);

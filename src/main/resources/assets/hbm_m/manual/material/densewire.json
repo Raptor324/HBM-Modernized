@@ -1,0 +1,15 @@
+{
+	"name": "Dense Wire",
+	"icon": [
+		"hbm:item.wire_dense",
+		1,
+		7900
+	],
+	"trigger": [
+		[
+			"hbm:item.wire_dense",
+			1,
+			32767
+		]
+	]
+}

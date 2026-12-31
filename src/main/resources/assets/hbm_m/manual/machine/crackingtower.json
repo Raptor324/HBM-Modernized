@@ -1,0 +1,13 @@
+{
+	"name": "Catalytic Cracking Tower",
+	"icon": [
+		"hbm:tile.machine_catalytic_cracker",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_catalytic_cracker"
+		]
+	]
+}

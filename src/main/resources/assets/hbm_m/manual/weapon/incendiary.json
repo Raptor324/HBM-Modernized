@@ -1,0 +1,20 @@
+{
+	"name": "Incendiary Munitions",
+	"icon": [
+		"hbm:item.ammo_standard",
+		1,
+		61
+	],
+	"trigger": [
+		[
+			"hbm:item.ammo_standard",
+			1,
+			56
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			61
+		]
+	]
+}

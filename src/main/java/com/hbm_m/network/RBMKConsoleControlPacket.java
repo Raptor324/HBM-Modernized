@@ -5,6 +5,7 @@ import com.hbm_m.blockentity.machines.MachineRbmkConsoleBlockEntity;
 import dev.architectury.networking.NetworkManager.PacketContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.util.Mth;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -23,6 +24,7 @@ public class RBMKConsoleControlPacket implements C2SPacket {
     public static final int ACTION_CYCLE_SCREEN   = 3;
     public static final int ACTION_SET_ORIGIN     = 4;
     public static final int ACTION_ASSIGN_SCREEN  = 5;
+    public static final int ACTION_COMPRESSOR     = 6;
 
     private final BlockPos consolePos;
     private final int      action;
@@ -44,7 +46,9 @@ public class RBMKConsoleControlPacket implements C2SPacket {
         int     action  = buf.readByte();
         double  dVal    = buf.readDouble();
         int     iVal    = buf.readInt();
-        int     len     = buf.readInt();
+        // Clamp before allocating: the length is client-chosen and this runs on the netty thread,
+        // so an unbounded readInt() lets a crafted packet request a multi-gigabyte array.
+        int     len     = Mth.clamp(buf.readInt(), 0, MachineRbmkConsoleBlockEntity.AREA);
         int[]   sel     = new int[len];
         for (int i = 0; i < len; i++) sel[i] = buf.readInt();
         return new RBMKConsoleControlPacket(pos, action, dVal, iVal, sel);
@@ -63,7 +67,11 @@ public class RBMKConsoleControlPacket implements C2SPacket {
     public static void handle(RBMKConsoleControlPacket pkt, PacketContext ctx) {
         ctx.queue(() -> {
             if (!(ctx.getPlayer() instanceof ServerPlayer player)) return;
-            if (player.level().getBlockEntity(pkt.consolePos) instanceof MachineRbmkConsoleBlockEntity console) {
+            if (pkt.action == ACTION_SET_ORIGIN) return;
+            if (ModPacketHandler.blockEntityAt(player, pkt.consolePos) instanceof MachineRbmkConsoleBlockEntity console) {
+                // hasPermission: lengthVector() < 20 (original NBTControlPacket ->
+                // TileEntityRBMKConsole#hasPermission)
+                if (player.distanceToSqr(pkt.consolePos.getX(), pkt.consolePos.getY(), pkt.consolePos.getZ()) > 400.0D) return;
                 console.handleControl(player.serverLevel(), pkt.action, pkt.doubleVal, pkt.intVal, pkt.selectedIndices);
             }
         });
@@ -94,6 +102,12 @@ public class RBMKConsoleControlPacket implements C2SPacket {
     public static void sendAssignScreen(BlockPos pos, int screenId, int[] selected) {
         ModPacketHandler.sendToServer(ModPacketHandler.RBMK_CONSOLE_CONTROL,
             new RBMKConsoleControlPacket(pos, ACTION_ASSIGN_SCREEN, 0, screenId, selected));
+    }
+
+    /** CE's "compressor" control: steps the steam grade of every selected boiler channel. */
+    public static void sendCompressor(BlockPos pos, int[] selected) {
+        ModPacketHandler.sendToServer(ModPacketHandler.RBMK_CONSOLE_CONTROL,
+            new RBMKConsoleControlPacket(pos, ACTION_COMPRESSOR, 0, 0, selected));
     }
 
     public static void sendSetOrigin(BlockPos consolePos, BlockPos origin) {

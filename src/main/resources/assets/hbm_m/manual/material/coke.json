@@ -1,0 +1,15 @@
+{
+	"name": "Coke",
+	"icon": [
+		"hbm:item.coke",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.coke",
+			1,
+			32767
+		]
+	]
+}

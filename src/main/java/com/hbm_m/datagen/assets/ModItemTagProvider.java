@@ -6,17 +6,18 @@ import com.hbm_m.item.tags_and_tiers.ModTags;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.NotNull;
 
+import com.hbm_m.block.ModBlocks;
 import com.hbm_m.item.ModItems;
-import com.hbm_m.item.tags_and_tiers.ModIngots;
-import com.hbm_m.item.tags_and_tiers.ModPowders;
+import com.hbm_m.item.PartTabMetaItems;
+import com.hbm_m.item.material.MaterialShape;
+import com.hbm_m.item.material.ModMaterialItems;
+import com.hbm_m.item.material.ModMaterials;
 import com.hbm_m.lib.RefStrings;
 
-import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.ItemTagsProvider;
-import net.minecraft.data.tags.TagsProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
@@ -34,120 +35,70 @@ public class ModItemTagProvider extends ItemTagsProvider {
         super(packOutput, lookupProvider, blockTagsProvider, RefStrings.MODID, existingFileHelper);
     }
 
+    private void resource(String family, String material, Item item) {
+        tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", family))).add(item);
+        tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", family + "/" + material))).add(item);
+    }
+
+    private void materialTags() {
+        for (ModMaterials mat : ModMaterials.values()) {
+            String id = mat.getId();
+            if (mat.has(MaterialShape.INGOT)) resource("ingots", id, ModMaterialItems.item(mat, MaterialShape.INGOT));
+            if (mat.has(MaterialShape.NUGGET)) resource("nuggets", id, ModMaterialItems.item(mat, MaterialShape.NUGGET));
+            if (mat.has(MaterialShape.PLATE)) resource("plates", id, ModMaterialItems.item(mat, MaterialShape.PLATE));
+            // One fine wire is 9 material units, versus 72 for a dense wire or ingot.
+            if (mat.has(MaterialShape.WIRE)) {
+                resource("wires_fine", mat == ModMaterials.ALUMINIUM ? "aluminum" : id,
+                        ModMaterialItems.item(mat, MaterialShape.WIRE));
+            }
+            if (mat.has(MaterialShape.POWDER)) {
+                Item powder = ModMaterialItems.item(mat, MaterialShape.POWDER);
+                resource("powders", id, powder);
+                // Only interchangeable full portions. Keep nuclear materials and process intermediates local.
+                switch (mat) {
+                    case STEEL, ALUMINUM, LEAD, TITANIUM, COBALT, TUNGSTEN, BERYLLIUM, BISMUTH,
+                            NEODYMIUM, NIOBIUM, CERIUM, CADMIUM, ZIRCONIUM, BORON, SELENIUM, CALCIUM,
+                            IRON, COAL, GOLD, COPPER, DIAMOND, EMERALD, LAPIS, QUARTZ, LITHIUM,
+                            LIMESTONE, ASBESTOS, AUSTRALIUM -> resource("dusts", id, powder);
+                    default -> { }
+                }
+            }
+            if (mat.has(MaterialShape.POWDER_TINY)) {
+                tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "powders/" + id + "/tiny")))
+                        .add(ModMaterialItems.item(mat, MaterialShape.POWDER_TINY));
+            }
+        }
+        tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "powders")))
+                .add(ModItems.DUST.get(), ModItems.DUST_TINY.get());
+        resource("dusts", "sulfur", ModItems.SULFUR.get());
+        resource("dusts", "fluorite", ModItems.FLUORITE.get());
+        resource("dusts", "potassium_nitrate", ModItems.NITER.get());
+        resource("dusts", "lignite", ModItems.LIGNITE_POWDER.get());
+        resource("dusts", "coltan", ModItems.POWDER_COLTAN.get());
+        resource("gems", "lignite", ModItems.LIGNITE.get());
+        resource("gems", "volcanic", ModItems.GEM_VOLCANIC.get());
+        resource("gems", "coal_coke", ModItems.COAL_COKE.get());
+        resource("raw_materials", "aluminum", ModItems.ALUMINUM_RAW.get());
+        resource("raw_materials", "beryllium", ModItems.BERYLLIUM_RAW.get());
+        resource("raw_materials", "cobalt", ModItems.COBALT_RAW.get());
+        resource("raw_materials", "lead", ModItems.LEAD_RAW.get());
+        resource("raw_materials", "titanium", ModItems.TITANIUM_RAW.get());
+        resource("raw_materials", "tungsten", ModItems.TUNGSTEN_RAW.get());
+
+        // Enriched bedrock products are not mined blocks and must not be unified with them.
+        var enriched = tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "enriched_ores")));
+        for (var entry : PartTabMetaItems.entries()) {
+            if (entry.id.startsWith("ore_enriched_")) enriched.add(PartTabMetaItems.get(entry.id).get());
+        }
+    }
+
     @Override
     protected void addTags(@NotNull HolderLookup.Provider provider) {
-
-        //  АВТОМАТИЧЕСКАЯ ГЕНЕРАЦИЯ ТЕГОВ ДЛЯ СЛИТКОВ
-        //? if fabric && < 1.21.1 {
-        /*TagsProvider.TagAppender<Item> ingotsTagBuilder = this.tag(ItemTags.create(new ResourceLocation("forge", "ingots")));
-        *///?} else {
-                TagsProvider.TagAppender<Item> ingotsTagBuilder = this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ingots")));
-        //?}
-
-
-        for (ModIngots ingot : ModIngots.values()) {
-            RegistrySupplier<Item> ingotObject = ModItems.getIngot(ingot);
-            //  ПРОВЕРКА НА NULL И НА РЕГИСТРАЦИЮ
-            if (ingotObject != null && ingotObject.isPresent()) {
-                String ingotName = ingot.getName();
-                //? if fabric && < 1.21.1 {
-                /*this.tag(ItemTags.create(new ResourceLocation("forge", "ingots/" + ingotName)))
-                        .add(ingotObject.get());
-                *///?} else {
-                                this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ingots/" + ingotName)))
-                        .add(ingotObject.get());
-                //?}
-
-                ingotsTagBuilder.add(ingotObject.getKey());
-            }
+        materialTags();
+        for (String path : CommonResourceTags.create().keySet()) {
+            ResourceLocation id = ResourceLocation.fromNamespaceAndPath("forge", path);
+            copy(BlockTags.create(id), ItemTags.create(id));
         }
-
-        //  АВТОМАТИЧЕСКАЯ ГЕНЕРАЦИЯ ТЕГОВ ДЛЯ ПОРОШКОВ
-        //? if fabric && < 1.21.1 {
-        /*TagsProvider.TagAppender<Item> powdersTagBuilder = this.tag(ItemTags.create(new ResourceLocation("forge", "powders")));
-        *///?} else {
-                TagsProvider.TagAppender<Item> powdersTagBuilder = this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "powders")));
-        //?}
-
-
-        for (ModPowders powder : ModPowders.values()) {
-            RegistrySupplier<Item> powderObject = ModItems.getPowders(powder);
-            //  ПОЛНАЯ ПРОВЕРКА - ИСПРАВЛЕНА ОСНОВНАЯ ОШИБКА!
-            if (powderObject != null && powderObject.isPresent()) {
-                String powderName = powder.getName();
-                //? if fabric && < 1.21.1 {
-                /*this.tag(ItemTags.create(new ResourceLocation("forge", "powders/" + powderName)))
-                        .add(powderObject.get());
-                *///?} else {
-                                this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "powders/" + powderName)))
-                        .add(powderObject.get());
-                //?}
-
-                powdersTagBuilder.add(powderObject.getKey());
-            }
-        }
-
-        //  ПОРОШКИ ИЗ СЛИТКОВ
-        for (ModIngots ingot : ModIngots.values()) {
-            RegistrySupplier<Item> powderObject = ModItems.getPowder(ingot);
-            if (powderObject != null && powderObject.isPresent()) {  //  ДОБАВЛЕНА ПРОВЕРКА isPresent()
-                //? if fabric && < 1.21.1 {
-                /*this.tag(ItemTags.create(new ResourceLocation("forge", "powders/" + ingot.getName())))
-                        .add(powderObject.get());
-                *///?} else {
-                                this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "powders/" + ingot.getName())))
-                        .add(powderObject.get());
-                //?}
-
-                powdersTagBuilder.add(powderObject.getKey());
-            }
-
-            //  МАЛЕНЬКИЕ ПОРОШКИ С ПРОВЕРКОЙ
-            ModItems.getTinyPowder(ingot).ifPresent(tiny -> {
-                if (tiny != null && tiny.isPresent()) {  //  ДОПОЛНИТЕЛЬНАЯ ПРОВЕРКА
-                    //? if fabric && < 1.21.1 {
-                    /*this.tag(ItemTags.create(new ResourceLocation("forge", "powders/" + ingot.getName() + "/tiny")))
-                            .add(tiny.get());
-                    *///?} else {
-                                        this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "powders/" + ingot.getName() + "/tiny")))
-                            .add(tiny.get());
-                    //?}
-
-                }
-            });
-        }
-
-        //  БАЗОВЫЕ ПОРОШКИ (всегда существуют)
-        powdersTagBuilder.add(ModItems.DUST.getKey());
-        powdersTagBuilder.add(ModItems.DUST_TINY.getKey());
-
-
-        // АВТОМАТИЧЕСКОЕ КОПИРОВАНИЕ ТЕГОВ ИЗ БЛОКОВ
-        //? if fabric && < 1.21.1 {
-        /*this.copy(BlockTags.create(new ResourceLocation("forge", "storage_blocks/uranium")),
-                ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "storage_blocks/uranium")));
-        *///?} else {
-                this.copy(BlockTags.create(ResourceLocation.fromNamespaceAndPath("forge", "storage_blocks/uranium")),
-                ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "storage_blocks/uranium")));
-        //?}
-
-        //? if fabric && < 1.21.1 {
-        /*this.copy(BlockTags.create(new ResourceLocation("forge", "storage_blocks/plutonium")),
-                ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "storage_blocks/plutonium")));
-        *///?} else {
-                this.copy(BlockTags.create(ResourceLocation.fromNamespaceAndPath("forge", "storage_blocks/plutonium")),
-                ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "storage_blocks/plutonium")));
-        //?}
-
-        //? if fabric && < 1.21.1 {
-        /*this.copy(BlockTags.create(new ResourceLocation("forge", "ores/uranium")),
-                ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/uranium")));
-        *///?} else {
-                this.copy(BlockTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/uranium")),
-                ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ores/uranium")));
-        //?}
-
-
 
         this.tag(ModTags.Items.SLABS_HARD)
                 .add(Items.STONE_SLAB)
@@ -193,10 +144,18 @@ public class ModItemTagProvider extends ItemTagsProvider {
 
         this.tag(ModTags.Items.BLADES)
                 .add(ModItems.BLADE_STEEL.get())
-                .add(ModItems.BLADE_TITANIUM.get())
                 .add(ModItems.BLADE_ALLOY.get())
                 .add(ModItems.BLADE_TEST.get());
         // ТЕГИ ДЛЯ ШТАМПОВ ПРЕССА
+
+        // Alle Flach-Stempel (StampType.FLAT im Original)
+        this.tag(ModTags.Items.STAMPS_FLAT)
+                .add(ModItems.STAMP_STONE_FLAT.get())
+                .add(ModItems.STAMP_IRON_FLAT.get())
+                .add(ModItems.STAMP_STEEL_FLAT.get())
+                .add(ModItems.STAMP_TITANIUM_FLAT.get())
+                .add(ModItems.STAMP_OBSIDIAN_FLAT.get())
+                .add(ModItems.STAMP_DESH_FLAT.get());
 
         // Все штампы пластин
         this.tag(ModTags.Items.STAMPS_PLATE)
@@ -209,8 +168,8 @@ public class ModItemTagProvider extends ItemTagsProvider {
 
         // Rubber Bars
         this.tag(ModTags.Items.RUBBER_BAR)
-                .add(ModItems.getIngot(ModIngots.BIORUBBER).get())
-                .add(ModItems.getIngot(ModIngots.RUBBER).get());
+                .add(ModMaterialItems.item(ModMaterials.BIORUBBER, MaterialShape.INGOT))
+                .add(ModMaterialItems.item(ModMaterials.RUBBER, MaterialShape.INGOT));
 
         this.tag(ZIRNOX_RODS)
                 .add(ModItems.ROD_ZIRNOX_LES_FUEL.get())
@@ -351,53 +310,79 @@ public class ModItemTagProvider extends ItemTagsProvider {
 
         this.tag(ItemTags.TRIMMABLE_ARMOR)
         .add(ModItems.ALLOY_HELMET.get(),
-                ModItems.ALLOY_CHESTPLATE.get(),
-                ModItems.ALLOY_LEGGINGS.get(),
+                ModItems.ALLOY_PLATE.get(),
+                ModItems.ALLOY_LEGS.get(),
                 ModItems.TITANIUM_HELMET.get(),
-                ModItems.TITANIUM_CHESTPLATE.get(),
-                ModItems.TITANIUM_LEGGINGS.get(),
+                ModItems.TITANIUM_PLATE.get(),
+                ModItems.TITANIUM_LEGS.get(),
                 ModItems.TITANIUM_BOOTS.get(),
                 ModItems.STEEL_HELMET.get(),
-                ModItems.STEEL_CHESTPLATE.get(),
-                ModItems.STEEL_LEGGINGS.get(),
+                ModItems.STEEL_PLATE.get(),
+                ModItems.STEEL_LEGS.get(),
                 ModItems.STEEL_BOOTS.get(),
                 ModItems.HAZMAT_HELMET.get(),
-                ModItems.HAZMAT_CHESTPLATE.get(),
-                ModItems.HAZMAT_LEGGINGS.get(),
+                ModItems.HAZMAT_PLATE.get(),
+                ModItems.HAZMAT_LEGS.get(),
                 ModItems.HAZMAT_BOOTS.get(),
                 ModItems.SECURITY_HELMET.get(),
-                ModItems.SECURITY_CHESTPLATE.get(),
-                ModItems.SECURITY_LEGGINGS.get(),
+                ModItems.SECURITY_PLATE.get(),
+                ModItems.SECURITY_LEGS.get(),
                 ModItems.SECURITY_BOOTS.get(),
                 ModItems.AJR_HELMET.get(),
-                ModItems.AJR_CHESTPLATE.get(),
-                ModItems.AJR_LEGGINGS.get(),
+                ModItems.AJR_PLATE.get(),
+                ModItems.AJR_LEGS.get(),
                 ModItems.AJR_BOOTS.get(),
                 ModItems.STARMETAL_HELMET.get(),
-                ModItems.STARMETAL_CHESTPLATE.get(),
-                ModItems.STARMETAL_LEGGINGS.get(),
+                ModItems.STARMETAL_PLATE.get(),
+                ModItems.STARMETAL_LEGS.get(),
                 ModItems.STARMETAL_BOOTS.get(),
                 ModItems.ASBESTOS_HELMET.get(),
-                ModItems.ASBESTOS_CHESTPLATE.get(),
-                ModItems.ASBESTOS_LEGGINGS.get(),
+                ModItems.ASBESTOS_PLATE.get(),
+                ModItems.ASBESTOS_LEGS.get(),
                 ModItems.ASBESTOS_BOOTS.get(),
                 ModItems.COBALT_HELMET.get(),
-                ModItems.COBALT_CHESTPLATE.get(),
-                ModItems.COBALT_LEGGINGS.get(),
+                ModItems.COBALT_PLATE.get(),
+                ModItems.COBALT_LEGS.get(),
                 ModItems.COBALT_BOOTS.get(),
                 ModItems.ALLOY_BOOTS.get());
 
-        // Vanilla jukebox accepts only items in this tag (1.20.1)
+        // Vanilla jukebox accepts only items in this tag (1.20.1). JukeboxBlockEntity.setItem
+        // skips storing, setting HAS_RECORD and startPlaying() entirely when the stack is not
+        // tagged - while RecordItem.useOn shrinks the held stack regardless. An untagged disc is
+        // therefore silently destroyed on insertion, so every disc MUST be listed here.
         this.tag(ItemTags.MUSIC_DISCS)
-                .add(ModItems.MUSIC_DISC_BUNKER.get());
+                .add(ModItems.MUSIC_DISC_BUNKER.get())
+                .add(ModItems.MUSIC_DISC_GLASS.get())
+                .add(ModItems.MUSIC_DISC_CH.get());
+
+        // Fences
+        this.tag(ItemTags.FENCES)
+                .add(ModBlocks.FENCE_METAL.get().asItem())
+                .add(ModBlocks.FENCE_METAL_POST.get().asItem());
+        this.tag(Tags.Items.FENCES)
+                .add(ModBlocks.FENCE_METAL.get().asItem())
+                .add(ModBlocks.FENCE_METAL_POST.get().asItem());
 
         // Forge dye tags used by assembler recipes (JEI + crafting)
         this.tag(Tags.Items.DYES_GREEN).add(Items.GREEN_DYE);
         this.tag(Tags.Items.DYES_RED).add(Items.RED_DYE);
         this.tag(Tags.Items.DYES_BLACK).add(Items.BLACK_DYE);
         this.tag(Tags.Items.DYES_WHITE).add(Items.WHITE_DYE);
-        this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "wires_fine/lead")))
-                .add(ModItems.WIRE_CARBON.get());
+        // Химические красители и мелки: ванильные теги minecraft:<color>_dyes, чтобы их
+        // принимали ванильные/модовые рецепты красителей (16 цветов EnumChemDye оригинала).
+        String[][] dyeColors = {
+                {"black", "black"}, {"red", "red"}, {"green", "green"}, {"brown", "brown"},
+                {"blue", "blue"}, {"purple", "purple"}, {"cyan", "cyan"}, {"silver", "light_gray"},
+                {"gray", "gray"}, {"pink", "pink"}, {"lime", "lime"}, {"yellow", "yellow"},
+                {"lightblue", "light_blue"}, {"magenta", "magenta"}, {"orange", "orange"}, {"white", "white"},
+        };
+        for (String[] dc : dyeColors) {
+            Item chemical = com.hbm_m.item.PartTabMetaItems.itemOrNull("chemical_dye_" + dc[0]);
+            Item crayonItem = com.hbm_m.item.PartTabMetaItems.itemOrNull("crayon_" + dc[0]);
+            var builder = this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("minecraft", dc[1] + "_dyes")));
+            if (chemical != null) builder.add(chemical);
+            if (crayonItem != null) builder.add(crayonItem);
+        }
     }
 }
 //?}

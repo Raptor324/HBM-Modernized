@@ -1,0 +1,67 @@
+package com.hbm_m.mixin.client;
+
+import com.hbm_m.compat.create.GlueOutlineCompat;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+
+/**
+ * Визуальное выделение полного мультиблока HBM при выделении МЕДОКЛЕЕМ
+ * (simulated / Create Aeronautics).
+ *
+ * <p><b>Проблема:</b> у медоклея нет кластерного выделения как у супер-клея
+ * Create — {@code HoneyGlueClientHandler.renderSelection} рисует единственный
+ * AABB между первым и вторым кликом. Если игрок накрыл боксом только часть
+ * мультиблока, рамка показывает ровно этот бокс, а остальные части и контроллер
+ * никак не подсвечиваются — игрок не видит, что при сборке (благодаря
+ * {@code SubLevelAssembleExpansionMixin}) физичной станет вся структура.
+ *
+ * <p><b>Решение:</b> на TAIL {@code clientTick}, пока идёт выделение
+ * ({@code selectedPos != null}), собираем части мультиблоков HBM внутри
+ * выделяемого бокса и дорисовываем их полный кластер через родной аутлайнер
+ * (рефлексивно, см. {@link GlueOutlineCompat}). Сам бокс медоклея рисует
+ * simulated как раньше — мы только ДОБАВЛЯЕМ подсветку остальных частей.
+ *
+ * <p>Таргет строкой: без simulated класс не загружается и mixin не применяется.
+ */
+@Pseudo
+@Mixin(targets = "dev.simulated_team.simulated.content.entities.honey_glue.HoneyGlueClientHandler", remap = false)
+public abstract class HoneyGlueSelectionExpansionMixin {
+
+    /** Не null только в состоянии BINDING (между первым и вторым кликом). */
+    @Shadow
+    private BlockPos selectedPos;
+
+    @Inject(method = "clientTick", at = @At("TAIL"), remap = false, require = 0)
+    private void hbm_m$drawFullMultiblockCluster(Level level, LocalPlayer player, CallbackInfo ci) {
+        if (selectedPos == null) {
+            return; // Нет активного выделения.
+        }
+        try {
+            Minecraft mc = Minecraft.getInstance();
+            if (!(mc.hitResult instanceof BlockHitResult bhr)) {
+                return;
+            }
+            ClientLevel clientLevel = mc.level;
+            if (clientLevel == null) {
+                return;
+            }
+
+            GlueOutlineCompat.showMultiblockClusterIn(clientLevel, selectedPos, bhr.getBlockPos());
+        } catch (Throwable ignored) {
+            // Подсветка не должна ломать выделение медоклеем.
+        }
+    }
+}

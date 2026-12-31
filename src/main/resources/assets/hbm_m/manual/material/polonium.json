@@ -1,0 +1,19 @@
+{
+	"name": "Polonium-210",
+	"icon": [
+		"hbm:item.billet_polonium",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_polonium"
+		],
+		[
+			"hbm:item.billet_polonium"
+		],
+		[
+			"hbm:item.nugget_polonium"
+		]
+	]
+}

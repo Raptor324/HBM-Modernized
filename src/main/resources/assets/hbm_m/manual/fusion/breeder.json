@@ -1,0 +1,13 @@
+{
+	"name": "Fusion Reactor Breeding Chamber",
+	"icon": [
+		"hbm:tile.fusion_breeder",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.fusion_breeder"
+		]
+	]
+}

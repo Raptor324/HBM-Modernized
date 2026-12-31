@@ -3,11 +3,11 @@ package com.hbm_m.api.energy;
 import com.hbm_m.capability.ModCapabilities;
 import com.hbm_m.interfaces.IEnergyProvider;
 import com.hbm_m.interfaces.IEnergyReceiver;
-import com.hbm_m.powerarmor.ModArmorFSBPowered;
 import com.hbm_m.platform.PlatformHooks;
 
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
+import com.hbm_m.platform.StackNbt;
 //? if forge {
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
@@ -23,6 +23,7 @@ import org.jetbrains.annotations.Nullable;
  * Совместим с Forge Energy через LongEnergyWrapper.
  */
 
+// neo-pendant: ModCapabilities.registerBatteryItemCaps (RegisterCapabilitiesEvent, Item-Capabilities)
 //? if forge {
 public class EnergyCapabilityProvider implements ICapabilityProvider {
     private final LazyOptional<ItemEnergyStorage> storage;
@@ -34,14 +35,14 @@ public class EnergyCapabilityProvider implements ICapabilityProvider {
     @NotNull
     @Override
     public <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ModCapabilities.HBM_ENERGY_PROVIDER && storage.resolve().map(ItemEnergyStorage::canExtract).orElse(false)) {
+        if (cap == ModCapabilities.HBM_ENERGY_PROVIDER && storage.resolve().map(s -> s.getProvideSpeed() > 0).orElse(false)) {
             return storage.cast();
         }
-        if (cap == ModCapabilities.HBM_ENERGY_RECEIVER && storage.resolve().map(ItemEnergyStorage::canReceive).orElse(false)) {
+        if (cap == ModCapabilities.HBM_ENERGY_RECEIVER && storage.resolve().map(s -> s.getReceiveSpeed() > 0).orElse(false)) {
             return storage.cast();
         }
         if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY) {
-            return storage.lazyMap(s -> new LongEnergyWrapper(s, LongEnergyWrapper.BitMode.LOW)).cast();
+            return storage.lazyMap(s -> new LongEnergyWrapper(s)).cast();
         }
 
         return LazyOptional.empty();
@@ -66,11 +67,11 @@ public class EnergyCapabilityProvider implements ICapabilityProvider {
         }
 
         private boolean isPoweredArmor() {
-            return stack.getItem() instanceof ModArmorFSBPowered;
+            return stack.getItem() instanceof com.hbm_m.api.item.IBatteryItem;
         }
 
-        private ModArmorFSBPowered poweredArmor() {
-            return (ModArmorFSBPowered) stack.getItem();
+        private com.hbm_m.api.item.IBatteryItem poweredArmor() {
+            return (com.hbm_m.api.item.IBatteryItem) stack.getItem();
         }
 
         @Override
@@ -78,7 +79,10 @@ public class EnergyCapabilityProvider implements ICapabilityProvider {
             if (isPoweredArmor()) {
                 return poweredArmor().getCharge(stack);
             }
-            return PlatformHooks.getLong(stack, "energy");
+            if (stack.getItem() instanceof com.hbm_m.item.fekal_electric.ModBatteryItem) {
+                return com.hbm_m.item.fekal_electric.ModBatteryItem.getEnergy(stack);
+            }
+            return StackNbt.getLong(stack, "energy");
         }
 
         @Override
@@ -88,7 +92,7 @@ public class EnergyCapabilityProvider implements ICapabilityProvider {
             if (isPoweredArmor()) {
                 poweredArmor().setCharge(stack, clamped);
             } else {
-                PlatformHooks.putLong(stack, "energy", clamped);
+                StackNbt.putLong(stack, "energy", clamped);
             }
         }
 

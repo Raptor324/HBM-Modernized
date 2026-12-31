@@ -1,0 +1,15 @@
+{
+	"name": "Starmetal Bullet",
+	"icon": [
+		"hbm:item.ammo_standard",
+		1,
+		94
+	],
+	"trigger": [
+		[
+			"hbm:item.ammo_standard",
+			1,
+			94
+		]
+	]
+}

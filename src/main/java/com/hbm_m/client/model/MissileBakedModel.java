@@ -14,14 +14,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-//? if forge {
 import net.minecraftforge.client.model.data.ModelData;
-//?}
 import org.jetbrains.annotations.Nullable;
-
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 /**
  * Baked missile mesh for inventory / BER / entity VBO paths. World chunk mesh is skipped (VBO only).
  */
+@OnlyIn(Dist.CLIENT)
 public class MissileBakedModel extends AbstractMultipartBakedModel implements AbstractMultipartBakedModel.PartNamesProvider {
 
     private final String[] partNames;
@@ -82,15 +82,17 @@ public class MissileBakedModel extends AbstractMultipartBakedModel implements Ab
         return getQuads(state, side, rand, ModelData.EMPTY, null);
         //?}
 
-        //? if fabric {
-        /*if (state == null) {
+        //? if neoforge {
+        /*/// NeoForge 3-arg: ITEM/BER hot path. WORLD (state != null) returns List.of() (VBO owns geometry);
+        /// ITEM returns priority parts via getItemQuads.
+        if (state == null) {
             return getItemQuads(side, rand);
         }
         return List.of();
         *///?}
+
     }
 
-    //? if forge {
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand,
                                     ModelData data, @Nullable net.minecraft.client.renderer.RenderType renderType) {
@@ -99,37 +101,21 @@ public class MissileBakedModel extends AbstractMultipartBakedModel implements Ab
         }
         return List.of();
     }
-    //?}
 
     private List<BakedQuad> getItemQuads(@Nullable Direction side, RandomSource rand) {
         if (!itemQuadsCached || cachedItemQuads == null) {
-            // Кэш собираем один раз для ВСЕХ направлений + unsided, иначе первый вызов
-            // с конкретным side затравит кэш только одной стороной и getQuads(null) вернёт
-            // плоский «блин». В item-проходах vanilla перебирает все Direction.values()+null.
+            // Cache all six Direction buckets plus unsided quads together so the first directional
+            // query does not poison the cache. Uses RenderHooks.getPartQuads for cross-loader access.
             List<BakedQuad> all = new ArrayList<>();
-            //? if forge {
-            ModelData modelData = ModelData.EMPTY;
-            RenderType renderType = RenderType.solid();
-            //?}
             for (String partName : getItemRenderPartNames()) {
                 BakedModel part = parts.get(partName);
                 if (part == null) {
                     continue;
                 }
                 for (Direction d : Direction.values()) {
-                    //? if forge {
-                    all.addAll(part.getQuads(null, d, rand, modelData, renderType));
-                    //?}
-                    //? if fabric {
-                    /*all.addAll(part.getQuads(null, d, rand));
-                    *///?}
+                    all.addAll(com.hbm_m.platform.RenderHooks.getPartQuads(part, null, d, rand));
                 }
-                //? if forge {
-                all.addAll(part.getQuads(null, null, rand, modelData, renderType));
-                //?}
-                //? if fabric {
-                /*all.addAll(part.getQuads(null, null, rand));
-                *///?}
+                all.addAll(com.hbm_m.platform.RenderHooks.getPartQuads(part, null, null, rand));
             }
             cachedItemQuads = all;
             itemQuadsCached = true;

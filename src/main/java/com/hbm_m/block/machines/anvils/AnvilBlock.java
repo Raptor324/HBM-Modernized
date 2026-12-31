@@ -3,10 +3,17 @@ package com.hbm_m.block.machines.anvils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import com.hbm_m.blockentity.machines.AnvilBlockEntity;
+import com.hbm_m.inventory.menu.AnvilMenu;
 
 import dev.architectury.registry.menu.MenuRegistry;
+import java.util.List;
+
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -22,8 +29,6 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityTicker;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -51,18 +56,13 @@ public class AnvilBlock extends FallingBlock implements EntityBlock {
         return tier;
     }
 
-    @Nullable
+    //? if >=26.1 {
+    /*// [26.x] FallingBlock#getDustColor ist abstrakt; Farbe wie beim Vanilla-Amboss.
     @Override
-    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new AnvilBlockEntity(pos, state);
+    public int getDustColor(BlockState state, BlockGetter level, BlockPos pos) {
+        return state.getMapColor(level, pos).col;
     }
-
-    @Nullable
-    @Override
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        // AnvilBlockEntity не требует тикера
-        return null;
-    }
+    *///?}
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
@@ -99,24 +99,68 @@ public class AnvilBlock extends FallingBlock implements EntityBlock {
         builder.add(FACING);
     }
 
+    @Nullable
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!state.is(newState.getBlock())) {
-            if (level.getBlockEntity(pos) instanceof AnvilBlockEntity be) {
-                be.drops();
-            }
+    public BlockEntity newBlockEntity(@NotNull BlockPos pos, @NotNull BlockState state) {
+        return new com.hbm_m.blockentity.machines.AnvilBlockEntity(pos, state);
+    }
+
+    @Override
+    public void onRemove(@NotNull BlockState state, @NotNull Level level, @NotNull BlockPos pos, @NotNull BlockState newState, boolean isMoving) {
+        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof com.hbm_m.blockentity.machines.AnvilBlockEntity be) {
+            be.drops();
         }
         super.onRemove(state, level, pos, newState, isMoving);
     }
 
+    /** {@code NTMAnvil.onBlockActivated}: ohne Schleichen oeffnet sich das Amboss-Fenster der Stufe dieses Blocks. */
+    private InteractionResult openAnvil(Level level, BlockPos pos, Player player) {
+        if (level.isClientSide()) {
+            return InteractionResult.SUCCESS;
+        } else if (!player.isShiftKeyDown()) {
+            if (!(level.getBlockEntity(pos) instanceof com.hbm_m.blockentity.machines.AnvilBlockEntity)) {
+                level.setBlockEntity(new com.hbm_m.blockentity.machines.AnvilBlockEntity(pos, level.getBlockState(pos)));
+            }
+            MenuRegistry.openExtendedMenu((ServerPlayer) player,
+                    new SimpleMenuProvider((id, inv, p) -> new AnvilMenu(id, inv, pos, tier),
+                            Component.translatable("container.hbm_m.anvil", tier.getLegacyId())),
+                    buf -> {
+                        buf.writeBlockPos(pos);
+                        buf.writeVarInt(tier.ordinal());
+                    });
+            return InteractionResult.SUCCESS;
+        }
+        return InteractionResult.PASS;
+    }
+
+    //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof AnvilBlockEntity be) {
-            MenuRegistry.openExtendedMenu((ServerPlayer) player, be, buf -> buf.writeBlockPos(pos));
-
-        }
-        return InteractionResult.sidedSuccess(level.isClientSide());
+        return openAnvil(level, pos, player);
     }
+    //?} else {
+    /*@Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        return openAnvil(level, pos, player);
+    }
+    *///?}
+
+    // Оригинал NTMAnvil.addInformation: золотой «Tier N Anvil»
+    //? if < 1.21.1 {
+    @Override
+    public void appendHoverText(net.minecraft.world.item.ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.BlockGetter level,
+                                java.util.List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+        tooltip.add(net.minecraft.network.chat.Component.literal("Tier " + tier.getLegacyId() + " Anvil")
+                .withStyle(net.minecraft.ChatFormatting.GOLD));
+    }
+    //?} else {
+    /*@Override
+    public void appendHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.Item.TooltipContext level,
+                                java.util.List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+        tooltip.add(net.minecraft.network.chat.Component.literal("Tier " + tier.getLegacyId() + " Anvil")
+                .withStyle(net.minecraft.ChatFormatting.GOLD));
+    }
+    *///?}
 
     /**
      * Настраивает параметры урона для падающей наковальни.
@@ -162,4 +206,13 @@ public class AnvilBlock extends FallingBlock implements EntityBlock {
             level.levelEvent(1029, pos, 0);
         }
     }
+
+    //? if >= 1.21.1 {
+    /*public static final com.mojang.serialization.MapCodec<AnvilBlock> CODEC = simpleCodec(props -> new AnvilBlock(props, AnvilTier.STEEL));
+
+    @Override
+    protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.FallingBlock> codec() {
+        return CODEC;
+    }
+    *///?}
 }

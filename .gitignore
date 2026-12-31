@@ -29,6 +29,8 @@ bin/
 .zcode
 .roo
 .rooignore
+.claudeignore
+opencode.json
 # ================= Generated Files =================
 src/generated/resources/.cache
 src/generated/resources/assets/hbm_m/blockstates/
@@ -42,30 +44,12 @@ AGENTS.md
 build-logic/build
 build-logic/.gradle
 build-logic/build
-versions/1.20.1-fabric/build
-versions/1.20.1-fabric/.gradle
-versions/1.20.1-fabric/run
-versions/1.21.1-fabric/.eclipse
-versions/1.20.1-forge/build
-versions/1.20.1-forge/.gradle
-versions/1.20.1-forge/run
-versions/1.20.1-forge/.eclipse
-versions/1.21.1-fabric/build
-versions/1.21.1-fabric/.gradle
-versions/1.21.1-fabric/run
-versions/1.21.1-fabric/.eclipse
-versions/1.21.1-neoforge/build
-versions/1.21.1-neoforge/.gradle
-versions/1.21.1-neoforge/run
-versions/1.21.1-neoforge/.eclipse
-versions/1.21.11-neoforge/build
-versions/1.21.11-neoforge/.gradle
-versions/1.21.11-neoforge/run
-versions/1.21.11-neoforge/.eclipse
-versions/1.21.11-fabric/build
-versions/1.21.11-fabric/.gradle
-versions/1.21.11-fabric/run
-versions/1.21.11-fabric/.eclipse
+versions/*/build
+versions/*/.gradle
+versions/*/run
+versions/*/runServer
+versions/*/.eclipse
+versions/*/runGameTest
 versions/datagen/
 legacy/forgegradle/.gradle
 legacy/forgegradle/build
@@ -77,12 +61,14 @@ hs_err_pid*
 replay_pid*
 temp/
 logs/
+tools/nightly/
 /ExampleProject/
 /OLD/
 agent
 ideas
-libs/
+libs/*
 design.md
+both
 # ================= OS Specific =================
 # Системные файлы, которые могут случайно появиться.
 .DS_Store
@@ -105,3 +91,131 @@ HBM-Modernized.code-workspace
 java_pid*
 AGENTS.md
 libs/
+.aider*
+.agents/
+# Локальный контекст для Claude Code
+CLAUDE.md
+
+# Датаген пишет в assets только blockstates, models и lang. Первые два игнорируются выше,
+# lang отслеживается намеренно (его забирают переводчики), а всё остальное, что провайдеры
+# сгенерируют в будущем, в репозиторий попадать не должно.
+src/generated/resources/assets/*
+!src/generated/resources/assets/hbm_m/
+src/generated/resources/assets/hbm_m/*
+!src/generated/resources/assets/hbm_m/lang/
+
+# Черновики и следы инструментов: nul появляется от перенаправления вывода в git bash,
+# остальное — резервные копии редакторов и хвосты неудачных патчей.
+nul
+NUL
+*.bak
+*.orig
+*.rej
+*.tmp
+scratch/
+notes/
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# nightly porting pipeline state, machine-local
+docs/porting/machine_porting_matrix.json
+
+# ================= Workflow reports (local working journal) =================
+# Рабочие отчёты воркфлоу-аудитов не коммитятся; справочные доки в docs/render
+# (engine architecture, firearms migration) удержаны negation'ом.
+docs/render/*
+!docs/render/firearms_nucleus_migration.md
+!docs/render/nucleus_engine_architecture.md
+!docs/render/nucleus_engine_architecture_ru.md
+!docs/render/diagrams/
+!docs/render/diagrams/**
+docs/audit/
+docs/replay/
+docs/weekly_report_*.md
+docs/ntm_upstream_week*.md
+build_out_*.txt
+
+# Декомпайл Minecraft и одноразовые стресс-харнессы
+/net/
+tools/*.class
+docs/*_2026-*.md
+docs/render_gl_*.md
+
+
+# Blender-Arbeitsordner der Agenten: Vorschaubilder und Notizen nicht auf GitHub
+tools/blender/**/*.md
+tools/blender/**/preview_*.png
+tools/blender/**/compare_*.png
+tools/blender/**/blockout.png
+tools/blender/**/runde*/
+docs/fehlerliste-ffa.md
+
+# Nutzerwunsch: Vorschaubilder, Text- und md-Dateien nicht auf GitHub
+*.md
+*.txt
+**/preview*.png
+**/compare*.png
+!/README.md
+!/README.ru.md
+!/CHANGELOG.md
+!/NOTICE.md
+!/SUPPORT.md
+!/PROJECT.md
+!/.github/**/*.md
+!/tips/*.txt
+!/src/**/*.txt
+!/LICENSE*.txt
+
+# Alte Blender-Versionen und Sicherungen nicht auf GitHub
+tools/blender/punch_laser/
+*.blend1
+
+# Blender-Arbeitsordner (Skripte, .blend, Vorschauen) bleibt lokal; fertige Modelle liegen unter src/
+tools/blender/
+# Nutzerwunsch: Arbeitsdateien der Agenten/KI bleiben lokal
+.claude/
+tools/structure_converter/convert_assets.py
+tools/ammo_tex_audit.py
+tools/inv_compare.py
+tools/restport_lang.py
+tools/restport_sounds.py
+
+# Одноразовый дебаг-мусор (чистка 2026-11-20)
+tmp_check/
+tmp_display/
+tmp_*/
+javac.*.args
+*.class
+
+# AI / local environment
+.codex/
+
+# One-off audit dumps
+docs/branch-audit-*/
+docs/ntm-audit-*/
+
+# Local MK5 trace & benchmark harnesses and local helper scripts
+scripts/mk5_trace/
+scripts/mk5_*.py
+scripts/hbm_check.py
+scripts/dedup_log.py
+scripts/validate_hbm_skills.py
+
+# One-off audit / preview scripts
+tools/brdm_preview/
+tools/display_reference/
+tools/mk5/
+tools/deep_tab_audit_m3.py
+tools/deep_verify_tabs.py
+tools/parse_meta_items.py
+tools/update_matrix_11_20.py
+tools/verify_sequences.py
+tools/test_m3_*.py
+tools/test_m4_*.py
+tools/test_m5_*.py
+tools/tab_sync/verify_*.py
+
+# Generated 0.2.2 Flashback registry dump (local only)
+src/main/resources/assets/hbm_m/compat/hbm_022_registry_dump.json

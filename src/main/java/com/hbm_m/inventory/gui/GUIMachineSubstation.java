@@ -1,4 +1,5 @@
 package com.hbm_m.inventory.gui;
+import com.hbm_m.client.GuiCompat;
 
 import com.hbm_m.blockentity.machines.MachineSubstationBlockEntity;
 import com.hbm_m.inventory.menu.MachineSubstationMenu;
@@ -10,11 +11,15 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
-
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+@OnlyIn(Dist.CLIENT)
 public class GUIMachineSubstation extends GuiInfoScreen<MachineSubstationMenu> {
 
+    // The gas turbine panel was 223 tall with its own drawn slots and tank, so nothing lined up
+    // with this screen's 176x166 window. gui_linker is a plain panel of exactly that size.
     private static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/generators/gui_turbinegas.png");
+            ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/gui_linker.png");
 
     private final MachineSubstationBlockEntity substation;
 
@@ -30,6 +35,8 @@ public class GUIMachineSubstation extends GuiInfoScreen<MachineSubstationMenu> {
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         guiGraphics.blit(TEXTURE, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight);
+        // тайл может отсутствовать в реплее Flashback
+        if (substation == null) return;
 
         int power = (int) (substation.getEnergyStored() * 52L / Math.max(substation.getMaxEnergyStored(), 1L));
         if (power > 52) {
@@ -60,18 +67,21 @@ public class GUIMachineSubstation extends GuiInfoScreen<MachineSubstationMenu> {
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics);
+        GuiCompat.renderBackground(this, guiGraphics, mouseX, mouseY, partialTick);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
 
+        // тайл может отсутствовать в реплее Flashback
+        if (substation != null) {
         drawElectricityInfo(guiGraphics, mouseX, mouseY,
                 152, 18, 6, 52,
                 substation.getEnergyStored(), substation.getMaxEnergyStored());
 
         drawCustomInfoStat(guiGraphics, mouseX, mouseY,
-                this.leftPos + 78, this.topPos + 58, 8, 8,
+                78, 58, 8, 8,
                 this.leftPos + 78, this.topPos + 58,
                 Component.literal("Load:"),
                 Component.literal("   " + substation.getProgress() + " / " + substation.getMaxProgress()));
+        }
 
         this.renderTooltip(guiGraphics, mouseX, mouseY);
     }

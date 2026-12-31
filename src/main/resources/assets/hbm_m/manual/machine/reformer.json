@@ -1,0 +1,13 @@
+{
+	"name": "Catalytic Reformer",
+	"icon": [
+		"hbm:tile.machine_catalytic_reformer",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_catalytic_reformer"
+		]
+	]
+}

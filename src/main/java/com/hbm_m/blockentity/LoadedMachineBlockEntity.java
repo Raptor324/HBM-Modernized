@@ -2,18 +2,17 @@ package com.hbm_m.blockentity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Базовый класс для BlockEntity, который отслеживает загрузку чанка
- * и управляет синхронизацией с клиентом
+ * и управляет синхронизацией с клиентом.
+ *
+ * <p>Наследует {@link BaseHbmBlockEntity} : персистенция и клиент-синхронизация
+ * идут через writeNbtData/readNbtData/applyClientUpdate — без stonecutter-ветвлений.
  */
-public abstract class LoadedMachineBlockEntity extends BlockEntity {
+public abstract class LoadedMachineBlockEntity extends BaseHbmBlockEntity implements IMuffleable {
     
     protected boolean isLoaded = true;
     protected boolean muffled = false;
@@ -31,19 +30,19 @@ public abstract class LoadedMachineBlockEntity extends BlockEntity {
         super.setRemoved();
         this.isLoaded = false;
     }
-    //? if forge {
+
+    // Оба метода добавляются лоадером и есть и на Forge, и на NeoForge.
     @Override
     public void onChunkUnloaded() {
         super.onChunkUnloaded();
         this.isLoaded = false;
     }
-    
+
     @Override
     public void onLoad() {
         super.onLoad();
         this.isLoaded = true;
     }
-    //?}
     
     public boolean isMuffled() {
         return muffled;
@@ -59,62 +58,33 @@ public abstract class LoadedMachineBlockEntity extends BlockEntity {
     }
     
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries);
         tag.putBoolean("muffled", muffled);
     }
-    
+
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
         this.muffled = tag.getBoolean("muffled");
-    }
-    
-    @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag();
-        saveAdditional(tag);
-        return tag;
-    }
-    
-    @Override
-    public Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
     public void clearRemoved() {
         super.clearRemoved();
-        
-        if (this.level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-            serverLevel.getServer().submit(() -> {
-                if (this.isRemoved()) return;
-                
-                BlockState state = this.getBlockState();
-                if (state.getBlock() instanceof com.hbm_m.interfaces.IMultiblockController controller) {
-                    controller.getStructureHelper().attemptAutoRepair(serverLevel, this.worldPosition, state, controller);
-                }
-            });
-        }
-    }
-    
-    /**
-     * Отправляет обновление клиенту
-     */
-    protected void sendUpdateToClient() {
-        if (level != null && !level.isClientSide) {
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-        }
-    }
-    
-    /**
-     * Отправляет обновление клиенту с указанием дистанции
-     */
-    protected void sendUpdateToClient(int range) {
-        if (level != null && !level.isClientSide) {
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-            // В 1.20.1 нет прямого аналога networkPackNT с радиусом
-            // Используется стандартная синхронизация через getUpdatePacket()
+        if (level instanceof net.minecraft.server.level.ServerLevel serverLevel && !serverLevel.isClientSide()) {
+            BlockPos pos = this.getBlockPos();
+            serverLevel.getServer().tell(new net.minecraft.server.TickTask(
+                    serverLevel.getServer().getTickCount() + 1,
+                    () -> {
+                        if (serverLevel.isLoaded(pos)) {
+                            BlockState state = serverLevel.getBlockState(pos);
+                            if (state.getBlock() instanceof com.hbm_m.interfaces.IMultiblockController controller) {
+                                controller.getStructureHelper().attemptAutoRepair(serverLevel, pos, state, controller);
+                            }
+                        }
+                    }
+            ));
         }
     }
 }

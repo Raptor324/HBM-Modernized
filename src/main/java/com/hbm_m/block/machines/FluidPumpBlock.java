@@ -35,7 +35,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * Редстоун отключает выход.
  * Fluid identifier задаёт тип жидкости.
  */
-public class FluidPumpBlock extends BaseEntityBlock {
+public class FluidPumpBlock extends BaseEntityBlock implements com.hbm_m.interfaces.ILookOverlay {
 
     /** Направление «вперёд» (к выходу); совпадает с {@link FluidPumpBlockEntity#getFacing()}. */
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -82,9 +82,23 @@ public class FluidPumpBlock extends BaseEntityBlock {
                 : createTickerHelper(type, ModBlockEntities.FLUID_PUMP_BE.get(), FluidPumpBlockEntity::tick);
     }
 
+    //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos,
                                  Player player, InteractionHand hand, BlockHitResult hit) {
+        return handleUse(state, level, pos, player, hand, hit);
+    }
+    //?} else {
+    /*@Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                               Player player, BlockHitResult hit) {
+        return handleUse(state, level, pos, player, InteractionHand.MAIN_HAND, hit);
+    }
+    *///?}
+
+    private InteractionResult handleUse(BlockState state, Level level, BlockPos pos,
+                                        Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player.isShiftKeyDown()) return InteractionResult.PASS;
         var stack = player.getItemInHand(hand);
         if (!stack.isEmpty() && stack.getItem() instanceof IItemFluidIdentifier idItem) {
             if (!level.isClientSide) {
@@ -99,6 +113,43 @@ public class FluidPumpBlock extends BaseEntityBlock {
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        return InteractionResult.PASS;
+        // Original: sonst GUIPump oeffnen (Durchsatz, Druck, Prioritaet)
+        if (level.isClientSide) {
+            dev.architectury.utils.EnvExecutor.runInEnv(dev.architectury.utils.Env.CLIENT, () -> () ->
+                    com.hbm_m.inventory.gui.GUIPump.open(pos));
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
+
+    @Override
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
+        BlockEntity be = level.getBlockEntity(pos);
+        if (!(be instanceof FluidPumpBlockEntity pump)) return;
+        com.hbm_m.inventory.fluid.tank.FluidTank tank = pump.getAllTanks()[0];
+
+        java.util.List<net.minecraft.network.chat.Component> text = new java.util.ArrayList<>();
+        String body = com.hbm_m.inventory.fluid.FluidType.forFluid(tank.getTankType()).getLocalizedName().getString()
+                + " (" + tank.getPressure() + " PU): "
+                + String.format(java.util.Locale.US, "%,d", pump.bufferSize) + "mB/t";
+        text.add(net.minecraft.network.chat.Component.literal("-> ").withStyle(net.minecraft.ChatFormatting.GREEN)
+                .append(net.minecraft.network.chat.Component.literal(body).withStyle(net.minecraft.ChatFormatting.WHITE))
+                .append(net.minecraft.network.chat.Component.literal(" ->").withStyle(net.minecraft.ChatFormatting.RED)));
+        text.add(net.minecraft.network.chat.Component.literal("Priority: ")
+                .append(net.minecraft.network.chat.Component.literal(pump.priority.name())
+                        .withStyle(net.minecraft.ChatFormatting.YELLOW)));
+        if (tank.getFill() > 0) {
+            text.add(net.minecraft.network.chat.Component.literal(
+                    String.format(java.util.Locale.US, "%,d", tank.getFill()) + "mB buffered"));
+        }
+        com.hbm_m.interfaces.ILookOverlay.printGeneric(guiGraphics,
+                net.minecraft.network.chat.Component.translatable(getDescriptionId()), 0xffff00, 0x404000, text);
+    }
+    //? if >1.20.1 {
+    /*public static final com.mojang.serialization.MapCodec<FluidPumpBlock> CODEC = simpleCodec(FluidPumpBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.BaseEntityBlock> codec() {
+        return CODEC;
+    }
+    *///?}
 }

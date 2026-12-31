@@ -5,7 +5,7 @@
 	"loader": "forge:composite",
 	"children": {
 		"annihilator_model": {
-			"loader": "forge:obj",
+			"loader": "hbm_m:nmesh_obj",
 			"model": "hbm_m:models/block/machines/annihilator.obj",
 			"flip_v": true,
 			"render_type": "minecraft:cutout",
@@ -96,23 +96,7 @@
 				0.0978
 			]
 		},
-		"gui": {
-			"rotation": [
-				30,
-				225,
-				0
-			],
-			"translation": [
-				0.0,
-				-4.75,
-				0.0
-			],
-			"scale": [
-				0.1067,
-				0.1067,
-				0.1067
-			]
-		},
+		"gui": {"rotation":[30,225,0],"translation":[0,-4.0818,0],"scale":[0.0859,0.0859,0.0859]},
 		"head": {
 			"rotation": [
 				0,

@@ -1,4 +1,5 @@
 package com.hbm_m.inventory.gui;
+import com.hbm_m.client.GuiCompat;
 
 import com.hbm_m.inventory.fluid.tank.FluidTank;
 import com.hbm_m.inventory.menu.Bat9000Menu;
@@ -16,13 +17,17 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import dev.architectury.fluid.FluidStack;
 
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+
 /**
  * Direct clone of {@link GUIMachineFluidTank} for the BAT9000 — same texture/layout, just a much
  * larger dummy-tank capacity for the client-side fill bar.
  */
+@OnlyIn(Dist.CLIENT)
 public class GUIBat9000 extends AbstractContainerScreen<Bat9000Menu> {
 
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "textures/gui/storage/gui_tank.png");
+    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "textures/gui/storage/gui_barrel.png");
 
     private final int tankX = 71;
     private final int tankY = 17;
@@ -34,12 +39,12 @@ public class GUIBat9000 extends AbstractContainerScreen<Bat9000Menu> {
     private static final int MODE_BUTTON_Y = 34;
     private static final int MODE_BUTTON_SIZE = 18;
 
+    /**
+     * Ряд иконки режима в текстуре = нумерация режимов 1.7.10 (0=input, 1=buffer,
+     * 2=output, 3=off), совпадающая с логической после выравнивания на оригинал.
+     */
     private static int modeButtonSpriteRow(int logicalMode) {
-        return switch (logicalMode) {
-            case 0 -> 2;
-            case 2 -> 0;
-            default -> logicalMode;
-        };
+        return logicalMode;
     }
 
     public GUIBat9000(Bat9000Menu menu, Inventory inv, Component title) {
@@ -50,7 +55,7 @@ public class GUIBat9000 extends AbstractContainerScreen<Bat9000Menu> {
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(guiGraphics);
+        GuiCompat.renderBackground(this, guiGraphics, mouseX, mouseY, partialTick);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         renderTooltip(guiGraphics, mouseX, mouseY);
 
@@ -72,7 +77,16 @@ public class GUIBat9000 extends AbstractContainerScreen<Bat9000Menu> {
         getTank().renderTank(guiGraphics, this.leftPos + tankX, this.topPos + tankY, tankWidth, tankHeight);
     }
 
+    @Override
+    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+        guiGraphics.drawString(this.font, this.title, this.imageWidth / 2 - this.font.width(this.title) / 2, 6, 0x404040, false);
+        guiGraphics.drawString(this.font, this.playerInventoryTitle, 8, this.imageHeight - 96 + 2, 0x404040, false);
+    }
+
     private FluidTank getTank() {
+        if (menu.blockEntity != null) {
+            return menu.blockEntity.getFluidTank();
+        }
         FluidStack synced = menu.getFluid();
         Fluid type = synced.isEmpty() ? menu.getTankTypeFluid() : synced.getFluid();
         FluidTank dummy = new FluidTank(type, tankCapacity);
@@ -95,9 +109,12 @@ public class GUIBat9000 extends AbstractContainerScreen<Bat9000Menu> {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (isHovering(MODE_BUTTON_X, MODE_BUTTON_Y, MODE_BUTTON_SIZE, MODE_BUTTON_SIZE, (int) mouseX, (int) mouseY)) {
+        if (button == 0 && isHovering(MODE_BUTTON_X, MODE_BUTTON_Y, MODE_BUTTON_SIZE, MODE_BUTTON_SIZE, (int) mouseX, (int) mouseY) && menu.blockEntity != null) {
             ModPacketHandler.sendToServer(ModPacketHandler.FLUID_TANK_MODE,
                     new FluidTankModePacket(menu.blockEntity.getBlockPos()));
+            if (minecraft != null) {
+                minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            }
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);

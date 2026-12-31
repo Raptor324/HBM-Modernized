@@ -1,0 +1,19 @@
+{
+	"name": "Tantalium",
+	"icon": [
+		"hbm:item.ingot_tantalium",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_tantalium"
+		],
+		[
+			"hbm:item.powder_tantalium"
+		],
+		[
+			"hbm:item.nugget_tantalium"
+		]
+	]
+}

@@ -1,0 +1,13 @@
+{
+	"name": "Automatic Buzzsaw",
+	"icon": [
+		"hbm:tile.machine_autosaw",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_autosaw"
+		]
+	]
+}

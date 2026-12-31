@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import com.hbm_m.platform.ModItemStackHandler;
 
 public class MachinePressMenu extends AbstractContainerMenu {
 
@@ -40,7 +41,12 @@ public class MachinePressMenu extends AbstractContainerMenu {
         this.addSlot(new FuelSlot(container, 0, 26, 53));
         this.addSlot(new StampSlot(container, 1, 80, 17));
         this.addSlot(new MaterialSlot(container, 2, 80, 53));
-        this.addSlot(new OutputSlot(container, 3, 139, 34));
+        this.addSlot(new OutputSlot(container, 3, 140, 35));
+        // Original: Extra Storage (Slots 4-12) unter der Presse - das BE (SLOT_COUNT = 13) hat
+        // immer alle 13 Slots, also werden sie bedingungslos gespiegelt.
+        for (int i = 0; i < 9; i++) {
+            this.addSlot(new Slot(container, 4 + i, 8 + i * 18, 84));
+        }
 
         addDataSlots(data);
     }
@@ -102,7 +108,14 @@ public class MachinePressMenu extends AbstractContainerMenu {
     private static final int VANILLA_SLOT_COUNT = HOTBAR_SLOT_COUNT + PLAYER_INVENTORY_SLOT_COUNT;
     private static final int VANILLA_FIRST_SLOT_INDEX = 0;
     private static final int TE_INVENTORY_FIRST_SLOT_INDEX = VANILLA_FIRST_SLOT_INDEX + VANILLA_SLOT_COUNT;
-    private static final int TE_INVENTORY_SLOT_COUNT = 4;
+    /** BE inventory layout (MachinePressBlockEntity SLOT_COUNT = 13): fuel, stamp, material and
+     * output plus the 9 "Extra Storage" slots 4-12 under the press. */
+    private static final int TE_INVENTORY_SLOT_COUNT = 13;
+    /** Fuel, stamp and material; the output sits between them and the storage row and must stay
+     * out of the insert range - vanilla moveItemStackTo ignores mayPlace when merging. */
+    private static final int TE_INSERTABLE_SLOT_COUNT = 3;
+    /** First of the 9 storage slots behind the output slot (BE slots 4-12). */
+    private static final int TE_STORAGE_FIRST_SLOT = 4;
 
     @Override
     public ItemStack quickMoveStack(Player playerIn, int index) {
@@ -113,8 +126,19 @@ public class MachinePressMenu extends AbstractContainerMenu {
         ItemStack copyOfSourceStack = sourceStack.copy();
 
         if (index < VANILLA_FIRST_SLOT_INDEX + VANILLA_SLOT_COUNT) {
-            if (!moveItemStackTo(sourceStack, TE_INVENTORY_FIRST_SLOT_INDEX, TE_INVENTORY_FIRST_SLOT_INDEX
-                    + TE_INVENTORY_SLOT_COUNT, false)) {
+            boolean moved;
+            if (isFuelItem(sourceStack)) {
+                moved = moveItemStackTo(sourceStack, TE_INVENTORY_FIRST_SLOT_INDEX,
+                        TE_INVENTORY_FIRST_SLOT_INDEX + 1, false);
+            } else if (isStampItem(sourceStack)) {
+                moved = moveItemStackTo(sourceStack, TE_INVENTORY_FIRST_SLOT_INDEX + 1,
+                        TE_INVENTORY_FIRST_SLOT_INDEX + 2, false);
+            } else {
+                moved = moveItemStackTo(sourceStack, TE_INVENTORY_FIRST_SLOT_INDEX + 2,
+                        TE_INVENTORY_FIRST_SLOT_INDEX + 3, false);
+            }
+            if (!moved && !moveItemStackTo(sourceStack, TE_INVENTORY_FIRST_SLOT_INDEX + TE_STORAGE_FIRST_SLOT,
+                    TE_INVENTORY_FIRST_SLOT_INDEX + TE_INVENTORY_SLOT_COUNT, false)) {
                 return ItemStack.EMPTY;
             }
         } else if (index < TE_INVENTORY_FIRST_SLOT_INDEX + TE_INVENTORY_SLOT_COUNT) {
@@ -138,22 +162,31 @@ public class MachinePressMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(ContainerLevelAccess.create(level, blockEntity.getBlockPos()),
-                player, ModBlocks.PRESS.get());
+        // audit13: Original isUseableByPlayer (<= 128 zur Kernmitte) oder Huelle <= 64; Vanilla 64 schloss die GUI an grossen Maschinen
+        return MultiblockMenuReach.stillValidCore(blockEntity, player, 128.0D);
     }
 
     private void addPlayerInventory(Inventory playerInventory) {
         for (int i = 0; i < 3; ++i) {
             for (int l = 0; l < 9; ++l) {
-                this.addSlot(new Slot(playerInventory, l + i * 9 + 9, 8 + l * 18, 84 + i * 18));
+                this.addSlot(new Slot(playerInventory, l + i * 9 + 9, 8 + l * 18, 132 + i * 18));
             }
         }
     }
 
     private void addPlayerHotbar(Inventory playerInventory) {
         for (int i = 0; i < 9; ++i) {
-            this.addSlot(new Slot(playerInventory, i, 8 + i * 18, 142));
+            this.addSlot(new Slot(playerInventory, i, 8 + i * 18, 190));
         }
+    }
+
+    private static boolean isFuelItem(ItemStack stack) {
+        if (isStampItem(stack)) return false;
+        return stack.is(ModItems.LIGNITE.get()) || com.hbm_m.platform.ItemHooks.getFuelBurnTime(stack) > 0;
+    }
+
+    private static boolean isStampItem(ItemStack stack) {
+        return stack.getItem() instanceof ItemStamp || stack.getItem().toString().contains("stamp");
     }
 
     // Слоты с ограничениями
@@ -164,12 +197,7 @@ public class MachinePressMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            net.minecraft.world.item.Item item = stack.getItem();
-            // Разрешаем кастомное топливо
-            if (item == ModItems.LIGNITE.get()) return true;
-
-            // Ванильная таблица топлива (кросс-лоадер)
-            return AbstractFurnaceBlockEntity.getFuel().getOrDefault(item, 0) > 0;
+            return isFuelItem(stack);
         }
     }
 
@@ -180,12 +208,7 @@ public class MachinePressMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            // Проверяем, является ли предмет штампом через класс
-            if (stack.getItem() instanceof ItemStamp) {
-                return true;
-            }
-            // Оставляем старую проверку для совместимости
-            return stack.getItem().toString().contains("stamp");
+            return isStampItem(stack);
         }
     }
 
@@ -196,8 +219,7 @@ public class MachinePressMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            String itemName = stack.getItem().toString();
-            return itemName.contains("ingot") || itemName.contains("metal");
+            return true;
         }
     }
 

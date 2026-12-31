@@ -33,11 +33,7 @@ public class OverlayGeiger {
     private static float prevPlayerRadSample = 0.0f;
     private static float lastPlayerRadSample = 0.0f;
 
-    //? if fabric && < 1.21.1 {
-    /*private static final ResourceLocation OVERLAY = new ResourceLocation(RefStrings.MODID, "textures/misc/overlay_misc.png");
-    *///?} else {
         private static final ResourceLocation OVERLAY = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/misc/overlay_misc.png");
-    //?}
 
 
     public static void render(GuiGraphics guiGraphics, float partialTick, int screenWidth, int screenHeight) {
@@ -57,8 +53,18 @@ public class OverlayGeiger {
         }
         
         // 2. БЫСТРАЯ ПРОВЕРКА КЭША (КАЖДЫЙ КАДР)
+        // Original ModEventHandlerRenderer.onRenderHUD: Modus-Plaketten (528/Expensive/Rampant) unabhaengig vom Geigerzaehler.
+        if (com.hbm_m.config.ClientConfig.badgesHud && !mc.options.hideGui) {
+            renderBadges(guiGraphics);
+        }
+
         // Если кэш говорит, что счетчика нет, просто выходим.
         if (!hasGeigerCached || player == null || mc.options.hideGui) {
+            return;
+        }
+        if (com.hbm_m.powerarmor.ModArmorFSB.hasFSBArmor(player)
+                && player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).getItem() instanceof com.hbm_m.powerarmor.ModArmorFSB fsb
+                && fsb.customGeiger) {
             return;
         }
 
@@ -78,9 +84,13 @@ public class OverlayGeiger {
         int barLength = (int)(74 * Math.min(playerRadForBar / maxPlayerRadForBar, 1.0f));
 
 
-        // ЛОГИКА РЕНДЕРА
-        int posX = 3;
-        int posY = screenHeight - 20;
+        // ЛОГИКА РЕНДЕРА (Original: 16 + GEIGER_OFFSET_HORIZONTAL, Hoehe - 20 - GEIGER_OFFSET_VERTICAL; Port-Basis x = 3)
+        boolean inBrdm = com.hbm_m.compat.sbw.SbwCompat.isRidingBrdm(player);
+        int posX = 3 + com.hbm_m.config.ClientConfig.geigerOffsetHorizontal;
+        int posY = inBrdm
+                ? Math.max(14, screenHeight - 106 - com.hbm_m.compat.sbw.SbwCompat.getBrdmPassengerHudLift()
+                        - com.hbm_m.config.ClientConfig.geigerOffsetVertical)
+                : screenHeight - 20 - com.hbm_m.config.ClientConfig.geigerOffsetVertical;
 
         // Рендер фона
         guiGraphics.blit(OVERLAY, posX, posY, 0, 0, 94, 18);
@@ -104,16 +114,18 @@ public class OverlayGeiger {
             }
 
             // Рендер текста (используем environmentRad)
+            int textY = posY - 10;
             if (environmentRad > 1000) {
-                guiGraphics.drawString(mc.font, Component.literal(">1000 RAD/s"), posX, posY - 10, 0xFF0000);
+                guiGraphics.drawString(mc.font, Component.literal(">1000 RAD/s"), posX, textY, 0xFF0000);
             } else if (environmentRad >= 1) {
-                guiGraphics.drawString(mc.font, Component.literal(((int) Math.round(environmentRad)) + " RAD/s"), posX, posY - 10, 0xFFFF00);
+                guiGraphics.drawString(mc.font, Component.literal(((int) Math.round(environmentRad)) + " RAD/s"), posX, textY, 0xFFFF00);
             } else if (environmentRad > 0) {
-                guiGraphics.drawString(mc.font, Component.literal("<1 RAD/s"), posX, posY - 10, 0x00FF00);
+                guiGraphics.drawString(mc.font, Component.literal("<1 RAD/s"), posX, textY, 0x00FF00);
             }
         }
     }
 
+    // neo-pendant: ClientSetup.onRegisterGuiOverlays (neoforge-Zweig)
     //? if forge {
     public static void onRenderOverlay(ForgeGui gui, GuiGraphics guiGraphics, float partialTick, int screenWidth, int screenHeight) {
         render(guiGraphics, partialTick, screenWidth, screenHeight);
@@ -121,6 +133,23 @@ public class OverlayGeiger {
 
     public static final IGuiOverlay GEIGER_HUD_OVERLAY = OverlayGeiger::onRenderOverlay;
     //?}
+
+    /** 1:1 {@code RenderScreenOverlay.renderBadges}: Plaketten aus overlay_misc.png (v = 218/226/234/242). */
+    private static void renderBadges(GuiGraphics guiGraphics) {
+        int offsetX = 2;
+        int offsetY = 2;
+        int width = 26;
+
+        boolean true528 = com.hbm_m.config.GeneralConfig.true528();
+        boolean trueExp = com.hbm_m.config.GeneralConfig.trueExp();
+        boolean trueRam = com.hbm_m.config.MobConfig.trueRam();
+        boolean true328 = true528 && trueExp && trueRam;
+
+        if (true528) { guiGraphics.blit(OVERLAY, offsetX, offsetY, 0, 218, 24, 8); offsetX += width; }
+        if (trueExp) { guiGraphics.blit(OVERLAY, offsetX, offsetY, 0, 226, 24, 8); offsetX += width; }
+        if (trueRam) { guiGraphics.blit(OVERLAY, offsetX, offsetY, 0, 234, 24, 8); offsetX += width; }
+        if (true328) { guiGraphics.blit(OVERLAY, offsetX, offsetY, 0, 242, 24, 8); }
+    }
 
     private static boolean checkForGeiger(LocalPlayer player) {
         // Проверяем руки в первую очередь

@@ -1,0 +1,15 @@
+{
+	"name": "Fluid Identification",
+	"icon": [
+		"hbm:item.fluid_identifier_multi",
+		1,
+		1
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_identifier_multi",
+			1,
+			32767
+		]
+	]
+}

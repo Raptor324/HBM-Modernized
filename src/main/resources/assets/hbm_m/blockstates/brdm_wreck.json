@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=north,skin=0": { "model": "hbm_m:block/brdm2_wreck_rusted" },
+    "facing=east,skin=0": { "model": "hbm_m:block/brdm2_wreck_rusted", "y": 90 },
+    "facing=south,skin=0": { "model": "hbm_m:block/brdm2_wreck_rusted", "y": 180 },
+    "facing=west,skin=0": { "model": "hbm_m:block/brdm2_wreck_rusted", "y": 270 },
+    "facing=north,skin=1": { "model": "hbm_m:block/brdm2_wreck_burnt" },
+    "facing=east,skin=1": { "model": "hbm_m:block/brdm2_wreck_burnt", "y": 90 },
+    "facing=south,skin=1": { "model": "hbm_m:block/brdm2_wreck_burnt", "y": 180 },
+    "facing=west,skin=1": { "model": "hbm_m:block/brdm2_wreck_burnt", "y": 270 }
+  }
+}

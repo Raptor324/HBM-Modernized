@@ -1,0 +1,9 @@
+{
+	"name": "Fusion Reactor",
+	"icon": [
+		"hbm:tile.fusion_torus",
+		1,
+		0
+	],
+	"trigger": []
+}

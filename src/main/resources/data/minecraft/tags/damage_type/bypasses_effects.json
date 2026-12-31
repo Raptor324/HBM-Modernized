@@ -1,0 +1,27 @@
+{
+  "values": [
+    "hbm_m:digamma",
+    "hbm_m:black_hole",
+    "hbm_m:blender",
+    "hbm_m:meteorite",
+    "hbm_m:boxcar",
+    "hbm_m:boat",
+    "hbm_m:building",
+    "hbm_m:taint",
+    "hbm_m:broadcast",
+    "hbm_m:bang",
+    "hbm_m:cloud",
+    "hbm_m:lead",
+    "hbm_m:enervation",
+    "hbm_m:electricity",
+    "hbm_m:exhaust",
+    "hbm_m:lunar",
+    "hbm_m:monoxide",
+    "hbm_m:asbestos",
+    "hbm_m:blacklung",
+    "hbm_m:mku",
+    "hbm_m:vacuum",
+    "hbm_m:overdose",
+    "hbm_m:microwave"
+  ]
+}

@@ -1,0 +1,145 @@
+package com.hbm_m.client.render.implementations;
+
+import com.hbm_m.entity.drone.EntityDeliveryDrone;
+import com.hbm_m.entity.drone.EntityDroneBase;
+import com.hbm_m.entity.drone.EntityRequestDrone;
+import com.hbm_m.client.model.nmesh.NMeshData;
+import com.hbm_m.client.model.nmesh.NMeshLoader;
+import com.hbm_m.client.render.cache.RenderCacheManager;
+import com.hbm_m.lib.RefStrings;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.SimpleTexture;
+import net.minecraft.resources.ResourceLocation;
+import org.joml.Matrix4f;
+
+import java.util.*;
+import com.hbm_m.platform.RenderHooks;
+
+/**
+ * Port of {@code RenderDeliveryDrone} (1.7.10 original). Renders the shared {@code drone.obj}
+ * multi-part model (groups "Drone"/"Crate"/"Barrel", separated by {@code o} statements - in
+ * the original by simply toggling the 3 parts depending on {@code getAppearance()}), with the
+ * texture depending on drone type (normal/express/request). Loading and parsing logic adapted from
+ * the trophy renderer pattern, grouped by object name instead of material name since all three
+ * parts share the same material in the original.
+ */
+public class DeliveryDroneRenderer extends EntityRenderer<EntityDroneBase> {
+
+    private static final Map<String, List<float[]>> OBJ_PARTS = new LinkedHashMap<>();
+    private static boolean loaded = false;
+
+    // The parsed OBJ and the load latch must not survive a resource reload - dropping them makes
+    // the next ensureLoaded() re-read the OBJ from the current resource pack (and re-register
+    // the three SimpleTextures, closing the replaced ones).
+    static {
+        RenderCacheManager.register(reason -> {
+            OBJ_PARTS.clear();
+            loaded = false;
+        });
+    }
+
+    private static final String OBJ_PATH = "models/block/machines/drone.obj";
+
+    private static final ResourceLocation TEX_NORMAL =
+            ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/block/machine/drone.png");
+    private static final ResourceLocation TEX_EXPRESS =
+            ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/block/machine/drone_express.png");
+    private static final ResourceLocation TEX_REQUEST =
+            ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/block/machine/drone_request.png");
+
+    private static final float SCALE = 0.3f;
+
+    public DeliveryDroneRenderer(EntityRendererProvider.Context ctx) {
+        super(ctx);
+    }
+
+    private static void ensureLoaded() {
+        if (loaded) return;
+        loaded = true;
+        try { loadObj(); } catch (Exception ignored) {}
+        var tm = Minecraft.getInstance().getTextureManager();
+        tm.register(TEX_NORMAL, new SimpleTexture(TEX_NORMAL));
+        tm.register(TEX_EXPRESS, new SimpleTexture(TEX_EXPRESS));
+        tm.register(TEX_REQUEST, new SimpleTexture(TEX_REQUEST));
+    }
+
+    /** Nmesh-first: binary .nmesh (raw .obj is resourcepack-fallback inside NMeshLoader), parts keyed by objectName/groupName. */
+    private static void loadObj() {
+        NMeshData nmesh = NMeshLoader.load(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, OBJ_PATH));
+        if (nmesh == null) return;
+
+        for (NMeshData.SubMesh sm : nmesh.subMeshes()) {
+            String key = !sm.objectName.isEmpty() ? sm.objectName
+                    : (!sm.groupName.isEmpty() ? sm.groupName : "default");
+            List<float[]> tris = OBJ_PARTS.computeIfAbsent(key, k -> new ArrayList<>());
+            int iCount = sm.indexCount();
+            for (int i = 0; i + 2 < iCount; i += 3) {
+                float[] t = new float[24];
+                for (int c = 0; c < 3; c++) {
+                    int vi = sm.index(i + c);
+                    t[c * 8 + 0] = sm.posX(vi);
+                    t[c * 8 + 1] = sm.posY(vi);
+                    t[c * 8 + 2] = sm.posZ(vi);
+                    // raw u,v: render() applies (1 - v) on output.
+                    t[c * 8 + 3] = sm.u(vi);
+                    t[c * 8 + 4] = sm.v(vi);
+                    t[c * 8 + 5] = sm.normX(vi);
+                    t[c * 8 + 6] = sm.normY(vi);
+                    t[c * 8 + 7] = sm.normZ(vi);
+                }
+                tris.add(t);
+            }
+        }
+    }
+
+    @Override
+    public ResourceLocation getTextureLocation(EntityDroneBase entity) {
+        if (entity instanceof EntityRequestDrone) return TEX_REQUEST;
+        if (entity instanceof EntityDeliveryDrone delivery && delivery.isExpress()) return TEX_EXPRESS;
+        return TEX_NORMAL;
+    }
+
+    @Override
+    public void render(EntityDroneBase entity, float entityYaw, float partialTick, PoseStack ps,
+                        MultiBufferSource buf, int packedLight) {
+        ensureLoaded();
+        if (OBJ_PARTS.isEmpty()) {
+            super.render(entity, entityYaw, partialTick, ps, buf, packedLight);
+            return;
+        }
+
+        ps.pushPose();
+        ps.translate(0, 0.1, 0);
+        ps.scale(SCALE, SCALE, SCALE);
+
+        Matrix4f m = ps.last().pose();
+        ResourceLocation tex = getTextureLocation(entity);
+        VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(tex));
+
+        int appearance = entity.getAppearance();
+        for (var entry : OBJ_PARTS.entrySet()) {
+            String part = entry.getKey();
+            if (part.equalsIgnoreCase("Crate") && appearance != EntityDroneBase.APPEARANCE_CRATE) continue;
+            if (part.equalsIgnoreCase("Barrel") && appearance != EntityDroneBase.APPEARANCE_BARREL) continue;
+
+            for (float[] tri : entry.getValue()) {
+                for (int pass = 0; pass < 4; pass++) {
+                    int base = Math.min(pass, 2) * 8;
+                    float x = tri[base], y = tri[base + 1], z = tri[base + 2];
+                    float u = tri[base + 3], v = 1f - tri[base + 4];
+                    float nx = tri[base + 5], ny = tri[base + 6], nz = tri[base + 7];
+                    RenderHooks.vertexFull(vc, m, x, y, z, 255, 255, 255, 255, u, v, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, packedLight, nx, ny, nz);
+                }
+            }
+        }
+
+        ps.popPose();
+        super.render(entity, entityYaw, partialTick, ps, buf, packedLight);
+    }
+}

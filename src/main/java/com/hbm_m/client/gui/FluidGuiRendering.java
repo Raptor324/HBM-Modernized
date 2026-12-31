@@ -9,6 +9,7 @@ import com.hbm_m.api.fluids.HbmFluidRegistry;
 
 import dev.architectury.fluid.FluidStack;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.material.Fluid;
 
@@ -33,21 +34,23 @@ public final class FluidGuiRendering {
     private FluidGuiRendering() {}
 
     /**
+     * Эквивалент конструктора {@code FluidType(String name, ...)} с явным namespace:
+     * {@code <namespace>:textures/gui/fluids/<name>.png}.
+     */
+    public static ResourceLocation guiFluidPng(String namespace, String fluidTextureBaseName) {
+        String ns = (namespace == null || namespace.isBlank() || "minecraft".equals(namespace))
+                ? MainRegistry.MOD_ID
+                : namespace;
+        String safe = fluidTextureBaseName == null ? "" : fluidTextureBaseName.toLowerCase(Locale.US);
+        return ResourceLocation.fromNamespaceAndPath(ns, "textures/gui/fluids/" + safe + ".png");
+    }
+
+    /**
      * Эквивалент конструктора {@code FluidType(String name, ...)}:
      * {@code MODID:textures/gui/fluids/}{@code fluidTextureBaseName.toLowerCase(Locale.US)}{@code .png}.
      */
     public static ResourceLocation hbmGuiFluidPng(String fluidTextureBaseName) {
-        String safe = fluidTextureBaseName == null ? "" : fluidTextureBaseName.toLowerCase(Locale.US);
-        //? if fabric && < 1.21.1 {
-        /*return new ResourceLocation(
-                MainRegistry.MOD_ID,
-                "textures/gui/fluids/" + safe + ".png");
-        *///?} else {
-                return ResourceLocation.fromNamespaceAndPath(
-                MainRegistry.MOD_ID,
-                "textures/gui/fluids/" + safe + ".png");
-        //?}
-
+        return guiFluidPng(MainRegistry.MOD_ID, fluidTextureBaseName);
     }
 
     /**
@@ -56,15 +59,9 @@ public final class FluidGuiRendering {
      */
     public static ResourceLocation hbmGuiFluidPngCustom(String textureFileBaseName) {
         String name = textureFileBaseName == null ? "" : textureFileBaseName;
-        //? if fabric && < 1.21.1 {
-        /*return new ResourceLocation(
-                MainRegistry.MOD_ID,
-                "textures/gui/fluids/" + name + ".png");
-        *///?} else {
                 return ResourceLocation.fromNamespaceAndPath(
                 MainRegistry.MOD_ID,
                 "textures/gui/fluids/" + name + ".png");
-        //?}
 
     }
 
@@ -73,15 +70,9 @@ public final class FluidGuiRendering {
      * → полный {@link ResourceLocation} PNG для {@link GuiGraphics#blit(ResourceLocation, int, int, int, int, int, int, int, int)}.
      */
     public static ResourceLocation texturePngFromStillSpriteId(ResourceLocation stillId) {
-        //? if fabric && < 1.21.1 {
-        /*return new ResourceLocation(
-                stillId.getNamespace(),
-                "textures/" + stillId.getPath() + ".png");
-        *///?} else {
                 return ResourceLocation.fromNamespaceAndPath(
                 stillId.getNamespace(),
                 "textures/" + stillId.getPath() + ".png");
-        //?}
 
     }
 
@@ -93,11 +84,34 @@ public final class FluidGuiRendering {
 
     @Nullable
     public static ResourceLocation guiTexturePngForFluid(Fluid fluid, FluidStack stackForStillTexture) {
-        // Loader-agnostic fallback: use our legacy GUI fluid textures by name.
-        // This keeps common code free of Forge-only client extensions.
+        // Loader-agnostic fallback: use legacy GUI fluid textures by fluid namespace and name.
+        // This keeps common code free of Forge-only client extensions while supporting addon namespaces.
         String name = HbmFluidRegistry.getFluidName(fluid);
         if (name == null || name.isBlank() || "none".equals(name) || "empty".equals(name)) return null;
-        return hbmGuiFluidPng(name);
+        // Original Fluids custom demo uses a red tint over custom_water.
+        if ("custom_demo".equals(name)) {
+            return hbmGuiFluidPng("custom_water");
+        }
+        ResourceLocation fluidId = BuiltInRegistries.FLUID.getKey(fluid);
+        String namespace = fluidId != null ? fluidId.getNamespace() : MainRegistry.MOD_ID;
+        return guiFluidPng(namespace, name);
+    }
+
+    public static void renderFluidIcon(GuiGraphics guiGraphics, FluidStack stack, int x, int y, int width, int height) {
+        ResourceLocation fluidPng = guiTexturePngForStack(stack);
+        if (fluidPng == null) return;
+
+        int tint = HbmFluidRegistry.getTintColor(stack.getFluid()) & 0xFFFFFF;
+        float r = (tint >> 16 & 255) / 255.0F;
+        float g = (tint >> 8 & 255) / 255.0F;
+        float b = (tint & 255) / 255.0F;
+
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(r, g, b, 1.0F);
+        renderTiledFluid(guiGraphics, fluidPng, x, y, width, height);
+        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
     }
 
     /**

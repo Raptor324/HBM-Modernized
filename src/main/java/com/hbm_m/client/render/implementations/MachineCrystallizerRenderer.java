@@ -6,74 +6,134 @@ import java.util.List;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
+import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.MachineCrystallizerBlockEntity;
-import com.hbm_m.client.render.InstancedStaticPartRenderer;
-import com.hbm_m.client.render.MeshRenderCache;
-import com.hbm_m.client.render.PartGeometry;
-import com.hbm_m.client.render.RenderDistanceHelper;
-import com.hbm_m.client.render.SingleMeshVboRenderer;
-import com.hbm_m.client.render.culling.OcclusionCullingHelper;
-import com.hbm_m.client.render.shader.IrisRenderBatch;
+import com.hbm_m.client.render.LegacyAnimator;
+import com.hbm_m.client.render.cache.RenderCacheManager;
+import com.hbm_m.client.render.machine.MachineRenderApi;
+import com.hbm_m.client.render.machine.MachineRenderHook;
+import com.hbm_m.client.render.machine.MachineRenderers;
+import com.hbm_m.client.render.shader.IrisPhaseGuard;
 import com.hbm_m.client.render.shader.ShaderCompatibilityDetector;
-import com.hbm_m.config.ModClothConfig;
-import com.hbm_m.main.MainRegistry;
+import com.hbm_m.lib.RefStrings;
+import com.hbm_m.platform.PlatformHooks;
+import com.hbm_m.platform.RenderHooks;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 
+import net.minecraft.util.Mth;
+
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.Mth;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.block.HorizontalDirectionalBlock;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.material.Fluid;
-//? if forge {
-import com.hbm_m.client.render.shader.IrisPhaseGuard;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.model.data.ModelData;
-//?}
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 
-//? if fabric {
-/*import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-*///?}
+import com.hbm_m.platform.ClientFluidHooks;
+import com.hbm_m.platform.LoaderHooks;
 
 /**
- * BER Crystallizer: вращающийся спиннер (VBO + instancing) и жидкость в баке
- * (отдельная модель {@code crystallizer_fluid}, спрайт текущей жидкости).
- *
- * <p>Статическое тело — {@code crystallizer.json} в chunk mesh (Spinner/Fluid скрыты).
- * Под Iris/VBO путь совпадает с {@link MachineChemicalPlantRenderer} / {@link MachineAdvancedAssemblerRenderer}.</p>
+ * Crystallizer on the {@link MachineRenderers} factory: the body is a static part of the
+ * multipart model (Nucleus draws the whole machine), the spinner is a dynamic part from the
+ * injected crystallizer_spinner model, the fluid is an immediate hook with deferred drawing
+ * (drawn in AFTER_BLOCK_ENTITIES after the instanced flush, see {@link #presentDeferredFluids()}).
  */
-//? if forge {
-@OnlyIn(Dist.CLIENT)
-//?}
-//? if fabric {
-/*@Environment(EnvType.CLIENT)
-*///?}
-public class MachineCrystallizerRenderer implements BlockEntityRenderer<MachineCrystallizerBlockEntity> {
+public final class MachineCrystallizerRenderer {
 
     private static final RandomSource RANDOM = RandomSource.create(42L);
-    private static final float DEG_TO_RAD = (float) (Math.PI / 180.0);
 
-    private final MachineCrystallizerVboRenderer gpu = new MachineCrystallizerVboRenderer();
+    public static void register() {
+        MachineRenderers.machine("crystallizer", ModBlockEntities.CRYSTALLIZER.get(),
+                MachineCrystallizerBlockEntity.class)
+            .part("Body")
+            .rotateY("Spinner", 0.5f, 0.5f, be -> spinnerQuads(), be -> "spinner",
+                    (be, pt) -> (double) Mth.lerp(pt, be.prevAngle, be.angle))
+            .blockTransform(MachineCrystallizerRenderer::applyBlockTransform)
+            .hook(new MachineRenderHook<MachineCrystallizerBlockEntity>() {
+                @Override
+                public void render(MachineCrystallizerBlockEntity be, float partialTick,
+                                   PoseStack poseStack, MultiBufferSource bufferSource,
+                                   int packedLight, int packedOverlay, MachineRenderApi api) {
+                    MachineCrystallizerRenderer.scheduleFluid(be, partialTick, poseStack,
+                            bufferSource, packedLight, packedOverlay, api);
+                }
 
-    private static volatile InstancedStaticPartRenderer instancedSpinner;
-    private static volatile boolean instancersInitialized = false;
+                @Override
+                public boolean mayDrawContent(MachineCrystallizerBlockEntity be) {
+                    // 1:1 Original RenderCrystallizer: if (crys.prevAngle != crys.angle)
+                    return be.prevAngle != be.angle;
+                }
+            })
+            .register();
 
-    private final Matrix4f matSpinner = new Matrix4f();
+        // The spinner quad cache is invalidated centrally
+        RenderCacheManager.register(reason -> cachedSpinnerQuads = null);
+    }
+
+    private MachineCrystallizerRenderer() {}
+
+    // -- Transforms (verbatim from legacy applyFacingRotation + matSpinner) --
+
+    private static void applyBlockTransform(MachineCrystallizerBlockEntity be, LegacyAnimator animator) {
+        BlockState state = be.getBlockState();
+        if (!state.hasProperty(HorizontalDirectionalBlock.FACING)) return;
+        Direction facing = state.getValue(HorizontalDirectionalBlock.FACING);
+        float rot = switch (facing) {
+            case SOUTH -> 180F;
+            case EAST  -> 270F;
+            case WEST  -> 90F;
+            default -> 0F;
+        };
+        if (rot != 0F) {
+            animator.translate(0.5, 0, 0.5);
+            animator.rotate(rot, 0, 1, 0);
+            animator.translate(-0.5, 0, -0.5);
+        }
+    }
+
+    // -- Spinner: injected model, quad cache -----------------------------
+
+    private static final ResourceLocation SPINNER_MODEL_ID =
+            ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "block/machines/crystallizer_spinner");
+
+    private static volatile List<BakedQuad> cachedSpinnerQuads;
+
+    private static List<BakedQuad> spinnerQuads() {
+        List<BakedQuad> q = cachedSpinnerQuads;
+        if (q == null) {
+            var modelManager = Minecraft.getInstance().getModelManager();
+            BakedModel model = LoaderHooks.getModel(modelManager, SPINNER_MODEL_ID);
+            if (model == null || model == modelManager.getMissingModel()) return List.of();
+            q = collectModelQuads(model, RenderType.cutout());
+            if (q.isEmpty()) q = collectModelQuads(model, RenderType.solid());
+            cachedSpinnerQuads = q;
+        }
+        return q;
+    }
+
+    private static List<BakedQuad> collectModelQuads(BakedModel model, @Nullable RenderType renderType) {
+        List<BakedQuad> quads = new ArrayList<>();
+        quads.addAll(RenderHooks.getModelQuads(model, null, null, RANDOM, renderType));
+        for (Direction dir : Direction.values()) {
+            quads.addAll(RenderHooks.getModelQuads(model, null, dir, RANDOM, renderType));
+        }
+        return quads;
+    }
+
+    // ==================== DEFERRED FLUID ====================
 
     private record DeferredCrystallizerFluid(
         BlockPos pos,
@@ -86,65 +146,35 @@ public class MachineCrystallizerRenderer implements BlockEntityRenderer<MachineC
 
     private static final List<DeferredCrystallizerFluid> DEFERRED_FLUIDS = new ArrayList<>();
 
-    public MachineCrystallizerRenderer(BlockEntityRendererProvider.Context context) {}
-
-    @Override
-    public void render(MachineCrystallizerBlockEntity blockEntity, float partialTick, PoseStack poseStack,
-                       MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-
-        com.hbm_m.client.render.LightSampleCache.BASE_POSE.get().set(poseStack.last().pose());
-        com.hbm_m.client.render.LightSampleCache.BASE_POSE_SET.set(true);
-        try {
-            var minecraft = Minecraft.getInstance();
-            BlockPos blockPos = blockEntity.getBlockPos();
-            if (minecraft.level == null
-                    || !OcclusionCullingHelper.shouldRender(blockPos, minecraft.level, blockEntity.getRenderBoundingBox())) {
-                return;
-            }
-
-            float staticFade = RenderDistanceHelper.computeStaticFade(blockEntity);
-            if (staticFade < 0) return;
-
-            poseStack.pushPose();
-            applyFacingRotation(blockEntity, poseStack);
-
-            boolean useVboPath = ShaderCompatibilityDetector.useVboGeometry();
-            if (!useVboPath) {
-                renderLegacySpinnerAndFluid(blockEntity, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
-                poseStack.popPose();
-                return;
-            }
-
-            SingleMeshVboRenderer.setFadeAlpha(staticFade);
-            int blockLight = LightTexture.block(packedLight);
-            int skyLight = LightTexture.sky(packedLight);
-            int dynamicLight = LightTexture.pack(blockLight, skyLight);
-
-            renderSpinnerVbo(blockEntity, partialTick, poseStack, dynamicLight, blockPos, bufferSource, staticFade);
-            scheduleFluidIfPresent(blockEntity, poseStack, packedLight, packedOverlay);
-
-            poseStack.popPose();
-        } finally {
-            com.hbm_m.client.render.LightSampleCache.BASE_POSE_SET.set(false);
-        }
-    }
-
-    /** Сброс очереди жидкости в начале кадра (до BER). */
+    /** Clears the fluid queue at the start of the frame (before BERs). */
     public static void clearDeferredFluids() {
         DEFERRED_FLUIDS.clear();
     }
 
-    static void scheduleDeferredFluid(BlockPos pos, Matrix4f poseInLocalSpace, int packedLight, int packedOverlay,
-                                      TextureAtlasSprite sprite, float r, float g, float b) {
-        if (ShaderCompatibilityDetector.isRenderingShadowPass()) {
-            return;
-        }
+    /** Hook: record pose/color now, draw later. */
+    private static void scheduleFluid(MachineCrystallizerBlockEntity be, float partialTick,
+                                      PoseStack poseStack, MultiBufferSource bufferSource,
+                                      int packedLight, int packedOverlay, MachineRenderApi api) {
+        if (ShaderCompatibilityDetector.isRenderingShadowPass()) return;
+        // 1:1 Original RenderCrystallizer: fluid renders only while spinner is turning
+        if (be.prevAngle == be.angle) return;
+        Fluid fluid = be.getTank().getTankType();
+        if (fluid == null || fluid == net.minecraft.world.level.material.Fluids.EMPTY) return;
+
+        TextureAtlasSprite sprite = getFluidSprite(be, fluid);
+        if (sprite == null) return;
+
+        int color = getFluidTint(be, fluid);
+        float r = ((color >> 16) & 0xFF) / 255.0F;
+        float g = ((color >> 8) & 0xFF) / 255.0F;
+        float b = (color & 0xFF) / 255.0F;
+
         DEFERRED_FLUIDS.add(new DeferredCrystallizerFluid(
-            pos, new Matrix4f(poseInLocalSpace), packedLight, packedOverlay, sprite, r, g, b));
+            be.getBlockPos(), new Matrix4f(poseStack.last().pose()), packedLight, packedOverlay, sprite, r, g, b));
     }
 
     /**
-     * После flush instanced: depth уже содержит спиннеры, жидкость только depth-test.
+     * After the instanced flush: depth already contains the spinners, so the fluid only depth-tests.
      */
     public static void presentDeferredFluids() {
         if (DEFERRED_FLUIDS.isEmpty()) {
@@ -159,257 +189,75 @@ public class MachineCrystallizerRenderer implements BlockEntityRenderer<MachineC
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         PoseStack poseStack = new PoseStack();
 
-        //? if forge {
+        // Gate removed: this branch used to be Forge-only, and the crystallizer's deferred
+        // fluid was not drawn at all on NeoForge.
         try (var ignored = IrisPhaseGuard.pushBlockEntities()) {
             for (DeferredCrystallizerFluid entry : DEFERRED_FLUIDS) {
                 poseStack.pushPose();
                 poseStack.last().pose().set(entry.pose);
-                MachineCrystallizerVboRenderer.drawCrystallizerFluidBaked(
+                drawCrystallizerFluidBaked(
                     poseStack, buffers, entry.packedLight, entry.packedOverlay,
                     entry.sprite, entry.r, entry.g, entry.b);
                 poseStack.popPose();
             }
             buffers.endBatch();
         }
-        //?} else {
-        /*DEFERRED_FLUIDS.clear();*///?}
         DEFERRED_FLUIDS.clear();
     }
 
-    private void renderSpinnerVbo(MachineCrystallizerBlockEntity be, float partialTick, PoseStack poseStack,
-                                  int dynamicLight, BlockPos blockPos, MultiBufferSource bufferSource,
-                                  float staticFade) {
-        BakedModel spinnerModel = MachineCrystallizerVboRenderer.getSpinnerModel();
-        if (spinnerModel == null) return;
+    private static void drawCrystallizerFluidBaked(PoseStack poseStack, MultiBufferSource bufferSource,
+                                                   int packedLight, int packedOverlay,
+                                                   TextureAtlasSprite sprite, float r, float g, float b) {
+        RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
+        List<BakedQuad> quads = collectFluidQuads();
+        if (quads.isEmpty() || sprite == null) return;
 
-        if (!instancersInitialized) {
-            initializeInstancedRenderersSync();
-        }
-
-        float angle = Mth.lerp(partialTick, be.prevAngle, be.angle);
-        matSpinner.identity()
-            .translate(0.5f, 0f, 0.5f)
-            .rotateY(angle * DEG_TO_RAD)
-            .translate(-0.5f, 0f, -0.5f);
-
-        boolean useBatching = ModClothConfig.useInstancedBatching();
-        float animFade = RenderDistanceHelper.computeAnimatedFade(blockPos);
-        boolean anyFading = staticFade < 0.99f || (animFade >= 0 && animFade < 0.99f);
-        boolean effectiveBatching = useBatching && !anyFading;
-
-        boolean shadowPass = ShaderCompatibilityDetector.isRenderingShadowPass();
-        boolean useIrisBatch = ShaderCompatibilityDetector.isExternalShaderActive();
-
-        Runnable drawSpinner = () -> drawSpinnerInternal(poseStack, dynamicLight, blockPos, be, bufferSource,
-                effectiveBatching, animFade, staticFade);
-
-        if (useIrisBatch) {
-            try (IrisRenderBatch batch = IrisRenderBatch.begin(shadowPass, RenderSystem.getProjectionMatrix())) {
-                drawSpinner.run();
-            }
-        } else {
-            drawSpinner.run();
-        }
-    }
-
-    private void drawSpinnerInternal(PoseStack poseStack, int dynamicLight, BlockPos blockPos,
-                                     MachineCrystallizerBlockEntity be, MultiBufferSource bufferSource,
-                                     boolean effectiveBatching, float animFade, float staticFade) {
-        if (animFade < 0) return;
-
-        float fade = Math.min(staticFade, animFade >= 0 ? animFade : staticFade);
-        SingleMeshVboRenderer.setFadeAlpha(fade);
-
-        if (effectiveBatching && instancedSpinner != null && instancedSpinner.isInitialized()) {
-            poseStack.pushPose();
-            poseStack.last().pose().mul(matSpinner);
-            instancedSpinner.addInstance(poseStack, dynamicLight, blockPos, be, bufferSource);
-            poseStack.popPose();
-        } else {
-            poseStack.pushPose();
-            poseStack.last().pose().mul(matSpinner);
-            gpu.renderSpinner(poseStack, dynamicLight, blockPos, be, bufferSource);
-            poseStack.popPose();
-        }
-
-        SingleMeshVboRenderer.setFadeAlpha(staticFade);
-    }
-
-    private void scheduleFluidIfPresent(MachineCrystallizerBlockEntity be, PoseStack poseStack,
-                                        int packedLight, int packedOverlay) {
-        if (be.getTank().isEmpty()) return;
-        Fluid fluid = be.getTank().getStoredFluid();
-        if (fluid == null) return;
-
-        TextureAtlasSprite sprite = MachineCrystallizerVboRenderer.getFluidSprite(be, fluid);
-        if (sprite == null) return;
-
-        int color = MachineCrystallizerVboRenderer.getFluidTint(be, fluid);
-        float r = ((color >> 16) & 0xFF) / 255.0F;
-        float g = ((color >> 8) & 0xFF) / 255.0F;
-        float b = (color & 0xFF) / 255.0F;
-
-        //? if forge {
-        try (var ignored = IrisPhaseGuard.pushBlockEntities()) {
-            MachineCrystallizerVboRenderer.scheduleDeferredFluid(be, poseStack, packedLight, packedOverlay, sprite, r, g, b);
-        }
-        //?} else {
-        /*MachineCrystallizerVboRenderer.scheduleDeferredFluid(be, poseStack, packedLight, packedOverlay, sprite, r, g, b);
-        *///?}
-    }
-
-    private static synchronized void initializeInstancedRenderersSync() {
-        if (instancersInitialized) return;
-        try {
-            MainRegistry.LOGGER.info("MachineCrystallizerRenderer: initializing instanced renderers...");
-            List<BakedQuad> spinnerQuads = MachineCrystallizerVboRenderer.collectSpinnerQuads();
-            if (spinnerQuads.isEmpty()) {
-                MainRegistry.LOGGER.error("MachineCrystallizerRenderer: spinner geometry empty");
-                clearCaches();
-                return;
-            }
-            var data = PartGeometry.buildVboDataFromQuads(spinnerQuads, "crystallizer_spinner");
-            if (data == null) {
-                clearCaches();
-                return;
-            }
-            instancedSpinner = new InstancedStaticPartRenderer(data, spinnerQuads);
-            instancedSpinner.setMdiTraceTag("Crystallizer/Spinner");
-            instancersInitialized = true;
-        } catch (Exception e) {
-            MainRegistry.LOGGER.error("MachineCrystallizerRenderer: failed to init instanced renderers", e);
-            clearCaches();
-        }
-    }
-
-    public static void flushInstancedBatches(org.joml.Matrix4f projectionMatrix) {
-        if (instancedSpinner != null) {
-            instancedSpinner.flush(projectionMatrix);
-        }
-    }
-
-    public static void clearCaches() {
-        if (instancedSpinner != null) {
-            instancedSpinner.cleanup();
-            instancedSpinner = null;
-        }
-        instancersInitialized = false;
-    }
-
-    // --- Legacy baked path (no VBO geometry / vanilla chunk) ---
-
-    private static void renderLegacySpinnerAndFluid(MachineCrystallizerBlockEntity blockEntity, float partialTick,
-                                                    PoseStack poseStack, MultiBufferSource bufferSource,
-                                                    int packedLight, int packedOverlay) {
-        renderLegacySpinner(blockEntity, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
-        renderLegacyFluid(blockEntity, poseStack, bufferSource, packedLight, packedOverlay);
-    }
-
-    private static void renderLegacySpinner(MachineCrystallizerBlockEntity blockEntity, float partialTick,
-                                            PoseStack poseStack, MultiBufferSource bufferSource,
-                                            int packedLight, int packedOverlay) {
-        BakedModel spinnerModel = MachineCrystallizerVboRenderer.getSpinnerModel();
-        if (spinnerModel == null) return;
-
-        float angle = Mth.lerp(partialTick, blockEntity.prevAngle, blockEntity.angle);
-
-        poseStack.pushPose();
-        poseStack.translate(0.5, 0.0, 0.5);
-        poseStack.mulPose(Axis.YP.rotationDegrees(angle));
-        poseStack.translate(-0.5, 0.0, -0.5);
-
-        VertexConsumer buffer = bufferSource.getBuffer(RenderType.cutout());
-        List<BakedQuad> quads = collectQuads(spinnerModel, RenderType.cutout());
-        if (!quads.isEmpty()) {
-            renderQuads(poseStack, buffer, quads, 1.0F, 1.0F, 1.0F, 1.0F, packedLight, packedOverlay);
-        }
-        poseStack.popPose();
-    }
-
-    private static void renderLegacyFluid(MachineCrystallizerBlockEntity blockEntity, PoseStack poseStack,
-                                          MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        if (blockEntity.getTank().isEmpty()) return;
-        Fluid fluid = blockEntity.getTank().getStoredFluid();
-        if (fluid == null) return;
-
-        TextureAtlasSprite sprite = MachineCrystallizerVboRenderer.getFluidSprite(blockEntity, fluid);
-        if (sprite == null) return;
-
-        int color = MachineCrystallizerVboRenderer.getFluidTint(blockEntity, fluid);
-        float r = ((color >> 16) & 0xFF) / 255.0F;
-        float g = ((color >> 8) & 0xFF) / 255.0F;
-        float b = (color & 0xFF) / 255.0F;
-
-        BakedModel fluidModel = MachineCrystallizerVboRenderer.getFluidModel();
-        if (fluidModel == null) return;
-
-        VertexConsumer buffer = bufferSource.getBuffer(RenderType.translucent());
-        List<BakedQuad> quads = collectQuads(fluidModel, RenderType.translucent());
-        if (!quads.isEmpty()) {
-            renderQuadsWithSprite(poseStack, buffer, quads, sprite, r, g, b, 1.0F, packedLight, packedOverlay);
-        }
-    }
-
-    private static void applyFacingRotation(MachineCrystallizerBlockEntity blockEntity, PoseStack poseStack) {
-        BlockState state = blockEntity.getBlockState();
-        if (!state.hasProperty(HorizontalDirectionalBlock.FACING)) return;
-
-        Direction facing = state.getValue(HorizontalDirectionalBlock.FACING);
-        float rot = switch (facing) {
-            case SOUTH -> 180F;
-            case EAST  -> 270F;
-            case WEST  -> 90F;
-            default -> 0F;
-        };
-
-        if (rot != 0F) {
-            poseStack.translate(0.5, 0, 0.5);
-            poseStack.mulPose(Axis.YP.rotationDegrees(rot));
-            poseStack.translate(-0.5, 0, -0.5);
-        }
-    }
-
-    private static List<BakedQuad> collectQuads(BakedModel model, RenderType renderType) {
-        List<BakedQuad> quads = new ArrayList<>();
-        //? if forge {
-        quads.addAll(model.getQuads(null, null, RANDOM, ModelData.EMPTY, renderType));
-        for (Direction dir : Direction.values()) {
-            quads.addAll(model.getQuads(null, dir, RANDOM, ModelData.EMPTY, renderType));
-        }
-        //?}
-        //? if fabric {
-        /*quads.addAll(model.getQuads(null, null, RANDOM));
-        for (Direction dir : Direction.values()) {
-            quads.addAll(model.getQuads(null, dir, RANDOM));
-        }
-        *///?}
-        return quads;
-    }
-
-    private static void renderQuads(PoseStack poseStack, VertexConsumer buffer, List<BakedQuad> quads,
-                                    float r, float g, float b, float a, int packedLight, int packedOverlay) {
-        var pose = poseStack.last();
+        quads = remapQuadsSprite(quads, sprite);
+        VertexConsumer vc = bufferSource.getBuffer(RenderType.translucent());
+        PoseStack.Pose pose = poseStack.last();
+        float a = 1.0f;
         for (BakedQuad quad : quads) {
-            //? if forge {
-            buffer.putBulkData(pose, quad, r, g, b, a, packedLight, packedOverlay, true);
-            //?} else {
-            /*buffer.putBulkData(pose, quad, r, g, b, packedLight, packedOverlay);
-            *///?}
+            RenderHooks.putBulkData(vc, pose, quad, r, g, b, a, packedLight, packedOverlay, true);
         }
     }
 
-    private static void renderQuadsWithSprite(PoseStack poseStack, VertexConsumer buffer, List<BakedQuad> quads,
-                                              TextureAtlasSprite sprite, float r, float g, float b, float a,
-                                              int packedLight, int packedOverlay) {
-        var pose = poseStack.last();
-        for (BakedQuad quad : quads) {
-            BakedQuad reskinned = remapQuadSprite(quad, sprite);
-            //? if forge {
-            buffer.putBulkData(pose, reskinned, r, g, b, a, packedLight, packedOverlay, true);
-            //?} else {
-            /*buffer.putBulkData(pose, reskinned, r, g, b, packedLight, packedOverlay);
-            *///?}
+    private static List<BakedQuad> collectFluidQuads() {
+        ResourceLocation fluidModelId =
+                ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "block/machines/crystallizer_fluid");
+        var modelManager = Minecraft.getInstance().getModelManager();
+        BakedModel model = LoaderHooks.getModel(modelManager, fluidModelId);
+        if (model == null || model == modelManager.getMissingModel()) return List.of();
+        List<BakedQuad> quads = collectModelQuads(model, RenderType.translucent());
+        if (!quads.isEmpty()) return quads;
+        return collectModelQuads(model, RenderType.cutout());
+    }
+
+    @Nullable
+    private static TextureAtlasSprite getFluidSprite(MachineCrystallizerBlockEntity be, Fluid fluid) {
+        ResourceLocation fluidId = BuiltInRegistries.FLUID.getKey(fluid);
+        if (fluidId != null && RefStrings.MODID.equals(fluidId.getNamespace())) {
+            String path = fluidId.getPath();
+            if (path.endsWith("_flowing")) {
+                path = path.substring(0, path.length() - "_flowing".length());
+            }
+            ResourceLocation blockFluidTexture = ResourceLocation.fromNamespaceAndPath(
+                    RefStrings.MODID, "block/fluids/" + path);
+            return Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(blockFluidTexture);
         }
+
+        return ClientFluidHooks.stillSprite(fluid, be.getTank().getFluidAmountMb());
+    }
+
+    private static int getFluidTint(MachineCrystallizerBlockEntity be, Fluid fluid) {
+        return ClientFluidHooks.tint(fluid, be.getTank().getFluidAmountMb());
+    }
+
+    private static List<BakedQuad> remapQuadsSprite(List<BakedQuad> source, TextureAtlasSprite newSprite) {
+        List<BakedQuad> out = new ArrayList<>(source.size());
+        for (BakedQuad quad : source) {
+            out.add(remapQuadSprite(quad, newSprite));
+        }
+        return out;
     }
 
     private static BakedQuad remapQuadSprite(BakedQuad source, TextureAtlasSprite newSprite) {
@@ -434,15 +282,5 @@ public class MachineCrystallizerRenderer implements BlockEntityRenderer<MachineC
 
         return new BakedQuad(vertices, source.getTintIndex(), source.getDirection(),
                 newSprite, source.isShade());
-    }
-
-    @Override
-    public boolean shouldRenderOffScreen(MachineCrystallizerBlockEntity blockEntity) {
-        return ShaderCompatibilityDetector.shouldRenderBlockEntityOffScreen();
-    }
-
-    @Override
-    public int getViewDistance() {
-        return RenderDistanceHelper.getStaticViewDistanceBlocks();
     }
 }

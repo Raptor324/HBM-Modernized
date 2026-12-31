@@ -1,0 +1,13 @@
+{
+	"name": "Derrick",
+	"icon": [
+		"hbm:tile.machine_well",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_well"
+		]
+	]
+}

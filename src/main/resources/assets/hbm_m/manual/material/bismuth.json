@@ -1,0 +1,22 @@
+{
+	"name": "Bismuth",
+	"icon": [
+		"hbm:item.ingot_bismuth",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_bismuth"
+		],
+		[
+			"hbm:item.billet_bismuth"
+		],
+		[
+			"hbm:item.nugget_bismuth"
+		],
+		[
+			"hbm:item.powder_bismuth"
+		]
+	]
+}

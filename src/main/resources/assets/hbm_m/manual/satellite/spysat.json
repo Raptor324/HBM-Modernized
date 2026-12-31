@@ -1,0 +1,15 @@
+{
+	"name": "Spy Satellite",
+	"icon": [
+		"hbm:item.satellite",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.satellite",
+			1,
+			0
+		]
+	]
+}

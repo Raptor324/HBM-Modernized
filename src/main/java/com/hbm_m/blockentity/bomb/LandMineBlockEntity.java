@@ -3,8 +3,9 @@ package com.hbm_m.blockentity.bomb;
 import java.util.List;
 
 import com.hbm_m.block.bomb.LandmineBlock;
+import com.hbm_m.blockentity.BaseHbmBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
-import com.hbm_m.sound.ModSounds;
+import com.hbm_m.sound.HbmSoundsNT;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -18,7 +19,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
-public class LandMineBlockEntity extends BlockEntity {
+public class LandMineBlockEntity extends BaseHbmBlockEntity {
 
     private boolean isPrimed = false;
     public boolean waitingForPlayer = false;
@@ -32,6 +33,11 @@ public class LandMineBlockEntity extends BlockEntity {
 
         if (!(state.getBlock() instanceof LandmineBlock landmine)) return;
 
+        // mine_ap: camouflage per biome/cover like RenderLandmine (original per frame, here every second).
+        if (landmine instanceof com.hbm_m.block.bomb.LandmineAPBlock && Math.floorMod(level.getGameTime() + pos.asLong(), 20L) == 0) {
+            com.hbm_m.block.bomb.LandmineAPBlock.updateCamo(level, pos, state);
+        }
+
         double range = landmine.range;
         double height = landmine.height;
 
@@ -43,7 +49,9 @@ public class LandMineBlockEntity extends BlockEntity {
             height *= 2;
         }
 
-        if (!level.isEmptyBlock(pos.above())) return;
+        if (!level.isEmptyBlock(pos.above())
+                && !(landmine == com.hbm_m.block.ModBlocks.MINE_NAVAL.get()
+                        && level.getFluidState(pos.above()).is(net.minecraft.tags.FluidTags.WATER))) return;
 
         AABB searchBox = new AABB(
                 pos.getX() - range, pos.getY() - height, pos.getZ() - range,
@@ -61,9 +69,7 @@ public class LandMineBlockEntity extends BlockEntity {
                     be.setChanged();
                     return;
                 }
-            } else if (entity instanceof LivingEntity living) {
-                if (living instanceof Player player && player.isCreative()) continue;
-
+            } else if (entity instanceof LivingEntity || com.hbm_m.compat.sbw.SbwCompat.isVehicle(entity)) {
                 if (be.isPrimed) {
                     landmine.explode(level, pos);
                 }
@@ -72,31 +78,32 @@ public class LandMineBlockEntity extends BlockEntity {
         }
 
         if (!be.isPrimed && !be.waitingForPlayer) {
-            ModSounds.GRENADE_TRIGGER.ifPresent(sound -> level.playSound(
+            level.playSound(
                     null,
                     pos.getX() + 0.5,
                     pos.getY() + 0.5,
                     pos.getZ() + 0.5,
-                    sound,
+                    HbmSoundsNT.get("hbm:weapon.fstbmbStart"),
                     SoundSource.BLOCKS,
                     3.0F,
                     1.0F
-            ));
+            );
             be.isPrimed = true;
             be.setChanged();
         }
     }
 
+    
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries);
         tag.putBoolean("primed", isPrimed);
         tag.putBoolean("waiting", waitingForPlayer);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
         isPrimed = tag.getBoolean("primed");
         waitingForPlayer = tag.getBoolean("waiting");
     }

@@ -1,0 +1,13 @@
+{
+	"name": "RBMK Console",
+	"icon": [
+		"hbm:tile.rbmk_console",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.rbmk_console"
+		]
+	]
+}

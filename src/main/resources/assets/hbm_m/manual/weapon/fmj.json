@@ -1,0 +1,50 @@
+{
+	"name": "Full Metal Jacket Bullet",
+	"icon": [
+		"hbm:item.ammo_standard",
+		1,
+		29
+	],
+	"trigger": [
+		[
+			"hbm:item.ammo_standard",
+			1,
+			6
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			12
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			17
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			21
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			86
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			25
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			29
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			34
+		]
+	]
+}

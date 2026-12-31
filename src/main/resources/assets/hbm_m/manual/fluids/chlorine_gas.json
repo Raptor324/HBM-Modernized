@@ -1,0 +1,15 @@
+{
+	"name": "Chlorine Gas",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		89
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			89
+		]
+	]
+}

@@ -23,9 +23,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
+//? if forge {
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
+//?}
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
@@ -33,12 +35,11 @@ import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 public class MachineSteamCondenserBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2 {
 
     private static final int INVENTORY_SIZE = 0;
-    private static final int INPUT_CAPACITY = 8_000;
-    private static final int OUTPUT_CAPACITY = 8_000;
+    /** Original (konfigurierbar): {@code inputTankSize = outputTankSize = 100}. */
+    private static final int INPUT_CAPACITY = 100;
+    private static final int OUTPUT_CAPACITY = 100;
     private final FluidTank inputSteamTank;
     private final FluidTank outputWaterTank;
-
-    private LazyOptional<IFluidHandler> lazyFluidHandler = LazyOptional.empty();
 
     private int age = 0;
     private int waterTimer = 0;
@@ -52,7 +53,7 @@ public class MachineSteamCondenserBlockEntity extends BaseMachineBlockEntity imp
 
     @Override
     protected void setupFluidCapability() {
-        lazyFluidHandler = LazyOptional.of(() -> new UnifiedFluidHandler(this));
+        setFluidHandler(new UnifiedFluidHandler(this));
     }
 
     @Override
@@ -75,14 +76,20 @@ public class MachineSteamCondenserBlockEntity extends BaseMachineBlockEntity imp
             be.waterTimer--;
         }
 
+        // trySubscribe — раз в 5 тиков (probeDue), только регистрация, идемпотентно.
+        // tryProvide — каждый тик: его вторая ветка — прямой пуш в соседний приёмник, гейт
+        // делит пропускную способность выдачи, а не только стоимость скана. Fill-проверка
+        // пропускает зонд, пока бак воды пуст.
+        boolean subscribeDue = be.probeDue(5);
         for (Direction dir : Direction.values()) {
             BlockPos pipePos = pos.relative(dir);
-            BlockEntity pipeBe = level.getBlockEntity(pipePos);
-            if (!(pipeBe instanceof com.hbm_m.api.fluids.IFluidConnectorMK2)) continue;
-
-            be.trySubscribe(ModFluids.SPENTSTEAM.getSource(), level, pipePos, dir);
             if (be.outputWaterTank.getFill() > 0) {
                 be.tryProvide(be.outputWaterTank, level, pipePos, dir);
+            }
+            if (!subscribeDue) continue;
+            BlockEntity pipeBe = level.getBlockEntity(pipePos);
+            if (pipeBe instanceof com.hbm_m.api.fluids.IFluidConnectorMK2) {
+                be.trySubscribe(ModFluids.SPENTSTEAM.getSource(), level, pipePos, dir);
             }
         }
 
@@ -95,10 +102,16 @@ public class MachineSteamCondenserBlockEntity extends BaseMachineBlockEntity imp
         if (convert <= 0) return;
 
         inputSteamTank.drainMb(convert);
-        outputWaterTank.fillMb(Fluids.WATER, convert);
+        // NTM Space: steam and water evaporate in Tom firestorm and in vacuum (never without Space addon)
+        if (com.hbm_m.api.space.SpaceApi.condenserEvaporates(level, worldPosition, false)) {
+            outputWaterTank.setFill(outputWaterTank.getFill() - convert);
+        } else {
+            outputWaterTank.fillMb(Fluids.WATER, convert);
+        }
         waterTimer = 20;
-        setChanged();
-        sendUpdateToClient();
+        long lo = (long) throughput | (((long) waterTimer) << 16);
+        long hi = (long) inputSteamTank.getFill() | (((long) outputWaterTank.getFill()) << 32);
+        syncIfStateChanged(lo, hi);
     }
 
     @Override
@@ -150,8 +163,8 @@ public class MachineSteamCondenserBlockEntity extends BaseMachineBlockEntity imp
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries);
         inputSteamTank.writeToNBT(tag, "input_steam");
         outputWaterTank.writeToNBT(tag, "output_water");
         tag.putInt("age", age);
@@ -160,8 +173,8 @@ public class MachineSteamCondenserBlockEntity extends BaseMachineBlockEntity imp
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
         inputSteamTank.readFromNBT(tag, "input_steam");
         outputWaterTank.readFromNBT(tag, "output_water");
         age = tag.getInt("age");
@@ -169,20 +182,7 @@ public class MachineSteamCondenserBlockEntity extends BaseMachineBlockEntity imp
         throughput = tag.getInt("throughput");
     }
 
-    @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.FLUID_HANDLER) {
-            return lazyFluidHandler.cast();
-        }
-        return super.getCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        lazyFluidHandler.invalidate();
-    }
-
+    //? if forge {
     private static class UnifiedFluidHandler implements IFluidHandler {
         private final MachineSteamCondenserBlockEntity be;
 
@@ -276,4 +276,100 @@ public class MachineSteamCondenserBlockEntity extends BaseMachineBlockEntity imp
             return result;
         }
     }
+    //?} elif neoforge {
+    /*private static class UnifiedFluidHandler implements net.minecraftforge.fluids.capability.IFluidHandler {
+        private final MachineSteamCondenserBlockEntity be;
+
+        UnifiedFluidHandler(MachineSteamCondenserBlockEntity be) {
+            this.be = be;
+        }
+
+        @Override
+        public int getTanks() {
+            return 2;
+        }
+
+        @Override
+        public @NotNull net.minecraftforge.fluids.FluidStack getFluidInTank(int tank) {
+            if (tank == 0) {
+                if (be.inputSteamTank.getFill() <= 0) return net.minecraftforge.fluids.FluidStack.EMPTY;
+                return new net.minecraftforge.fluids.FluidStack(be.inputSteamTank.getTankType(), be.inputSteamTank.getFill());
+            }
+            if (tank == 1) {
+                if (be.outputWaterTank.getFill() <= 0) return net.minecraftforge.fluids.FluidStack.EMPTY;
+                return new net.minecraftforge.fluids.FluidStack(Fluids.WATER, be.outputWaterTank.getFill());
+            }
+            return net.minecraftforge.fluids.FluidStack.EMPTY;
+        }
+
+        @Override
+        public int getTankCapacity(int tank) {
+            if (tank == 0) return be.inputSteamTank.getMaxFill();
+            if (tank == 1) return be.outputWaterTank.getMaxFill();
+            return 0;
+        }
+
+        @Override
+        public boolean isFluidValid(int tank, @NotNull net.minecraftforge.fluids.FluidStack stack) {
+            return tank == 0 && VanillaFluidEquivalence.sameSubstance(stack.getFluid(), ModFluids.SPENTSTEAM.getSource());
+        }
+
+        @Override
+        public int fill(net.minecraftforge.fluids.FluidStack resource, net.minecraftforge.fluids.capability.IFluidHandler.FluidAction action) {
+            if (resource.isEmpty() || !VanillaFluidEquivalence.sameSubstance(resource.getFluid(), ModFluids.SPENTSTEAM.getSource())) {
+                return 0;
+            }
+
+            int space = be.inputSteamTank.getMaxFill() - be.inputSteamTank.getFill();
+            int toFill = Math.min(space, resource.getAmount());
+            if (toFill <= 0) return 0;
+
+            if (action.execute()) {
+                be.inputSteamTank.fillMb(resource.getFluid(), toFill);
+                be.setChanged();
+                be.sendUpdateToClient();
+            }
+
+            return toFill;
+        }
+
+        @Override
+        public @NotNull net.minecraftforge.fluids.FluidStack drain(net.minecraftforge.fluids.FluidStack resource, net.minecraftforge.fluids.capability.IFluidHandler.FluidAction action) {
+            if (resource.isEmpty() || be.outputWaterTank.getFill() <= 0) {
+                return net.minecraftforge.fluids.FluidStack.EMPTY;
+            }
+            if (!VanillaFluidEquivalence.sameSubstance(resource.getFluid(), Fluids.WATER)) {
+                return net.minecraftforge.fluids.FluidStack.EMPTY;
+            }
+
+            int toDrain = Math.min(resource.getAmount(), be.outputWaterTank.getFill());
+            net.minecraftforge.fluids.FluidStack result = new net.minecraftforge.fluids.FluidStack(Fluids.WATER, toDrain);
+
+            if (action.execute()) {
+                be.outputWaterTank.drainMb(toDrain);
+                be.setChanged();
+                be.sendUpdateToClient();
+            }
+
+            return result;
+        }
+
+        @Override
+        public @NotNull net.minecraftforge.fluids.FluidStack drain(int maxDrain, net.minecraftforge.fluids.capability.IFluidHandler.FluidAction action) {
+            if (be.outputWaterTank.getFill() <= 0 || maxDrain <= 0) return net.minecraftforge.fluids.FluidStack.EMPTY;
+
+            int toDrain = Math.min(maxDrain, be.outputWaterTank.getFill());
+            net.minecraftforge.fluids.FluidStack result = new net.minecraftforge.fluids.FluidStack(Fluids.WATER, toDrain);
+
+            if (action.execute()) {
+                be.outputWaterTank.drainMb(toDrain);
+                be.setChanged();
+                be.sendUpdateToClient();
+            }
+
+            return result;
+        }
+    }
+    *///?}
+
 }

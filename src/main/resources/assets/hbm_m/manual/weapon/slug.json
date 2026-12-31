@@ -1,0 +1,25 @@
+{
+	"name": "Slug",
+	"icon": [
+		"hbm:item.ammo_standard",
+		1,
+		45
+	],
+	"trigger": [
+		[
+			"hbm:item.ammo_standard",
+			1,
+			43
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			45
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			81
+		]
+	]
+}

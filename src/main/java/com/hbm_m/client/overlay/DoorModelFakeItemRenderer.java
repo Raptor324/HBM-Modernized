@@ -3,6 +3,7 @@ package com.hbm_m.client.overlay;
 
 import com.hbm_m.client.model.variant.DoorModelRegistry;
 import com.hbm_m.client.model.variant.DoorModelSelection;
+import com.hbm_m.platform.PlatformHooks;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -14,15 +15,9 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-//? if forge {
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-//?}
-//? if fabric {
-/*import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-*///?}
-
+import com.hbm_m.platform.LoaderHooks;
 /**
  * Рендерит 3D модель двери с выбранным скином в GUI.
  *
@@ -31,11 +26,7 @@ import net.fabricmc.api.Environment;
  * разрешаем BakedModel из реестра напрямую и рендерим через
  * ItemRenderer.render() с подменённой моделью.
  */
-//? if forge {
 @OnlyIn(Dist.CLIENT)
-//?}
-//? if fabric {
-/*@Environment(EnvType.CLIENT)*///?}
 public final class DoorModelFakeItemRenderer {
 
     private static final float ICON_SCALE = 0.9f;
@@ -63,7 +54,7 @@ public final class DoorModelFakeItemRenderer {
         if (registry.isRegistered(doorId)) {
             ResourceLocation modelPath = registry.getModelPath(doorId, selection);
             if (modelPath != null) {
-                BakedModel candidate = mc.getModelManager().getModel(modelPath);
+                BakedModel candidate = LoaderHooks.getModel(mc.getModelManager(), modelPath);
                 if (candidate != null && candidate != mc.getModelManager().getMissingModel()) {
                     modelToRender = candidate;
                 }
@@ -96,7 +87,11 @@ public final class DoorModelFakeItemRenderer {
 
         pose.pushPose();
         pose.translate(8.0f, 8.0f, 150.0f);
-        pose.mulPoseMatrix(new org.joml.Matrix4f().scaling(1.0f, -1.0f, 1.0f));
+        //? if < 1.21.1 {
+        pose.mulPoseMatrix(new org.joml.Matrix4f().scaling(1.0F, -1.0F, 1.0F));
+        //?} else {
+        /*pose.mulPose(new org.joml.Matrix4f().scaling(1.0F, -1.0F, 1.0F));
+        *///?}
         pose.scale(16.0f, 16.0f, 16.0f);
 
         RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);

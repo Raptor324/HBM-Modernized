@@ -1,0 +1,15 @@
+{
+	"name": "Desulfurized Naphtha",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		137
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			137
+		]
+	]
+}

@@ -1,33 +1,378 @@
 {
-  "_comment": "Авторский лут радиостанций/антенн — электроника, провода, полюса, красная сеть (порт POOL_ANTENNA + POOL_SPACESHIP)",
+  "_comment": "1:1 port of 1.7.10 item pool(s) POOL_ANTENNA + POOL_SPACESHIP; rolls kept from the authored structure table",
   "type": "minecraft:chest",
   "pools": [
     {
-      "rolls": { "min": 5, "max": 9 },
+      "rolls": {
+        "min": 5,
+        "max": 9
+      },
       "entries": [
-        { "type": "item", "name": "hbm_m:steel_ingot", "weight": 8, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 4 } } ] },
-        { "type": "item", "name": "hbm_m:red_copper_ingot", "weight": 7, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 3 } } ] },
-        { "type": "item", "name": "hbm_m:titanium_ingot", "weight": 5, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 3 } } ] },
-        { "type": "item", "name": "hbm_m:wire_fine", "weight": 8, "functions": [ { "function": "minecraft:set_count", "count": { "min": 2, "max": 8 } } ] },
-        { "type": "item", "name": "hbm_m:wire_copper", "weight": 7, "functions": [ { "function": "minecraft:set_count", "count": { "min": 2, "max": 8 } } ] },
-        { "type": "item", "name": "hbm_m:wire_red_copper", "weight": 6, "functions": [ { "function": "minecraft:set_count", "count": { "min": 2, "max": 6 } } ] },
-        { "type": "item", "name": "hbm_m:red_cable", "weight": 7, "functions": [ { "function": "minecraft:set_count", "count": { "min": 4, "max": 16 } } ] },
-        { "type": "item", "name": "hbm_m:red_wire_coated", "weight": 7, "functions": [ { "function": "minecraft:set_count", "count": { "min": 2, "max": 8 } } ] },
-        { "type": "item", "name": "hbm_m:steel_scaffold", "weight": 8, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 4 } } ] },
-        { "type": "item", "name": "hbm_m:vacuum_tube", "weight": 6 },
-        { "type": "item", "name": "hbm_m:capacitor_copper", "weight": 5 },
-        { "type": "item", "name": "hbm_m:analog_circuit", "weight": 5 },
-        { "type": "item", "name": "hbm_m:battery_red_cell_6", "weight": 5 },
-        { "type": "item", "name": "hbm_m:coil_copper_torus", "weight": 5, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 2 } } ] },
-        { "type": "item", "name": "hbm_m:coil_gold", "weight": 4, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 3 } } ] },
-        { "type": "item", "name": "hbm_m:iodine_powder", "weight": 3 },
-        { "type": "item", "name": "hbm_m:cell_deuterium", "weight": 4, "functions": [ { "function": "minecraft:set_count", "count": { "min": 1, "max": 4 } } ] },
-        { "type": "item", "name": "hbm_m:airstrike_agent", "weight": 2 },
-        { "type": "item", "name": "hbm_m:airstrike_heavy", "weight": 1 },
-        { "type": "item", "name": "hbm_m:designator_manual", "weight": 4 },
-        { "type": "item", "name": "hbm_m:gas_mask_filter", "weight": 5 },
-        { "type": "item", "name": "hbm_m:tape_recorder", "weight": 3 },
-        { "type": "item", "name": "hbm_m:stealth_boy", "weight": 2 }
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:twinkie",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:steel_ingot",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:red_copper_ingot",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:titanium_ingot",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:wire_red_copper",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 2,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:vacuum_tube",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:capacitor",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:battery_pack_battery_redstone",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:iodine_powder",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:bromide_powder",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:steel_pole",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:steel_scaffold",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:antenna_top",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:pole_satellite_receiver",
+          "weight": 7
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:scrap",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:dust",
+          "weight": 9,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 2,
+                "max": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:bottle_opener",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:bottle_nuka",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:bottle_cherry",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:stealth_boy",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:cap_nuka",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 15
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:bomb_caller",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:gas_mask_filter",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:battery_pack_battery_lead",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:coil_copper",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 2,
+                "max": 16
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:wire_red_copper",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 8,
+                "max": 32
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:cell_deuterium",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 8
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:cell_tritium",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 8
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:cell_antimatter",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:neodymium_powder",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:niobium_powder",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:wire_dense_red_copper",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 2,
+                "max": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:wire_dense_gold",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:pwr_fuel",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:block_tungsten",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 3,
+                "max": 8
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:red_wire_coated",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 4,
+                "max": 8
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "hbm_m:red_cable",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 8,
+                "max": 16
+              }
+            }
+          ]
+        }
       ]
     }
   ]

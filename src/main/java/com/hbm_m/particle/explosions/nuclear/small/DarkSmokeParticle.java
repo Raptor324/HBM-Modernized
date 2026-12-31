@@ -4,11 +4,13 @@ import com.hbm_m.particle.explosions.AbstractExplosionParticle;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.SpriteSet;
-
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 /**
  *  ТЁМНЫЙ ДЫМ (средне-серый)
  * Для реалистичных взрывов и пожаров
  */
+@OnlyIn(Dist.CLIENT)
 public class DarkSmokeParticle extends AbstractExplosionParticle {
 
     public DarkSmokeParticle(ClientLevel level, double x, double y, double z,
@@ -29,7 +31,7 @@ public class DarkSmokeParticle extends AbstractExplosionParticle {
         //  РАЗМЕР: средний-крупный (0.6-1.8)
         this.quadSize = 0.5F + this.random.nextFloat() * 0.9F;
 
-        //  ЦВЕТ: СРЕДНЕ-СЕРЫЙ (светлее чем раньше) 🌫️
+        //  ЦВЕТ: СРЕДНЕ-СЕРЫЙ (светлее чем раньше)
         float grayValue = 0.35F + this.random.nextFloat() * 0.2F; // 0.35-0.55 (было 0.2-0.4)
         this.rCol = grayValue;
         this.gCol = grayValue;

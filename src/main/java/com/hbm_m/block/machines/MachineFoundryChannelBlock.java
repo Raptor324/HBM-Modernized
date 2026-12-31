@@ -3,10 +3,20 @@ package com.hbm_m.block.machines;
 import com.google.common.collect.ImmutableMap;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.ModBlockEntities;
+import com.hbm_m.blockentity.machines.MachineFoundryBaseBlockEntity;
 import com.hbm_m.blockentity.machines.MachineFoundryChannelBlockEntity;
+import com.hbm_m.inventory.material.Mats.MaterialStack;
+import com.hbm_m.item.material.ItemScraps;
+import com.hbm_m.platform.BlockHooks;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -21,6 +31,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -79,18 +90,25 @@ public class MachineFoundryChannelBlock extends BaseEntityBlock {
 
     private BlockState connectionState(LevelAccessor level, BlockPos pos) {
         return defaultBlockState()
-                .setValue(NORTH, canConnect(level, pos.relative(Direction.NORTH)))
-                .setValue(EAST,  canConnect(level, pos.relative(Direction.EAST)))
-                .setValue(SOUTH, canConnect(level, pos.relative(Direction.SOUTH)))
-                .setValue(WEST,  canConnect(level, pos.relative(Direction.WEST)));
+                .setValue(NORTH, canConnectTo(level, pos.relative(Direction.NORTH), Direction.NORTH))
+                .setValue(EAST,  canConnectTo(level, pos.relative(Direction.EAST), Direction.EAST))
+                .setValue(SOUTH, canConnectTo(level, pos.relative(Direction.SOUTH), Direction.SOUTH))
+                .setValue(WEST,  canConnectTo(level, pos.relative(Direction.WEST), Direction.WEST));
     }
 
+    /** Original {@code canConnectTo}: channels, flat molds, and spouts/outlets pointing away from this channel. */
     private boolean canConnect(LevelAccessor level, BlockPos nb) {
-        Block b = level.getBlockState(nb).getBlock();
-        return b instanceof MachineFoundryChannelBlock
-                || b instanceof MachineFoundryOutletBlock
-                || b == ModBlocks.FOUNDRY_BASIN.get()
-                || b == ModBlocks.CRUCIBLE.get();
+        return canConnectTo(level, nb, null);
+    }
+
+    public static boolean canConnectTo(LevelAccessor level, BlockPos nb, @Nullable Direction dirFromChannel) {
+        BlockState st = level.getBlockState(nb);
+        Block b = st.getBlock();
+        if (b instanceof MachineFoundryOutletBlock) {
+            if (dirFromChannel == null) return true;
+            return st.getValue(MachineFoundryOutletBlock.FACING) == dirFromChannel;
+        }
+        return b instanceof MachineFoundryChannelBlock || b == ModBlocks.FOUNDRY_MOLD.get();
     }
 
     private VoxelShape buildShape(BlockState s) {
@@ -105,9 +123,79 @@ public class MachineFoundryChannelBlock extends BaseEntityBlock {
         return new MachineFoundryChannelBlockEntity(pos, state);
     }
 
+    //? if < 1.21.1 {
+    @Override
+    public InteractionResult use(BlockState state, Level level, BlockPos pos,
+                                  Player player, InteractionHand hand, BlockHitResult hit) {
+        return handleUse(state, level, pos, player, hand);
+    }
+    //?} else {
+    /*@Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        return handleUse(state, level, pos, player, InteractionHand.MAIN_HAND);
+    }
+    *///?}
+
+    /**
+     * Оригинал FoundryChannel.onBlockActivated: только совок — вычерпать расплав
+     * в шлак-предметы; прочие клики игнорируются. Оверлея у канала в оригинале нет.
+     */
+    private InteractionResult handleUse(BlockState state, Level level, BlockPos pos,
+                                        Player player, InteractionHand hand) {
+        // Оригинал для не-совка возвращает false: действие не обработано, ваниль продолжает
+        // установку блока из руки. PASS обязан уходить и на клиенте — иначе клиент скипает
+        // предикцию BlockItem и ставящий игрок не слышит звук установки.
+        ItemStack held = player.getItemInHand(hand);
+        if (!(held.getItem() instanceof ShovelItem)) return InteractionResult.PASS;
+        if (level.isClientSide) return InteractionResult.SUCCESS;
+
+        BlockEntity be = level.getBlockEntity(pos);
+        if (!(be instanceof MachineFoundryChannelBlockEntity channel)) return InteractionResult.PASS;
+
+        if (channel.amount > 0 && channel.type != null) {
+            ItemStack scrap = ItemScraps.create(new MaterialStack(channel.type, channel.amount));
+            if (!scrap.isEmpty()) {
+                if (!player.addItem(scrap)) {
+                    level.addFreshEntity(new ItemEntity(level,
+                            pos.getX() + 0.5, pos.getY() + 0.5F, pos.getZ() + 0.5, scrap));
+                }
+            }
+            channel.amount = 0;
+            channel.type = null;
+            channel.setChanged();
+            level.sendBlockUpdated(pos, state, state, 3);
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    /** Оригинал FoundryChannel.breakBlock: шлак остатка расплава. */
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+        // FFA-Delta: do not drop on the client (prevent ghost items)
+        if (!state.is(newState.getBlock()) && !level.isClientSide
+                && level.getBlockEntity(pos) instanceof MachineFoundryChannelBlockEntity channel
+                && channel.amount > 0 && channel.type != null) {
+            ItemStack scrap = ItemScraps.create(new MaterialStack(channel.type, channel.amount));
+            if (!scrap.isEmpty()) {
+                level.addFreshEntity(new ItemEntity(level,
+                        pos.getX() + 0.5, pos.getY() + 0.5F, pos.getZ() + 0.5, scrap));
+            }
+        }
+        super.onRemove(state, level, pos, newState, moving);
+    }
+
     @Nullable @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return createTickerHelper(type, ModBlockEntities.FOUNDRY_CHANNEL_BE.get(),
-                MachineFoundryChannelBlockEntity::tick);
+                (lvl, pos, st, be) -> MachineFoundryBaseBlockEntity.tick(lvl, pos, st, be));
     }
+
+    //? if >1.20.1 {
+    /*public static final com.mojang.serialization.MapCodec<MachineFoundryChannelBlock> CODEC = simpleCodec(MachineFoundryChannelBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.BaseEntityBlock> codec() {
+        return CODEC;
+    }
+    *///?}
 }

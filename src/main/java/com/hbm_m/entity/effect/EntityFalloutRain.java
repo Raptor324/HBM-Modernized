@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 movblock <admin@movblock.mov>
+// SPDX-FileCopyrightText: 2026 mlbv <51232730+mlbv@users.noreply.github.com>
+// SPDX-License-Identifier: LGPL-3.0-only
+// Ported from the NTM Next project (MK5 crater generation system).
 package com.hbm_m.entity.effect;
 
 import com.hbm_m.block.ModBlocks;
@@ -5,9 +9,15 @@ import com.hbm_m.block.generic.BlockFallout;
 import com.hbm_m.config.FalloutConfigJSON;
 import com.hbm_m.config.ModClothConfig;
 import com.hbm_m.entity.logic.EntityExplosionChunkloading;
+import com.hbm_m.explosion.BlastChunkUtil;
 import com.hbm_m.radiation.ChunkRadiationManager;
 import com.hbm_m.util.WorldUtil;
 import com.hbm_m.world.biome.ModBiomes;
+
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -19,38 +29,86 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
-import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import com.hbm_m.platform.BlockHooks;
 
-/**
- * Радиоактивный fallout после ядерного взрыва MK5.
- * Chunk-by-chunk stomp: sellafite, подмена руд, fallout-слой, биомы (порт 1.7.10 FalloutRain).
- */
 public class EntityFalloutRain extends EntityExplosionChunkloading {
 
     private static final EntityDataAccessor<Integer> SCALE = SynchedEntityData.defineId(EntityFalloutRain.class, EntityDataSerializers.INT);
 
+    private static final int WORK_RADIUS = 0;
+    // Vanilla physics is needed only for columns that cannot be settled directly.
+    private static final TicketType<ChunkPos> FALLING_LOAD =
+            TicketType.create("hbm_m_fallout_physics", Comparator.comparingLong(ChunkPos::toLong), 100);
+    private static final TicketType<ChunkPos> FALLOUT_LOAD =
+            TicketType.create("hbm_m_fallout_load", Comparator.comparingLong(p -> (long) p.x << 32 ^ p.z));
+
+    // The pending positions stay in the serializable queues until publication.
+    private static final int WINDOW = Math.max(1, Math.min(64, Integer.getInteger("hbm.mk5FalloutWindow", 32)));
+    private static final java.util.Map<ServerLevel, it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap> OWNERS =
+            new java.util.WeakHashMap<>();
+    private int peakTickets, processed, idleTicks, dhWaitTicks;
+    private final it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap requestedAt = new it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap();
+    private long loadNs, longestLoadNs;
+    private int loads, physicsSkips, delayTicks, blockedByPhysics;
+    private int misses;
+    private long started, workNs;
+
+    /** Глубина stomp-прохода по колонке (паритет stompColumn из NEXT). */
+    private static final int MAX_SOLID_DEPTH = 3;
+    /** Мягкие блоки (твёрдость ≤ 6) над воздухом осыпаются падающими сущностями. */
+    private static final float HARDNESS_BOUND = 6.0F;
+
+
+    private final LongSet issuedTickets = new LongOpenHashSet();
     private boolean firstTick = true;
+    /** Активен ли наш счётчик массовых операций (защита от двойного release). */
+    private boolean hbm$massOpAcquired;
     private int tickDelay;
     private final Map<ResourceKey<Biome>, Holder<Biome>> biomeCache = new HashMap<>();
-    private final List<Long> chunksToProcess = new ArrayList<>();
-    private final List<Long> outerChunksToProcess = new ArrayList<>();
+    private final LongList chunksToProcess = new LongArrayList();
+    private final LongList outerChunksToProcess = new LongArrayList();
+
+    private void prefetch(ServerLevel server, LongList queue, int window) {
+        int added = 0;
+        for (int i = queue.size() - 1; i >= Math.max(0, queue.size() - window) && added < 8; i--) {
+            long key = queue.getLong(i);
+            if (issuedTickets.contains(key) || BlastChunkUtil.liveChunkNow(server, key) != null) continue;
+            issuedTickets.add(key);
+            requestedAt.put(key, System.nanoTime());
+            if (OWNERS.computeIfAbsent(server, ignored -> new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap())
+                    .addTo(key, 1) == 0) {
+                ChunkPos cp = new ChunkPos(key);
+                server.getChunkSource().addRegionTicket(FALLOUT_LOAD, cp, WORK_RADIUS, cp);
+            }
+            added++;
+        }
+        peakTickets = Math.max(peakTickets, issuedTickets.size());
+    }
+
+    /** Переиспользуемый буфер кварт 4x4 для смены биомов ([bx * 4 + bz]). */
+    @SuppressWarnings("unchecked")
+    private final Holder<Biome>[] quartTargets = new Holder[16];
+
+    /** Общая мутируемая позиция для vanilla-API вызовов (getBiome, isFlammable и т.п.). */
+    private final BlockPos.MutableBlockPos apiPos = new BlockPos.MutableBlockPos();
 
     public EntityFalloutRain(EntityType<?> type, Level level) {
         super(type, level);
@@ -59,8 +117,8 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 
     @Override
     protected int getChunkLoadRadius() {
-        int scale = getScale();
-        return Math.min(12, Math.max(super.getChunkLoadRadius(), (scale + 15) >> 4) + 1);
+        // Only the rain entity itself must tick. Work chunks have separate FULL tickets.
+        return 2;
     }
 
     private static int getFalloutDelay() {
@@ -73,7 +131,7 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
 
     private static int getMk5BudgetMs() {
         try {
-            return ModClothConfig.get().mk5TickTimeMs;
+            return Math.min(4, ModClothConfig.get().mk5TickTimeMs);
         } catch (Exception e) {
             return 10;
         }
@@ -88,16 +146,27 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
         super.tick();
 
         if (!level().isClientSide) {
+            if (ModClothConfig.get().disableNukeGriefing) {
+                this.discard();
+                return;
+            }
             updateChunkTicket();
 
-            long start = System.currentTimeMillis();
+            if (firstTick) {
+                // Массовая операция: параллельный сейв чанков (ChunkMapSaveMixin)
+                hbm$massOpAcquired = true;
+                com.hbm_m.util.ChunkSaveParallelizer.acquireMassOp();
+            }
+
+            long start = System.nanoTime();
+            if (firstTick) started = start;
 
             if (firstTick) {
                 if (chunksToProcess.isEmpty() && outerChunksToProcess.isEmpty()) {
                     gatherChunks();
                 }
 
-                if (ModClothConfig.get().enableCraterBiomes) {
+                if (craterBiomesAllowed()) {
                     biomeCache.put(ModBiomes.INNER_CRATER_KEY, getCachedHolder(ModBiomes.INNER_CRATER_KEY));
                     biomeCache.put(ModBiomes.CRATER_KEY, getCachedHolder(ModBiomes.CRATER_KEY));
                     biomeCache.put(ModBiomes.OUTER_CRATER_KEY, getCachedHolder(ModBiomes.OUTER_CRATER_KEY));
@@ -106,111 +175,298 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
                 firstTick = false;
             }
 
-            if (tickDelay == 0) {
-                tickDelay = getFalloutDelay();
-                int budget = getMk5BudgetMs();
-
-                while (System.currentTimeMillis() < start + budget) {
-                    if (!chunksToProcess.isEmpty()) {
-                        long chunkPos = chunksToProcess.remove(chunksToProcess.size() - 1);
-                        int chunkPosX = (int) (chunkPos & 4294967295L);
-                        int chunkPosZ = (int) (chunkPos >> 32 & 4294967295L);
-                        processChunkColumns(chunkPosX, chunkPosZ, false);
-                    } else if (!outerChunksToProcess.isEmpty()) {
-                        long chunkPos = outerChunksToProcess.remove(outerChunksToProcess.size() - 1);
-                        int chunkPosX = (int) (chunkPos & 4294967295L);
-                        int chunkPosZ = (int) (chunkPos >> 32 & 4294967295L);
-                        processChunkColumns(chunkPosX, chunkPosZ, true);
-                    } else {
-                        clearChunkTicket();
-                        discard();
-                        break;
-                    }
-                }
+            ServerLevel server = (ServerLevel) level();
+            boolean outer = chunksToProcess.isEmpty();
+            LongList queue = outer ? outerChunksToProcess : chunksToProcess;
+            int window = com.hbm_m.explosion.CraterPressure.falloutWindow(WINDOW);
+            if (com.hbm_m.platform.BlastGenerationHooks.unloadBacklog(server)) window = Math.min(window, 8);
+            // Grow only on repeated FULL misses. Do not speculatively issue more work
+            // while physics, DH, or the end of the explosion is the limiting factor.
+            if (window == 8 && misses >= 2 && processed >= 512) window = Math.min(12, WINDOW);
+            // Prefetch even while DH drains. No snapshot is created until admission.
+            prefetch(server, queue, window);
+            if (com.hbm_m.explosion.CraterLodUpdates.backlogged()) {
+                dhWaitTicks++;
+                return;
             }
-
-            tickDelay--;
+            // Start one window per configured interval. Spread its work over ticks
+            // when loading or the per-tick CPU budget prevents immediate completion.
+            if (tickDelay > 0) tickDelay--;
+            if (tickDelay > 0 && batchLeft == 0) {
+                delayTicks++;
+                return;
+            }
+            if (batchLeft == 0) {
+                batchLeft = Math.min(WINDOW, queue.size());
+                tickDelay = Math.max(1, getFalloutDelay());
+            }
+            long budget = Math.max(1, getMk5BudgetMs()) * 1_000_000L;
+            int before = processed;
+            int skipsBefore = physicsSkips;
+            // A slow chunk must not block a nearly completed batch. Consume any ready slot.
+            int first = Math.max(0, queue.size() - window);
+            for (int i = queue.size() - 1; i >= first && batchLeft > 0; i--) {
+                if (com.hbm_m.explosion.CraterLodUpdates.backlogged()) break;
+                if (processed != before && System.nanoTime() - start >= budget) break;
+                long key = queue.getLong(i);
+                LevelChunk chunk = BlastChunkUtil.liveChunkNow(server, key);
+                if (chunk == null) continue;
+                long requested = requestedAt.remove(key);
+                if (requested != 0) {
+                    long elapsed = System.nanoTime() - requested;
+                    loadNs += elapsed;
+                    longestLoadNs = Math.max(longestLoadNs, elapsed);
+                    loads++;
+                }
+                if (com.hbm_m.compat.sable.SableCompat.isLoaded() && !physicsReady(server, chunk)) {
+                    physicsSkips++;
+                    continue;
+                }
+                processChunkColumns(server, chunk, ChunkPos.getX(key), ChunkPos.getZ(key), outer);
+                queue.removeLong(i);
+                batchLeft--;
+                processed++;
+            }
+            if (before == processed) {
+                idleTicks++;
+                if (physicsSkips > skipsBefore) blockedByPhysics++;
+                misses = physicsSkips == skipsBefore ? misses + 1 : 0;
+            }
+            else {
+                misses = 0;
+                if (System.nanoTime() - start < budget) prefetch(server, queue, window);
+            }
+            workNs += System.nanoTime() - start;
+            if (chunksToProcess.isEmpty() && outerChunksToProcess.isEmpty()) {
+                com.hbm_m.main.MainRegistry.LOGGER.info("[MK5-W3] processed={} window={} peakTickets={} pending={} idleTicks={} dhWaitTicks={} workMs={} elapsedMs={}",
+                        processed, WINDOW, peakTickets, issuedTickets.size(), idleTicks, dhWaitTicks, workNs / 1_000_000, (System.nanoTime() - started) / 1_000_000);
+                com.hbm_m.main.MainRegistry.LOGGER.info("[MK5-W3] loads={} observedReadyAvgMs={} observedReadyMaxMs={} physicsSkips={} delayTicks={} idleNoFull={} idlePhysics={}",
+                        loads, loadNs / Math.max(1, loads) / 1_000_000, longestLoadNs / 1_000_000, physicsSkips,
+                        delayTicks, idleTicks - blockedByPhysics, blockedByPhysics);
+                discard();
+            }
         }
     }
 
-    private void processChunkColumns(int chunkPosX, int chunkPosZ, boolean outerRing) {
-        if (!(level() instanceof ServerLevel serverLevel)) return;
+    private int batchLeft;
 
-        LevelChunk chunk = serverLevel.getChunk(chunkPosX, chunkPosZ);
-        boolean biomeModified = false;
+    private static boolean physicsReady(ServerLevel level, LevelChunk chunk) {
+        // Only BE replacements use the vanilla/Sable write path. Check before editing
+        // the first column so retries cannot apply fallout twice.
+        // Request every missing border together. Early return serializes the neighbours
+        // and can let the first 20-tick ticket expire before the last one arrives.
+        boolean ready = true;
+        for (BlockPos pos : chunk.getBlockEntitiesPos()) {
+            ready &= BlastChunkUtil.physicsBorderReady(level, pos);
+        }
+        return ready;
+    }
 
-        for (int x = chunkPosX << 4; x < (chunkPosX << 4) + 16; x++) {
-            for (int z = chunkPosZ << 4; z < (chunkPosZ << 4) + 16; z++) {
-                double distance = Math.hypot(x - getX(), z - getZ());
-                if (outerRing && distance > getScale()) continue;
+    private void processChunkColumns(ServerLevel serverLevel, LevelChunk chunk, int chunkPosX, int chunkPosZ, boolean outerRing) {
 
-                double percent = distance * 100 / getScale();
-                stomp(x, z, percent);
+        ChunkEditor ed = new ChunkEditor(serverLevel, chunk);
 
-                ResourceKey<Biome> biomeKey = getBiomeChange(percent, getScale(),
-                        serverLevel.getBiome(new BlockPos(x, (int) getY(), z)).unwrapKey().orElse(null));
-                if (biomeKey != null) {
-                    Holder<Biome> biomeHolder = biomeCache.get(biomeKey);
-                    if (biomeHolder != null) {
-                        WorldUtil.setBiomeColumn(serverLevel, x, z, biomeHolder);
-                        biomeModified = true;
+        boolean modified = false;
+        int minX = chunkPosX << 4;
+        int minZ = chunkPosZ << 4;
+        double ex = getX();
+        double ez = getZ();
+        double scaleSq = (double) getScale() * getScale();
+        double percentPerBlock = 100.0 / getScale();
+        boolean biomesEnabled = craterBiomesAllowed();
+
+        // 1. Быстрая замена биомов по сетке 4x4 (кварты ваниллы), один проход по секциям чанка
+        if (biomesEnabled) {
+            Arrays.fill(quartTargets, null);
+            int changed = 0;
+            for (int bx = 0; bx < 4; bx++) {
+                for (int bz = 0; bz < 4; bz++) {
+                    double dx = (minX + bx * 4 + 2) - ex;
+                    double dz = (minZ + bz * 4 + 2) - ez;
+                    double distSq = dx * dx + dz * dz;
+                    if (outerRing && distSq > scaleSq) continue;
+
+                    ResourceKey<Biome> biomeKey = getBiomeChange(Math.sqrt(distSq) * percentPerBlock, getScale(),
+                            biomeAt(serverLevel, minX + bx * 4 + 2, minZ + bz * 4 + 2));
+
+                    if (biomeKey != null) {
+                        Holder<Biome> biomeHolder = biomeCache.get(biomeKey);
+                        if (biomeHolder != null) {
+                            quartTargets[bx * 4 + bz] = biomeHolder;
+                            changed++;
+                        }
                     }
                 }
             }
+            if (changed > 0) {
+                WorldUtil.setBiomeQuarts(chunk, quartTargets);
+                modified = true;
+            }
         }
 
-        // [FIX] stomp расставляет sellafite/waste с setBlock(flag=3, UPDATE_NEIGHBORS).
-        // Соседний океан получает neighbor-update → вода затекает обратно в кратер
-        // → уродливые сетки и полосы на границах чанков.
-        // Вычищаем всю жидкость в чанке в пределах радиуса кратера (не fallout-радиуса!),
-        // с флагом UPDATE_CLIENTS (2) — без neighbor-update, чтобы не запустить новый поток.
-        clearChunkFluidsPostStomp(serverLevel, chunkPosX, chunkPosZ);
+        // 2. Радиационная трансформация поверхности
+        FalloutConfigJSON.FalloutEntry.BlockWriter writer =
+                (lvl, pos, state) -> ed.set(pos.getX(), pos.getY(), pos.getZ(), state);
 
-        if (biomeModified) {
+        LongArrayList spawnFalling = new LongArrayList();
+        int chunkTopY = topSolidY(ed);
+
+        for (int x = minX; x < minX + 16; x++) {
+            for (int z = minZ; z < minZ + 16; z++) {
+                double dx = x - ex;
+                double dz = z - ez;
+                double distSq = dx * dx + dz * dz;
+                if (outerRing && distSq > scaleSq) continue;
+
+                stomp(serverLevel, ed, writer, spawnFalling, x, z, Math.sqrt(distSq) * percentPerBlock, chunkTopY);
+            }
+        }
+
+        // Осыпь краёв — после прохода чанка: fall() сам убирает источник
+        // (level.setBlock флагом 3), нельзя звать посреди итерации секций
+        if (!spawnFalling.isEmpty()) {
+            spawnFallingBlocks(serverLevel, ed, spawnFalling);
+        }
+
+        // Батч-свет: одна задача на чанк вместо checkBlock за каждый блок
+        // (fire-and-forget: light engine разберёт асинхронно, серверный поток не ждёт)
+        if (!ed.lightPositions.isEmpty()) {
+            BlastChunkUtil.updateLight(serverLevel, chunk, ed.lightPositions, ed.lightSectionsMask);
+            // The async light task owns this list now. The editor is per chunk.
+        }
+
+
+        modified |= ed.modified;
+        if (modified) com.hbm_m.explosion.CraterLodUpdates.schedule(serverLevel, chunk);
+
+        // Тикет снимаем только после полной обработки чанка — иначе чанк успевает
+        // выгрузиться до повторной попытки и внешнее кольцо «пропадает»
+        releaseTicket(ChunkPos.asLong(chunkPosX, chunkPosZ));
+
+        if (modified) {
             WorldUtil.flushChunk(serverLevel, chunk);
         }
 
         ChunkRadiationManager.getProxy().recalculateChunkRadiation(chunk);
     }
 
-    /**
-     * Пост-обработка: удаляет жидкость, затёкшую в кратер после расстановки sellafite.
-     * Радиус = ~40% от fallout scale (соответствует crater radius = length ≈ scale / 2.5).
-     * Флаг 2 = UPDATE_CLIENTS, без neighbor-update.
-     */
-    private void clearChunkFluidsPostStomp(ServerLevel level, int chunkPosX, int chunkPosZ) {
-        int craterRadius = (int) (getScale() * 0.4D);
-        int craterRadiusSq = craterRadius * craterRadius;
-        int minY = level.getMinBuildHeight();
-        int maxY = level.getMaxBuildHeight();
-        BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos();
+    private ResourceKey<Biome> biomeAt(ServerLevel level, int x, int z) {
+        return level.getBiome(apiPos.set(x, (int) getY(), z)).unwrapKey().orElse(null);
+    }
 
-        for (int x = chunkPosX << 4; x < (chunkPosX << 4) + 16; x++) {
-            for (int z = chunkPosZ << 4; z < (chunkPosZ << 4) + 16; z++) {
-                double dx = x + 0.5D - getX();
-                double dz = z + 0.5D - getZ();
-                if (dx * dx + dz * dz > craterRadiusSq) continue;
-
-                for (int y = minY; y < maxY; y++) {
-                    mutable.set(x, y, z);
-                    if (!level.getBlockState(mutable).getFluidState().isEmpty()) {
-                        // flag 18 = UPDATE_CLIENTS | UPDATE_IMMEDIATE — без updateNeighbourShapes
-                        level.setBlock(mutable, Blocks.AIR.defaultBlockState(), 18);
-                    }
-                }
-            }
+    private void releaseTicket(long packed) {
+        if (issuedTickets.remove(packed) && level() instanceof ServerLevel serverLevel) {
+            var owners = OWNERS.get(serverLevel);
+            if (owners.addTo(packed, -1) != 1) return;
+            owners.remove(packed);
+            ChunkPos cp = new ChunkPos(packed);
+            serverLevel.getChunkSource().removeRegionTicket(FALLOUT_LOAD, cp, WORK_RADIUS, cp);
         }
     }
 
     /**
-     * 1:1 порт {@code EntityFalloutRain.getBiomeChange} (1.7.10):
-     * <ul>
-     *   <li>{@code scale >= 150 && dist < 15} → INNER (эпицентр крупных взрывов)</li>
-     *   <li>{@code scale >= 100 && dist < 55} → CRATER (средняя зона, если не INNER)</li>
-     *   <li>{@code scale >= 25} → OUTER (внешняя зона, если не INNER/CRATER)</li>
-     * </ul>
-     * {@code dist} — процент радиуса fallout от эпицентра (0..100).
+     * Прямой редактор чанка: чтение/запись через секции с кэшем активной секции.
+     * Полностью обходит Level.setBlock (markAndNotifyBlock → lithium hopper check →
+     * блокирующая догрузка соседних чанков была главным пожирателем TPS).
      */
+    private final class ChunkEditor {
+        final ServerLevel level;
+        final LevelChunk chunk;
+        boolean modified;
+
+        private final BlockPos.MutableBlockPos writePos = new BlockPos.MutableBlockPos();
+        private LevelChunkSection section;
+        private int sectionIdx = Integer.MIN_VALUE;
+
+        /** Позиции для батч-пересчёта света — сбрасываются в конце прохода чанка. */
+        final LongArrayList lightPositions = new LongArrayList();
+        long lightSectionsMask;
+
+        ChunkEditor(ServerLevel level, LevelChunk chunk) {
+            this.level = level;
+            this.chunk = chunk;
+        }
+
+        private LevelChunkSection sectionFor(int y) {
+            int idx = level.getSectionIndex(y);
+            if (idx != sectionIdx) {
+                sectionIdx = idx;
+                LevelChunkSection[] arr = chunk.getSections();
+                section = (idx >= 0 && idx < arr.length) ? arr[idx] : null;
+            }
+            return section;
+        }
+
+        BlockState getState(int x, int y, int z) {
+            LevelChunkSection s = sectionFor(y);
+            if (s == null || s.hasOnlyAir()) return Blocks.AIR.defaultBlockState();
+            return s.getBlockState(x & 15, y & 15, z & 15);
+        }
+
+        /** null-секция или hasOnlyAir — колонку на этом 16-блочном отрезке можно пропустить. */
+        boolean isSectionEmpty(int y) {
+            LevelChunkSection s = sectionFor(y);
+            return s == null || s.hasOnlyAir();
+        }
+
+        void set(int x, int y, int z, BlockState state) {
+            if (y < chunk.getMinBuildHeight() || y >= chunk.getMaxBuildHeight()) return;
+            BlockState old = getState(x, y, z);
+            if (old == state) return;
+
+            writePos.set(x, y, z);
+
+            // Блоки с BE (машины, сундуки): полный ванильный путь — BE корректно
+            // снимается, содержимое сундуков выпадает. Лут-таблицу НЕРАЗГРАБЛЕННЫХ
+            // сундуков затираем: иначе unpackLootTable на удалении порождает лут
+            // (карты сокровищ → ExplorationMap → renderBiomePreviewMap) с
+            // СИНХРОННОЙ догрузкой чанков на серверном потоке — жёсткие фризы TPS.
+            if (old.hasBlockEntity()) {
+                net.minecraft.world.level.block.entity.BlockEntity be =
+                        chunk.getBlockEntity(writePos, LevelChunk.EntityCreationType.IMMEDIATE);
+                if (be instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity loot) {
+                    loot.setLootTable(null, 0L);
+                }
+                if (WorldUtil.setBlockFast(chunk, writePos, state)) {
+                    modified = true;
+                    LevelChunkSection[] arr = chunk.getSections();
+                    if (sectionIdx >= 0 && sectionIdx < arr.length) {
+                        section = arr[sectionIdx];
+                    } else {
+                        section = null;
+                        sectionIdx = Integer.MIN_VALUE;
+                    }
+                }
+                return;
+            }
+
+            // Блоки без BE: пишем прямо в секцию, минуя onRemove — бамбук/листва/
+            // трава уничтожаются, не выпадая предметами (сотни item-сущностей в
+            // бамбуковом лесу душили TPS). Heightmap/onPlace — как у вырезки MK5,
+            // свет — одним батчем на чанк в конце прохода.
+            LevelChunkSection s = sectionFor(y);
+            if (s == null) return;
+            BlockState prev = s.setBlockState(x & 15, y & 15, z & 15, state);
+            if (prev == state || prev == null) return;
+
+            modified = true;
+            chunk.setUnsaved(true);
+            if (BlastChunkUtil.postCarveBlockUpdate(level, chunk, writePos, prev, state)) {
+                lightPositions.add(writePos.asLong());
+                lightSectionsMask |= 1L << sectionIdx;
+            }
+        }
+    }
+
+    /** Per-explosion switch: the /hbm_m explosion command's biomes:false was stored on the
+     * explosion entity and never read, so the crater biomes appeared regardless. */
+    public boolean applyCraterBiomes = true;
+
+    private boolean craterBiomesAllowed() {
+        return applyCraterBiomes && ModClothConfig.get().enableCraterBiomes;
+    }
+
+
     public static ResourceKey<Biome> getBiomeChange(double dist, int scale, ResourceKey<Biome> original) {
         if (!ModClothConfig.get().enableCraterBiomes || original == null) return null;
 
@@ -228,155 +484,301 @@ public class EntityFalloutRain extends EntityExplosionChunkloading {
         return null;
     }
 
+    /**
+     * Сверхточный декартов сбор чанков без слепых зон и пропусков.
+     */
     private void gatherChunks() {
-        Set<Long> chunks = new LinkedHashSet<>();
-        Set<Long> outerChunks = new LinkedHashSet<>();
-        int outerRange = getScale();
-        int adjustedMaxAngle = Math.max(18, 20 * outerRange / 32);
+        chunksToProcess.clear();
+        outerChunksToProcess.clear();
 
-        for (int angle = 0; angle <= adjustedMaxAngle; angle++) {
-            Vec3 vector = new Vec3(outerRange, 0, 0)
-                    .yRot((float) (angle * Math.PI / 180.0 / (adjustedMaxAngle / 360.0)));
-            outerChunks.add(ChunkPos.asLong((int) (getX() + vector.x) >> 4, (int) (getZ() + vector.z) >> 4));
-        }
+        int centerChunkX = (int) getX() >> 4;
+        int centerChunkZ = (int) getZ() >> 4;
+        int chunkRadius = (getScale() + 15) >> 4;
+        double scaleSq = (double) getScale() * getScale();
+        double innerCutoffSq = Math.pow(getScale() * 0.85D, 2);
 
-        for (int distance = 0; distance <= outerRange; distance += 8) {
-            for (int angle = 0; angle <= adjustedMaxAngle; angle++) {
-                Vec3 vector = new Vec3(distance, 0, 0)
-                        .yRot((float) (angle * Math.PI / 180.0 / (adjustedMaxAngle / 360.0)));
-                long chunkCoord = ChunkPos.asLong((int) (getX() + vector.x) >> 4, (int) (getZ() + vector.z) >> 4);
-                if (!outerChunks.contains(chunkCoord)) {
-                    chunks.add(chunkCoord);
+        List<Long> innerTmp = new ArrayList<>();
+        List<Long> outerTmp = new ArrayList<>();
+
+        for (int cx = -chunkRadius; cx <= chunkRadius; cx++) {
+            for (int cz = -chunkRadius; cz <= chunkRadius; cz++) {
+                int chunkX = centerChunkX + cx;
+                int chunkZ = centerChunkZ + cz;
+
+                // Ближайшая точка границы чанка к эпицентру взрыва
+                int nearestX = Math.max(chunkX << 4, Math.min((int) getX(), (chunkX << 4) + 15));
+                int nearestZ = Math.max(chunkZ << 4, Math.min((int) getZ(), (chunkZ << 4) + 15));
+
+                double dx = nearestX - getX();
+                double dz = nearestZ - getZ();
+                double distSq = dx * dx + dz * dz;
+
+                if (distSq <= scaleSq) {
+                    long packed = ChunkPos.asLong(chunkX, chunkZ);
+                    if (distSq >= innerCutoffSq) {
+                        outerTmp.add(packed);
+                    } else {
+                        innerTmp.add(packed);
+                    }
                 }
             }
         }
 
-        chunksToProcess.addAll(chunks);
-        outerChunksToProcess.addAll(outerChunks);
-        Collections.reverse(chunksToProcess);
-        Collections.reverse(outerChunksToProcess);
+        // Обработка идет от центра к краям (реверс для быстрого pop с конца списка)
+        Comparator<Long> distComp = (a, b) -> {
+            int ax = ChunkPos.getX(a);
+            int az = ChunkPos.getZ(a);
+            int bx = ChunkPos.getX(b);
+            int bz = ChunkPos.getZ(b);
+            int d1 = (ax - centerChunkX) * (ax - centerChunkX) + (az - centerChunkZ) * (az - centerChunkZ);
+            int d2 = (bx - centerChunkX) * (bx - centerChunkX) + (bz - centerChunkZ) * (bz - centerChunkZ);
+            if (d1 < 64 || d2 < 64) return Integer.compare(d2, d1);
+            // Keep each radial band spatially coherent. FULL tickets spread far
+            // beyond the working set when a window spans the entire circumference.
+            int band = Integer.compare((int)Math.sqrt(d2) >> 3, (int)Math.sqrt(d1) >> 3);
+            if (band != 0) return band;
+            // Walk around the band instead of jumping between opposite arcs at each tile X.
+            int ux = ax - centerChunkX, uz = az - centerChunkZ;
+            int vx = bx - centerChunkX, vz = bz - centerChunkZ;
+            boolean lowerA = uz < 0 || (uz == 0 && ux < 0);
+            boolean lowerB = vz < 0 || (vz == 0 && vx < 0);
+            if (lowerA != lowerB) return lowerA ? 1 : -1;
+            int angle = Long.compare((long) ux * vz, (long) uz * vx);
+            return angle != 0 ? angle : Integer.compare(d2, d1);
+        };
+
+        innerTmp.sort(distComp);
+        outerTmp.sort(distComp);
+
+        chunksToProcess.addAll(innerTmp);
+        outerChunksToProcess.addAll(outerTmp);
     }
 
-    private void stomp(int x, int z, double dist) {
-        Level level = level();
+    /**
+     * Порт stompColumn из NEXT: сверху вниз по колонке, не глубже {@value #MAX_SOLID_DEPTH}
+     * твёрдых блоков. За один проход: слой осадков над первым твёрдым, огонь под
+     * горючим (<65%), трансмутации таблицей fallout, вулканическое ядро →
+     * радиоактивное, и сбор мягких блоков над воздухом в осыпь (rim collapse —
+     * края кратера осыпаются падающими блоками, как в оригинале).
+     * Жидкости НЕ вычищаются: вода вне кратера остаётся, в кратер натекает
+     * сама (в NEXT осадки и поджиг на жидкость не кладутся).
+     */
+    private void stomp(ServerLevel level, ChunkEditor ed, FalloutConfigJSON.FalloutEntry.BlockWriter writer,
+                       LongArrayList spawnFalling, int x, int z, double distPercent, int topY) {
         int depth = 0;
         int minY = level.getMinBuildHeight();
-        int maxY = level.getMaxBuildHeight();
-        // Сканируем от поверхности вниз, а не весь столб мира (1.7.10: y=255..0, но в кратере это ~400 блоков/колонну).
-        int surfaceY = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
-        int topY = Math.min(maxY - 1, surfaceY + 8);
+        int maxY = level.getMaxBuildHeight() - 1;
+        if (topY < minY) return;
+
+        BlockState fire = Blocks.FIRE.defaultBlockState();
+        Block fallout = ModBlocks.NUCLEAR_FALLOUT.get();
 
         for (int y = topY; y >= minY; y--) {
-            if (depth >= 3) return;
+            if (depth >= MAX_SOLID_DEPTH) break;
 
-            BlockPos pos = new BlockPos(x, y, z);
-            BlockState state = level.getBlockState(pos);
-
-            if (state.isAir() || state.is(ModBlocks.NUCLEAR_FALLOUT.get())) continue;
-
-            // [FIX] Вычищаем жидкость/waterlogged блоки (вода, ламинарии, морская трава)
-            // с флагом 18 (UPDATE_CLIENTS | UPDATE_IMMEDIATE) — без updateNeighbourShapes,
-            // чтобы соседняя вода не получила уведомление и не растеклась.
-            if (!state.getFluidState().isEmpty()) {
-                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 18);
+            // Скип целиком воздушных секций: после кратера под поверхностью десятки
+            // секций воздуха, поблочный провал до minY был заметной частью тика.
+            if (ed.isSectionEmpty(y)) {
+                y &= ~15; // прыжок к нижней границе секции (декремент уводит в следующую)
                 continue;
             }
 
-            BlockPos above = pos.above();
-            BlockState aboveState = level.getBlockState(above);
+            BlockState state = ed.getState(x, y, z);
 
-            if (dist < 65 && state.isFlammable(level, pos, Direction.UP)) {
-                if (random.nextInt(5) == 0 && level.getBlockState(above).isAir()) {
-                    level.setBlock(above, Blocks.FIRE.defaultBlockState(), 18);
+            if (state.isAir() || state.is(fallout)) continue;
+            // Fluessigkeiten (Wasser/Lava) sind fuer den Fallout durchsichtig wie im Original
+            // (Material.water war kein "replaceable"). In 1.20+ steckt Wasser im Tag
+            // #minecraft:replaceable, die Regel "REPLACEABLE -> Luft" hat Ozeane ausgehoehlt und
+            // Trinitit/Terrakotta an die Wasseroberflaeche gebracht (Issue #246).
+            if (state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) continue;
+
+            if (state.is(ModBlocks.VOLCANO_CORE.get())) {
+                ed.set(x, y, z, ModBlocks.VOLCANO_RAD_CORE.get().defaultBlockState()
+                        .setValue(com.hbm_m.block.bomb.VolcanoBlock.MODE,
+                                state.getValue(com.hbm_m.block.bomb.VolcanoBlock.MODE)));
+                continue;
+            }
+
+            BlockState aboveState = null;
+            int upY = y + 1;
+            if (depth == 0 && upY <= maxY) {
+                aboveState = ed.getState(x, upY, z);
+                boolean replaceable = aboveState.isAir()
+                        || (aboveState.canBeReplaced() && aboveState.getFluidState().isEmpty());
+                if (replaceable) {
+                    double d = distPercent / 100.0D;
+                    double chance = 0.1D - Math.pow(d - 0.7D, 2);
+                    if (chance >= random.nextDouble()
+                            && BlockFallout.canSurviveOn(level, apiPos.set(x, y, z), state)) {
+                        ed.set(x, upY, z, fallout.defaultBlockState());
+                    }
                 }
             }
 
-            boolean eval = false;
+            if (distPercent < 65 && upY <= maxY && state.isFlammable(level, apiPos.set(x, y, z), Direction.UP)) {
+                if (aboveState == null) aboveState = ed.getState(x, upY, z);
+                if (aboveState.isAir() && random.nextInt(5) == 0) {
+                    ed.set(x, upY, z, fire);
+                }
+            }
+
+            boolean transformed = false;
+            // Issue #246: apiPos wird oben nur bedingt (und im Einsturz-Teil auf y+i) gesetzt. Ohne explizites
+            // set zeigte sie z.B. noch auf die Wasseroberflaeche, waehrend 'state' der Sand/Ton am Grund war ->
+            // Trinitit/Terrakotta landete schwebend im Wasser. Die Position muss zum geprueften Block gehoeren.
+            apiPos.set(x, y, z);
             for (FalloutConfigJSON.FalloutEntry entry : FalloutConfigJSON.entries) {
-                if (entry.eval(level, pos, state, dist)) {
+                if (entry.eval(level, apiPos, state, distPercent, writer)) {
                     if (entry.isSolid()) depth++;
-                    eval = true;
+                    transformed = true;
                     break;
                 }
             }
 
-
-            if (!eval && state.isSolidRender(level, pos)) {
-                depth++;
+            // Мягкий блок (твёрдость ≤ 6) над воздухом — колонка осыпается падающими
+            // блоками; собираем позиции, сущности спавним после прохода чанка
+            if (y > minY && distPercent < 65) {
+                apiPos.set(x, y, z);
+                float hardness = state.getDestroySpeed(level, apiPos);
+                if (hardness >= 0F && hardness <= HARDNESS_BOUND && state.getFluidState().isEmpty()
+                        && ed.getState(x, y - 1, z).isAir()) {
+                    for (int i = 0; i <= depth; i++) {
+                        int yy = y + i;
+                        if (yy > maxY) break;
+                        BlockState colState = ed.getState(x, yy, z);
+                        if (colState.isAir() || colState.hasBlockEntity() || !colState.getFluidState().isEmpty()) continue;
+                        float h = colState.getDestroySpeed(level, apiPos.set(x, yy, z));
+                        if (h >= 0F && h <= HARDNESS_BOUND) {
+                            spawnFalling.add(BlockPos.asLong(x, yy, z));
+                        }
+                    }
+                }
             }
-        }
 
-        tryPlaceFalloutLayer(level, x, z, dist);
+            if (!transformed && state.canOcclude()) depth++;
+        }
     }
 
-    /** Слой осадков — после подмены блоков в колонке, чтобы опора не ломалась mid-stomp. */
-    private void tryPlaceFalloutLayer(Level level, int x, int z, double dist) {
-        int minY = level.getMinBuildHeight();
-        int topY = Math.min(level.getMaxBuildHeight() - 1, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) + 8);
-
-        for (int y = topY; y >= minY; y--) {
-            BlockPos pos = new BlockPos(x, y, z);
-            BlockState state = level.getBlockState(pos);
-            if (state.isAir() || state.is(ModBlocks.NUCLEAR_FALLOUT.get())) {
-                continue;
+    /** Верхний непустой Y чанка (верх верхней непустой секции) — выше могут быть деревья. */
+    private int topSolidY(ChunkEditor ed) {
+        LevelChunkSection[] sections = ed.chunk.getSections();
+        for (int i = sections.length - 1; i >= 0; i--) {
+            if (!sections[i].hasOnlyAir()) {
+                int top = (ed.level.getSectionYFromSectionIndex(i) << 4) + 15;
+                return Math.min(ed.level.getMaxBuildHeight() - 1, top);
             }
+        }
+        return -1;
+    }
 
-            BlockPos above = pos.above();
-            BlockState aboveState = level.getBlockState(above);
-            if (!aboveState.isAir() && !(aboveState.canBeReplaced() && aboveState.getFluidState().isEmpty())) {
-                return;
+    /**
+     * Спавн собранной осыпи: ванильный falling entity без дропа предметов.
+     * НЕ зовём FallingBlockEntity.fall(): внутри он гасит исходную позицию через
+     * Level.setBlock, а Sable заворачивает LevelChunk.setBlockState и на каждое
+     * такое изменение сканирует окрестность с синхронной догрузкой соседних
+     * чанков на серверном потоке (замер 0929: ~34% тика фоллаута). Исходную
+     * позицию гасим через ChunkEditor — тот же быстрый путь, что и вся вырезка.
+     */
+    private void spawnFallingBlocks(ServerLevel level, ChunkEditor ed, LongArrayList positions) {
+        ChunkPos cp = ed.chunk.getPos();
+        boolean nearby = level.getNearestPlayer(cp.getMiddleBlockX(), getY(), cp.getMiddleBlockZ(), 96, false) != null;
+        boolean physicsTicket = false;
+        for (int i = 0, n = positions.size(); i < n; i++) {
+            long lp = positions.getLong(i);
+            BlockPos pos = BlockPos.of(lp);
+            BlockState state = ed.getState(pos.getX(), pos.getY(), pos.getZ());
+            if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty()) continue;
+            // Common terrain falls vertically through air. Resolve it in the same
+            // column instead of creating thousands of overlapping collision queries.
+            if (!nearby && (state.is(Blocks.STONE) || state.is(Blocks.DEEPSLATE) || state.is(Blocks.DIRT)
+                    || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.SAND) || state.is(Blocks.RED_SAND)
+                    || state.is(Blocks.GRAVEL) || state.is(Blocks.SANDSTONE) || state.is(Blocks.COBBLESTONE)
+                    || state.is(Blocks.ANDESITE) || state.is(Blocks.DIORITE) || state.is(Blocks.GRANITE)
+                    || state.is(Blocks.TUFF) || state.is(Blocks.CLAY)
+                    || state.getBlock().getClass() == Block.class && state.isCollisionShapeFullBlock(level, pos))) {
+                int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+                int bottom = level.getMinBuildHeight();
+                while (y > bottom && ed.getState(x, y - 1, z).isAir()) y--;
+                if (y > bottom && ed.getState(x, y - 1, z).isFaceSturdy(level,
+                        new BlockPos(x, y - 1, z), Direction.UP)) {
+                    if (y != pos.getY()) {
+                        ed.set(x, pos.getY(), z, Blocks.AIR.defaultBlockState());
+                        ed.set(x, y, z, state);
+                    }
+                    continue;
+                }
             }
-
-            if (!BlockFallout.canSurviveOn(level, pos)) {
-                return;
+            if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED)) {
+                state = state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, Boolean.FALSE);
             }
-
-            double d = dist / 100;
-            double chance = 0.1 - Math.pow(d - 0.7, 2);
-            if (chance >= random.nextDouble()) {
-                level.setBlock(above, ModBlocks.NUCLEAR_FALLOUT.get().defaultBlockState(), 18);
+            net.minecraft.world.entity.item.FallingBlockEntity entity =
+                    com.hbm_m.platform.BlockHooks.newFallingBlock(
+                            level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, state);
+            entity.dropItem = false;
+            ed.set(pos.getX(), pos.getY(), pos.getZ(), state.getFluidState().createLegacyBlock());
+            if (!physicsTicket) {
+                level.getChunkSource().addRegionTicket(FALLING_LOAD, cp, 2, cp);
+                physicsTicket = true;
             }
-            return;
+            level.addFreshEntity(entity);
         }
     }
 
     @Override
     public void remove(RemovalReason reason) {
         clearChunkTicket();
+        if (hbm$massOpAcquired) {
+            hbm$massOpAcquired = false;
+            com.hbm_m.util.ChunkSaveParallelizer.releaseMassOp();
+        }
+        for (long key : issuedTickets.toLongArray()) releaseTicket(key);
         super.remove(reason);
     }
 
+    //? if < 1.21.1 {
+
     @Override
     protected void defineSynchedData() {
-        this.entityData.define(SCALE, 1);
+
+var defs = com.hbm_m.platform.EntityDataHooks.sink(this.entityData);
+    //?} else {
+    /*@Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+
+var defs = com.hbm_m.platform.EntityDataHooks.sink(builder);
+    *///?}
+
+        defs.define(SCALE, 1);
+    
     }
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         setScale(tag.getInt("Scale"));
-        chunksToProcess.addAll(readChunksFromIntArray(tag.getIntArray("Chunks")));
-        outerChunksToProcess.addAll(readChunksFromIntArray(tag.getIntArray("OuterChunks")));
+        applyCraterBiomes = !tag.contains("ApplyCraterBiomes") || tag.getBoolean("ApplyCraterBiomes");
+        readChunksFromIntArray(chunksToProcess, tag.getIntArray("Chunks"));
+        readChunksFromIntArray(outerChunksToProcess, tag.getIntArray("OuterChunks"));
     }
 
-    private Collection<Long> readChunksFromIntArray(int[] data) {
-        List<Long> coords = new ArrayList<>();
+    private static void readChunksFromIntArray(LongList list, int[] data) {
         for (int i = 0; i + 1 < data.length; i += 2) {
-            coords.add(ChunkPos.asLong(data[i], data[i + 1]));
+            list.add(ChunkPos.asLong(data[i], data[i + 1]));
         }
-        return coords;
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putInt("Scale", getScale());
+        tag.putBoolean("ApplyCraterBiomes", applyCraterBiomes);
         tag.putIntArray("Chunks", writeChunksToIntArray(chunksToProcess));
         tag.putIntArray("OuterChunks", writeChunksToIntArray(outerChunksToProcess));
     }
 
-    private int[] writeChunksToIntArray(Collection<Long> coords) {
+    private static int[] writeChunksToIntArray(LongList coords) {
         int[] data = new int[coords.size() * 2];
         int i = 0;
-        for (long packed : coords) {
+        for (int j = 0; j < coords.size(); j++) {
+            long packed = coords.getLong(j);
             data[i++] = ChunkPos.getX(packed);
             data[i++] = ChunkPos.getZ(packed);
         }

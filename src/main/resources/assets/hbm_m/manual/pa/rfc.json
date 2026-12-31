@@ -1,0 +1,13 @@
+{
+	"name": "RF Cavity",
+	"icon": [
+		"hbm:tile.pa_rfc",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.pa_rfc"
+		]
+	]
+}

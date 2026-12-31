@@ -1,0 +1,19 @@
+{
+	"name": "Uranium-233",
+	"icon": [
+		"hbm:item.billet_u233",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_u233"
+		],
+		[
+			"hbm:item.billet_u233"
+		],
+		[
+			"hbm:item.nugget_u233"
+		]
+	]
+}

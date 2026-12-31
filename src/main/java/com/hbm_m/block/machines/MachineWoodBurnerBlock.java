@@ -6,7 +6,6 @@ import java.util.function.Supplier;
 import org.jetbrains.annotations.Nullable;
 
 import com.google.common.collect.ImmutableMap;
-import com.hbm_m.api.energy.EnergyNetworkManager;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.MachineWoodBurnerBlockEntity;
@@ -70,8 +69,8 @@ public class MachineWoodBurnerBlock extends BaseEntityBlock implements IMultiblo
     public VoxelShape getShape(BlockState pState, BlockGetter pLevel, BlockPos pPos, CollisionContext pContext) {
         MultiblockStructureHelper helper = getStructureHelper();
         if (helper != null) {
-            // Возвращаем объединенную форму всех частей
-            return helper.generateShapeFromParts(pState.getValue(FACING));
+            // w16b: nur die Kernzelle (Klicks fallen nicht in fremde Zellen); Umriss der ganzen Maschine: MultiblockOutlineForge
+            return helper.getControllerCellShape(pState.getValue(FACING));
         }
         return Shapes.block();
     }
@@ -87,32 +86,16 @@ public class MachineWoodBurnerBlock extends BaseEntityBlock implements IMultiblo
         return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 
-    //  ИСПРАВЛЕНО: Регистрация ВСЕХ блоков структуры в энергосети
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
         super.onPlace(state, level, pos, oldState, isMoving);
 
         if (!state.is(oldState.getBlock()) && !level.isClientSide()) {
-            MultiblockStructureHelper helper = getStructureHelper();
-            BlockPos core = placeMultiblockStructure(level, pos, state);
-            if (core == null) {
-                return;
-            }
-            Direction facing = state.getValue(FACING);
-            //  Регистрируем КОНТРОЛЛЕР в сети (он IEnergyProvider)
-            EnergyNetworkManager.get((ServerLevel) level).addNode(core);
-
-            //  Регистрируем энергетические коннекторы (parts с PartRole.ENERGY_CONNECTOR)
-            for (BlockPos localPos : helper.getStructureMap().keySet()) {
-                if (getPartRole(localPos) == PartRole.ENERGY_CONNECTOR) {
-                    BlockPos worldPos = helper.getRotatedPos(core, localPos, facing);
-                    EnergyNetworkManager.get((ServerLevel) level).addNode(worldPos);
-                }
-            }
+            placeMultiblockStructure(level, pos, state);
         }
     }
 
-    //  ИСПРАВЛЕНО: Удаление из сети при разрушении
+    //  Удаление из сети больше не требуется: узлами управляет Nodespace (BaseMachineBlockEntity)
 
     @Override
     public boolean canSurvive(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos) {
@@ -124,17 +107,6 @@ public class MachineWoodBurnerBlock extends BaseEntityBlock implements IMultiblo
         if (state.getBlock() != newState.getBlock() && !level.isClientSide()) {
             MultiblockStructureHelper helper = getStructureHelper();
             Direction facing = state.getValue(FACING);
-
-            //  Удаляем контроллер из сети
-            EnergyNetworkManager.get((ServerLevel) level).removeNode(pos);
-
-            //  Удаляем энергетические коннекторы
-            for (BlockPos localPos : helper.getStructureMap().keySet()) {
-                if (getPartRole(localPos) == PartRole.ENERGY_CONNECTOR) {
-                    BlockPos worldPos = helper.getRotatedPos(pos, localPos, facing);
-                    EnergyNetworkManager.get((ServerLevel) level).removeNode(worldPos);
-                }
-            }
 
             // Дроп предметов
             BlockEntity blockEntity = level.getBlockEntity(pos);
@@ -154,8 +126,21 @@ public class MachineWoodBurnerBlock extends BaseEntityBlock implements IMultiblo
         return new MachineWoodBurnerBlockEntity(pos, state);
     }
 
+    //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        return openMenu(state, level, pos, player, hand, hit);
+    }
+    //?} else {
+    /*@Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        return openMenu(state, level, pos, player, InteractionHand.MAIN_HAND, hit);
+    }
+    *///?}
+
+    private InteractionResult openMenu(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide()) {
             if (level.getBlockEntity(pos) instanceof MenuProvider provider) {
                 MenuRegistry.openExtendedMenu((ServerPlayer) player, provider, buf -> buf.writeBlockPos(pos));
@@ -177,7 +162,12 @@ public class MachineWoodBurnerBlock extends BaseEntityBlock implements IMultiblo
     @Override
     public MultiblockStructureHelper getStructureHelper() {
         if (STRUCTURE_HELPER == null) {
-            STRUCTURE_HELPER = new MultiblockStructureHelper(defineStructure(), () -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
+            Map<BlockPos, java.util.Set<Direction>> backSide = Map.of(
+                    new BlockPos(0, 0, 1), java.util.EnumSet.of(Direction.SOUTH),
+                    new BlockPos(1, 0, 1), java.util.EnumSet.of(Direction.SOUTH));
+            STRUCTURE_HELPER = new MultiblockStructureHelper(defineStructure(), () -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState())
+                    .withEnergyLocalDirections(backSide)
+                    .withFluidLocalDirections(backSide);
         }
         return STRUCTURE_HELPER;
     }
@@ -195,9 +185,37 @@ public class MachineWoodBurnerBlock extends BaseEntityBlock implements IMultiblo
 
     @Override
     public PartRole getPartRole(BlockPos localOffset) {
-        // Энергетические коннекторы: нижний ряд (y=0), задняя стенка (z=1)
+        // Энерго/жидкостные/инвентарные коннекторы: нижний ряд (y=0), задняя стенка (z=1)
         return (localOffset.getY() == 0 && localOffset.getZ() == 1 && (localOffset.getX() == 0 || localOffset.getX() == 1))
-                ? PartRole.ENERGY_CONNECTOR
+                ? PartRole.UNIVERSAL_CONNECTOR
                 : PartRole.DEFAULT;
+    }
+
+    //? if >1.20.1 {
+    /*public static final com.mojang.serialization.MapCodec<MachineWoodBurnerBlock> CODEC = simpleCodec(MachineWoodBurnerBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.BaseEntityBlock> codec() {
+        return CODEC;
+    }
+    *///?}
+
+    /** Original {@code addInformation}: {@code addStandardInfo} (Umschalttaste zeigt {@code .desc}). */
+    @Override
+    //? if < 1.21.1 {
+    public void appendHoverText(net.minecraft.world.item.ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.BlockGetter level,
+                                java.util.List<net.minecraft.network.chat.Component> list, net.minecraft.world.item.TooltipFlag flag) {
+    //?} else {
+    /*public void appendHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.Item.TooltipContext hbmTooltipCtx, java.util.List<net.minecraft.network.chat.Component> list, net.minecraft.world.item.TooltipFlag flag) {
+    *///?}
+        com.hbm_m.util.StandardInfo.add(list, getDescriptionId() + ".desc");
+    }
+    // Verbatim port of the original MachineWoodBurner.getAllPorts.
+    @Override
+    public int[][] getAllPorts(Direction facing) {
+        return rotatePorts(new int[][] {
+            {0, 0, -1, Direction.NORTH.get3DDataValue()},
+            {1, 0, -1, Direction.NORTH.get3DDataValue()}
+        }, facing);
     }
 }

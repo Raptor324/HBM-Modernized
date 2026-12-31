@@ -128,8 +128,21 @@ public class NukeFatManBlock extends BaseEntityBlock implements IMultiblockContr
         return null;
     }
 
+    //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS;
+        return openMenu(state, level, pos, player, hand, hit);
+    }
+    //?} else {
+    /*@Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!level.isClientSide() && player.isShiftKeyDown()) return InteractionResult.PASS;
+        return openMenu(state, level, pos, player, InteractionHand.MAIN_HAND, hit);
+    }
+    *///?}
+
+    private InteractionResult openMenu(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof MenuProvider provider) {
             if (player instanceof ServerPlayer sp) {
                 MenuRegistry.openExtendedMenu((ServerPlayer) sp, provider, buf -> buf.writeBlockPos(pos));
@@ -165,19 +178,13 @@ public class NukeFatManBlock extends BaseEntityBlock implements IMultiblockContr
         BlockEntity be = level.getBlockEntity(pos);
         if (be instanceof NukeFatManBlockEntity nukeBe) {
             if (nukeBe.isReady()) {
-                Containers.dropContents(level, pos, nukeBe);
                 nukeBe.clearContent();
-                Direction facing = level.getBlockState(pos).getValue(FACING);
-                structureHelper.destroyStructure(level, pos, facing);
                 level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
                 NuclearExplosionAPI.startFatMan(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
                 return BombReturnCode.DETONATED;
             }
             if (nukeBe.isFilled()) {
-                Containers.dropContents(level, pos, nukeBe);
                 nukeBe.clearContent();
-                Direction facing = level.getBlockState(pos).getValue(FACING);
-                structureHelper.destroyStructure(level, pos, facing);
                 level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
                 NuclearExplosionAPI.startFatMan(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
                 return BombReturnCode.DETONATED;
@@ -224,4 +231,9 @@ public class NukeFatManBlock extends BaseEntityBlock implements IMultiblockContr
             collisionMap
         );
     }
+
+    //? if > 1.20.1 {
+    /*public static final com.mojang.serialization.MapCodec<NukeFatManBlock> CODEC = simpleCodec(NukeFatManBlock::new);
+    @Override protected com.mojang.serialization.MapCodec<? extends BaseEntityBlock> codec() { return CODEC; }
+    *///?}
 }

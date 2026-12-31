@@ -1,0 +1,13 @@
+{
+	"name": "Ferrouranium",
+	"icon": [
+		"hbm:item.ingot_ferrouranium",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_ferrouranium"
+		]
+	]
+}

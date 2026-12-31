@@ -10,7 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
-/** Schaltet einen der fuenf Bohrer-Modi (drill/crusher/walling/veinminer/silktouch) um. */
+/** Toggles one of the five drill modes (drill/crusher/walling/veinminer/silktouch). */
 public class MiningDrillToggleC2SPacket implements C2SPacket {
 
     private final BlockPos pos;
@@ -22,7 +22,7 @@ public class MiningDrillToggleC2SPacket implements C2SPacket {
     }
 
     public static MiningDrillToggleC2SPacket decode(FriendlyByteBuf buf) {
-        return new MiningDrillToggleC2SPacket(buf.readBlockPos(), buf.readUtf());
+        return new MiningDrillToggleC2SPacket(buf.readBlockPos(), buf.readUtf(32));
     }
 
     @Override
@@ -36,10 +36,10 @@ public class MiningDrillToggleC2SPacket implements C2SPacket {
             if (!(context.getPlayer() instanceof ServerPlayer player)) return;
 
             ServerLevel level = player.serverLevel();
-            BlockEntity be = level.getBlockEntity(msg.pos);
-
-            if (be instanceof MachineMiningDrillBlockEntity drill) {
-                drill.receiveToggle(msg.toggle);
+            BlockEntity be = ModPacketHandler.blockEntityAt(player, msg.pos);
+            if (be instanceof MachineMiningDrillBlockEntity drill
+                    && com.hbm_m.inventory.menu.MenuReach.canReach(player, msg.pos, player.level().getBlockState(msg.pos))) {
+                { net.minecraft.nbt.CompoundTag t = new net.minecraft.nbt.CompoundTag(); t.putBoolean(msg.toggle, true); drill.receiveControl(t); }
             }
         });
     }

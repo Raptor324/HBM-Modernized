@@ -1,0 +1,15 @@
+{
+	"name": "Petroleum Gas",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		24
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			24
+		]
+	]
+}

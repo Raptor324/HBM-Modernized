@@ -1,4 +1,7 @@
 package com.hbm_m.client.gui;
+import com.hbm_m.client.GuiCompat;
+import com.hbm_m.client.render.culling.GpuCullingCapability;
+
 
 import com.hbm_m.config.ModClothConfig;
 import com.hbm_m.config.schema.ConfigField;
@@ -57,7 +60,10 @@ import java.util.Set;
  * маршрутизирует клики в дочерние виджеты, только если позиция скроллбара
  * сдвинута к правому краю списка (переопределение {@code getScrollbarPosition()}).
  * Без этого дефолтный {@code width/2 + 124} оказывается посередине экрана и
- * клики по правым виджетам отбрасываются.
+ * клики по правым виджетам отбрасываются. Позиция обязана оставаться минимум
+ * на 6px левее правой границы виджета: ванильная клик-зона перетаскивания —
+ * {@code [pos, pos+6)} — иначе лежит за пределами и drag умирает (см. комментарий
+ * у переопределения).
  */
 public class ConfigScreen extends Screen {
 
@@ -97,6 +103,9 @@ public class ConfigScreen extends Screen {
     private ConfigSide currentSide = ConfigSide.CLIENT;
     private String currentCategory = "";
     private ConfigList list;
+    private EditBox searchBox;
+    /** Текущий поисковый запрос; сохраняется между перестроениями виджетов. */
+    private String searchQuery = "";
     /** key → строковое значение; накапливается виджетами, применяется по «Сохранить». */
     private final Map<String, String> pendingEdits = new LinkedHashMap<>();
     /** parentObject → развёрнут ли соответствующий аккордеон (по умолчанию все свёрнуты). */
@@ -154,6 +163,19 @@ public class ConfigScreen extends Screen {
         serverSideBtn.active = showServer;
         addRenderableWidget(clientSideBtn);
         addRenderableWidget(serverSideBtn);
+
+        // ── Текстовый поиск параметров (по всем категориям стороны) ───
+        searchBox = new EditBox(this.font, SIDEBAR_X, 96, SIDEBAR_W, 18,
+                Component.translatable("config.hbm_m.search"));
+        searchBox.setMaxLength(64);
+        searchBox.setHint(Component.translatable("config.hbm_m.search.hint")
+                .withStyle(ChatFormatting.DARK_GRAY));
+        searchBox.setValue(searchQuery);
+        searchBox.setResponder(s -> {
+            searchQuery = s;
+            if (list != null) list.rebuild();
+        });
+        addRenderableWidget(searchBox);
 
         // ── Категории текущей стороны ─────────────────────────────────
         currentCats.clear();
@@ -281,6 +303,11 @@ public class ConfigScreen extends Screen {
         return f.getAsString(ModClothConfig.get());
     }
 
+    private String currentValueByKey(String key) {
+        ConfigField f = ConfigSchema.get(key);
+        return f != null ? currentValueString(f) : null;
+    }
+
     /** true, если текущее значение поля отличается от значения по умолчанию. */
     private boolean isModified(ConfigField f) {
         String current = currentValueString(f);
@@ -326,8 +353,8 @@ public class ConfigScreen extends Screen {
     /*@Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double amount) {
         return handleMouseScrolled(mouseX, mouseY, amount);
-    }*/
-    //?}
+    }
+    *///?}
 
     private boolean handleMouseScrolled(double mouseX, double mouseY, double amount) {
         // Колесо над полосой вкладок (или Shift в любом месте) → прокрутка вкладок,
@@ -341,8 +368,8 @@ public class ConfigScreen extends Screen {
         //? if <1.21 {
         return super.mouseScrolled(mouseX, mouseY, amount);
         //?} else {
-        /*return super.mouseScrolled(mouseX, mouseY, 0.0D, amount);*/
-        //?}
+        /*return super.mouseScrolled(mouseX, mouseY, 0.0D, amount);
+        *///?}
     }
 
     // ================================================================
@@ -427,8 +454,11 @@ public class ConfigScreen extends Screen {
         }
 
         if (!clientEdits.isEmpty()) {
+            Map<String, String> before = ConfigSchema.snapshot(ModClothConfig.get(), ConfigSide.CLIENT);
             ConfigSchema.applyAll(ModClothConfig.get(), ConfigSide.CLIENT, clientEdits);
             ModClothConfig.saveClient();
+            // Debug-лог изменений: только фактически изменившиеся ключи (после клэмпа).
+            com.hbm_m.config.ConfigDebugLogger.logChanges(ConfigSide.CLIENT, before);
         }
         if (!serverEdits.isEmpty() && showServer) {
             // Сервер применит, сохранит и рассылает sync всем (включая нас).
@@ -444,6 +474,11 @@ public class ConfigScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        //? if >=1.21.1 {
+        /*// Blur мира под ВСЕМ меню (как vanilla renderBackground 1.21.1), но без
+        // dirt-текстуры — поверх блюра рисуем собственный полупрозрачный оверлей.
+        this.renderBlurredBackground(partial);
+        *///?}
         // Фон: только полупрозрачный тёмный оверлей (без земляного dirt-фона).
         g.fill(0, 0, this.width, this.height, COL_OVERLAY);
 
@@ -477,7 +512,7 @@ public class ConfigScreen extends Screen {
         this.list.render(g, mouseX, mouseY, partial);
 
         // Кнопки (sidebar/tabs/bottom).
-        super.render(g, mouseX, mouseY, partial);
+        GuiCompat.renderWidgetsOnly(this, g, mouseX, mouseY, partial);
 
         // Маленькая красная кнопка «Сбросить всё» в дальнем углу.
         drawResetAllButton(g, mouseX, mouseY);
@@ -628,9 +663,22 @@ public class ConfigScreen extends Screen {
         List<Component> desc = fieldDescription(f);
         if (desc != null) lines.addAll(desc);
 
+        if (f.name().equals("occlusionCullingMode") && !GpuCullingCapability.isSupported()) {
+            lines.add(Component.translatable("config.hbm_m.rendering.occlusionCullingMode.gpu_unsupported",
+                    GpuCullingCapability.getUnsupportedReason()).withStyle(ChatFormatting.RED));
+        }
+
         if (f.getMin() != null && f.getMax() != null) {
             lines.add(Component.literal("[" + fmtNum(f.getMin()) + " .. " + fmtNum(f.getMax()) + "]")
                     .withStyle(ChatFormatting.GRAY));
+        }
+        ConfigField.Dependency blocker = f.findBlockingDependency(this::currentValueByKey);
+        if (blocker != null) {
+            ConfigField parent = ConfigSchema.get(blocker.parentKey());
+            Component parentName = parent != null ? fieldLabel(parent) : Component.literal(blocker.parentKey());
+            ChatFormatting color = ConfigField.REASON_OVERRIDDEN_BY.equals(blocker.reasonKey())
+                    ? ChatFormatting.GOLD : ChatFormatting.RED;
+            lines.add(Component.translatable(blocker.reasonKey(), parentName).withStyle(color));
         }
         lines.add(Component.literal("\u00BB " + ConfigSchema.defaultAsString(f))
                 .withStyle(ChatFormatting.DARK_GRAY));
@@ -650,7 +698,13 @@ public class ConfigScreen extends Screen {
     private static List<Component> fieldDescription(ConfigField f) {
         List<Component> primary = langLines(ConfigSchema.tooltipKey(f));
         if (primary != null) return primary;
-        return langLines("text.autoconfig.hbm_m.option." + f.getKey() + ".@Tooltip");
+        List<Component> legacy = langLines("text.autoconfig.hbm_m.option." + f.getKey() + ".@Tooltip");
+        if (legacy != null) return legacy;
+        // Restport: ohne Uebersetzung der Original-Kommentar aus dem Schema
+        if (f.getComment() == null || f.getComment().isEmpty()) return null;
+        List<Component> l = new ArrayList<>();
+        l.add(Component.literal(f.getComment()).withStyle(ChatFormatting.GRAY));
+        return l;
     }
 
     /** Список строк перевода (с разделением по \n), либо null, если перевода нет. */
@@ -680,14 +734,47 @@ public class ConfigScreen extends Screen {
     private static Component fieldLabel(ConfigField f) {
         String k = ConfigSchema.labelKey(f);
         if (Language.getInstance().has(k)) return Component.translatable(k);
-        return Component.translatable("text.autoconfig.hbm_m.option." + f.getKey());
+        String legacy = "text.autoconfig.hbm_m.option." + f.getKey();
+        if (Language.getInstance().has(legacy)) return Component.translatable(legacy);
+        return Component.literal(humanize(f.getKey()));
+    }
+
+    /** Совпадение запроса (lower-case) с подписью, ключом, категорией или описанием поля. */
+    private static boolean matchesSearch(ConfigField f, String q) {
+        java.util.Locale loc = java.util.Locale.ROOT;
+        if (fieldLabel(f).getString().toLowerCase(loc).contains(q)) return true;
+        if (f.getKey().toLowerCase(loc).contains(q)) return true;
+        if (humanize(f.getKey()).toLowerCase(loc).contains(q)) return true;
+        List<Component> tip = langLines(ConfigSchema.tooltipKey(f));
+        if (tip != null) {
+            for (Component c : tip) {
+                if (c.getString().toLowerCase(loc).contains(q)) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Restport: "bedrockIronSpawn" -> "Bedrock Iron Spawn" fuer Felder ohne Uebersetzung. */
+    private static String humanize(String key) {
+        String k = key.substring(key.lastIndexOf('.') + 1);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < k.length(); i++) {
+            char c = k.charAt(i);
+            if (i == 0) sb.append(Character.toUpperCase(c));
+            else if (Character.isUpperCase(c) && !Character.isUpperCase(k.charAt(i - 1))) sb.append(' ').append(c);
+            else if (Character.isDigit(c) && !Character.isDigit(k.charAt(i - 1))) sb.append(' ').append(c);
+            else sb.append(c);
+        }
+        return sb.toString();
     }
 
     /** Заголовок категории: config.hbm_m.category.* с fallback на text.autoconfig.*. */
     private static Component categoryLabel(String category) {
         String k = ConfigSchema.categoryKey(category);
         if (Language.getInstance().has(k)) return Component.translatable(k);
-        return Component.translatable("text.autoconfig.hbm_m.category." + category);
+        String legacy = "text.autoconfig.hbm_m.category." + category;
+        if (Language.getInstance().has(legacy)) return Component.translatable(legacy);
+        return Component.literal(humanize(category));
     }
 
     /** Название группы вложенного объекта (аккордеон). */
@@ -723,10 +810,11 @@ public class ConfigScreen extends Screen {
     /** Boolean → plain-кнопка ON/OFF (без префикса/двоеточия CycleButton). */
     private AbstractWidget createBoolToggle(ConfigField f) {
         boolean cur = readBool(f);
-        Button b = Button.builder(boolMessage(cur), btn -> {
+        Button b = Button.builder(boolMessage(cur, false), btn -> {
             boolean now = !readBool(f);
             pendingEdits.put(f.getKey(), String.valueOf(now));
-            btn.setMessage(boolMessage(now));
+            btn.setMessage(boolMessage(now, false));
+            if (list != null) list.refreshDependencyStates();
         }).bounds(0, 0, BOOL_WIDTH, 20).build();
         return b;
     }
@@ -738,7 +826,11 @@ public class ConfigScreen extends Screen {
         return (boolean) f.get(ModClothConfig.get());
     }
 
-    private static Component boolMessage(boolean on) {
+    private static Component boolMessage(boolean on, boolean disabled) {
+        if (disabled) {
+            return Component.literal(on ? "ON" : "OFF")
+                    .withStyle(ChatFormatting.GRAY, ChatFormatting.STRIKETHROUGH);
+        }
         return Component.literal(on ? "ON" : "OFF")
                 .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.RED);
     }
@@ -746,16 +838,35 @@ public class ConfigScreen extends Screen {
     /** Enum → циклическая кнопка по константам (без префикса CycleButton). */
     private AbstractWidget createEnumCycle(ConfigField f) {
         Object cur = readEnumValue(f);
-        Object[] constants = cur.getClass().getEnumConstants();
-        if (constants == null || constants.length == 0) {
+        Object[] rawConstants = cur.getClass().getEnumConstants();
+        if (rawConstants == null || rawConstants.length == 0) {
             return numericEditBox(f);
         }
+
+        final Object[] constants;
+        if (f.name().equals("occlusionCullingMode") && !GpuCullingCapability.isSupported()) {
+            List<Object> allowed = new ArrayList<>();
+            for (Object c : rawConstants) {
+                if (!"GPU".equals(c.toString())) {
+                    allowed.add(c);
+                }
+            }
+            constants = allowed.toArray();
+            if ("GPU".equals(cur.toString())) {
+                cur = ModClothConfig.OcclusionCullingMode.OFF;
+                pendingEdits.put(f.getKey(), String.valueOf(cur));
+            }
+        } else {
+            constants = rawConstants;
+        }
+
         int[] idx = { indexOf(constants, cur) };
-        Button b = Button.builder(enumMessage(cur), btn -> {
+        Button b = Button.builder(enumMessage(f, cur, false), btn -> {
             idx[0] = (idx[0] + 1) % constants.length;
             Object v = constants[idx[0]];
             pendingEdits.put(f.getKey(), String.valueOf(v));
-            btn.setMessage(enumMessage(v));
+            btn.setMessage(enumMessage(f, v, false));
+            if (list != null) list.refreshDependencyStates();
         }).bounds(0, 0, WIDGET_WIDTH, 20).build();
         return b;
     }
@@ -771,8 +882,16 @@ public class ConfigScreen extends Screen {
         return f.get(ModClothConfig.get());
     }
 
-    private static Component enumMessage(Object v) {
-        return Component.literal(String.valueOf(v));
+    private static Component enumMessage(ConfigField f, Object v, boolean disabled) {
+        // FFA: подписи значений enum через text.autoconfig.*.<VALUE> (restore merge loss),
+        // фолбэк — сырое имя константы.
+        String key = "text.autoconfig.hbm_m.option." + f.getKey() + "." + v;
+        Component base = Language.getInstance().has(key)
+                ? Component.translatable(key)
+                : Component.literal(String.valueOf(v));
+        return disabled
+                ? base.copy().withStyle(ChatFormatting.GRAY, ChatFormatting.STRIKETHROUGH)
+                : base;
     }
 
     private static int indexOf(Object[] arr, Object v) {
@@ -785,17 +904,45 @@ public class ConfigScreen extends Screen {
     private EditBox numericEditBox(ConfigField f) {
         boolean hasPending = pendingEdits.containsKey(f.getKey());
         EditBox box = new EditBox(this.font, 0, 0, WIDGET_WIDTH, 18, Component.empty());
+        box.setTextColorUneditable(0x707070);
         box.setValue(hasPending ? pendingEdits.get(f.getKey()) : f.getAsString(ModClothConfig.get()));
         box.setResponder(s -> {
             try {
                 f.parse(s);
                 pendingEdits.put(f.getKey(), s);
                 box.setTextColor(0xE0E0E0);
+                if (list != null) list.refreshDependencyStates();
             } catch (IllegalArgumentException ex) {
                 box.setTextColor(0xFF5555);
             }
         });
         return box;
+    }
+
+    private static boolean isValidEdit(ConfigField f, String raw) {
+        try {
+            f.parse(raw);
+            return true;
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
+    private void applyWidgetDisabledStyle(AbstractWidget widget, ConfigField f, boolean disabled) {
+        widget.active = !disabled;
+        if (widget instanceof EditBox eb) {
+            eb.setEditable(!disabled);
+            eb.setTextColorUneditable(0x707070);
+            eb.setTextColor(disabled ? 0x707070 : (isValidEdit(f, eb.getValue()) ? 0xE0E0E0 : 0xFF5555));
+        } else if (widget instanceof ConfigSlider slider) {
+            slider.refreshMessage(disabled);
+        } else if (widget instanceof Button btn) {
+            if (f.getType() == ConfigField.FieldType.BOOLEAN) {
+                btn.setMessage(boolMessage(readBool(f), disabled));
+            } else if (f.getType() == ConfigField.FieldType.ENUM) {
+                btn.setMessage(enumMessage(f, readEnumValue(f), disabled));
+            }
+        }
     }
 
     // ================================================================
@@ -868,9 +1015,21 @@ public class ConfigScreen extends Screen {
             return integer ? Math.round(v) : v;
         }
 
+        private boolean visuallyDisabled = false;
+
         @Override
         protected void updateMessage() {
-            setMessage(Component.literal(fmtNum(valueOf())));
+            Component base = Component.literal(fmtNum(valueOf()));
+            setMessage(visuallyDisabled
+                    ? base.copy().withStyle(ChatFormatting.GRAY, ChatFormatting.STRIKETHROUGH)
+                    : base);
+        }
+
+        void refreshMessage(boolean disabled) {
+            if (this.visuallyDisabled != disabled) {
+                this.visuallyDisabled = disabled;
+                updateMessage();
+            }
         }
 
         @Override
@@ -878,6 +1037,7 @@ public class ConfigScreen extends Screen {
             double v = valueOf();
             pendingEdits.put(field.getKey(),
                     integer ? String.valueOf((long) v) : String.valueOf(v));
+            if (list != null) list.refreshDependencyStates();
         }
     }
 
@@ -889,13 +1049,31 @@ public class ConfigScreen extends Screen {
         private final int rowW;
 
         ConfigList(Minecraft mc, int leftPos, int rowW, int screenHeight, int y0, int y1, int itemHeight) {
+            //? if < 1.21.1 {
             super(mc, rowW, screenHeight, y0, y1, itemHeight);
-            this.rowW = rowW;
             setLeftPos(leftPos);
-            // Не рисуем ванильный dirt-фон списка — сквозь него виден наш тёмный оверлей.
             setRenderBackground(false);
             setRenderTopAndBottom(false);
+            //?} else {
+            /*super(mc, rowW, y1 - y0, y0, itemHeight);
+            this.setX(leftPos);
+            *///?}
+            this.rowW = rowW;
         }
+
+        //? if >=1.21.1 {
+        /*/// В 1.21.1 у AbstractSelectionList нет setRenderBackground(false) — вместо этого
+        /// он всегда рисует полупрозрачную текстуру inworld_menu_list_background и
+        /// сепараторы сверху/снизу. Через них просвечивает «каша» из мира/блюра —
+        /// отключаем, фон под списком рисует сам ConfigScreen.
+        @Override
+        protected void renderListBackground(net.minecraft.client.gui.GuiGraphics g) {
+        }
+
+        @Override
+        protected void renderListSeparators(net.minecraft.client.gui.GuiGraphics g) {
+        }
+        *///?}
 
         @Override
         public int getRowWidth() {
@@ -907,10 +1085,19 @@ public class ConfigScreen extends Screen {
          * экрана. При этом {@code getEntryAtPosition} отбрасывает клики с
          * {@code x >= getScrollbarPosition()}, из-за чего правые виджеты (тогглы,
          * слайдеры) не получают ввод. Сдвигаем скроллбар к правому краю списка.
+         *
+         * <p>Вторая половина контракта: клик-зона скроллбара — {@code [pos, pos+6)},
+         * и она обязана лежать ВНУТРИ границ виджета ({@code x <= getRight()}).
+         * Ванильный {@code updateScrollingState} ловит клик по зоне до проверки
+         * {@code isMouseOver}, но если зона торчит за правый край (pos = getRight()),
+         * клик не «потребляется» → список не получает focused+dragging →
+         * {@code ContainerEventHandler.mouseDragged} не пересылает drag в список,
+         * и перетаскивание полосы мышью умирает. Отступ 6px возвращает зону внутрь;
+         * правые виджеты строки заканчиваются на getRight()-10, так что они не задеты.
          */
         @Override
         protected int getScrollbarPosition() {
-            return this.getRight();
+            return this.getRight() - 6;
         }
 
         /**
@@ -919,6 +1106,28 @@ public class ConfigScreen extends Screen {
          */
         public void rebuild() {
             clearEntries();
+            String q = searchQuery == null ? "" : searchQuery.trim().toLowerCase(java.util.Locale.ROOT);
+            if (!q.isEmpty()) {
+                // Режим поиска: по всему конфигу (серверная часть — только при наличии прав).
+                for (ConfigSide side : ConfigSide.values()) {
+                    if (side == ConfigSide.SERVER && !showServer) continue;
+                    String sideName = Component.translatable(side == ConfigSide.CLIENT
+                            ? "config.hbm_m.tab.client" : "config.hbm_m.tab.server").getString();
+                    for (String cat : ConfigSchema.categories(side)) {
+                        boolean headerAdded = false;
+                        for (ConfigField f : ConfigSchema.byCategory(side, cat)) {
+                            if (!matchesSearch(f, q)) continue;
+                            if (!headerAdded) {
+                                addEntry(new SeparatorRow(categoryLabel(cat).getString() + " (" + sideName + ")"));
+                                headerAdded = true;
+                            }
+                            addEntry(new FieldRow(f));
+                        }
+                    }
+                }
+                setScrollAmount(0);
+                return;
+            }
             if (currentCategory == null || currentCategory.isEmpty()) return;
             String sentinel = "\u0000";
             String prevGroup = sentinel;
@@ -940,7 +1149,50 @@ public class ConfigScreen extends Screen {
             setScrollAmount(getScrollAmount());
         }
 
+        /** Updates disabled/strikethrough state for visible rows without rebuilding or losing focus/scroll. */
+        void refreshDependencyStates() {
+            for (Row row : children()) {
+                if (row instanceof FieldRow fr) {
+                    fr.refreshDependencyState();
+                }
+            }
+        }
+
         abstract class Row extends ContainerObjectSelectionList.Entry<Row> {
+        }
+
+        /** Разделитель категории в режиме поиска: ───── Название (Сторона) ───── */
+        class SeparatorRow extends Row {
+            private final String title;
+
+            SeparatorRow(String title) {
+                this.title = title;
+            }
+
+            @Override
+            public void render(GuiGraphics g, int index, int top, int left, int width, int height,
+                               int mouseX, int mouseY, boolean hovered, float partial) {
+                int textW = font.width(title);
+                int cy = top + 9;
+                int cx = left + width / 2;
+                int lineL = left + 4;
+                int lineR = left + width - 4;
+                int gap = 6;
+                int line = 0x88FFD56A;
+                if (cx - textW / 2 - gap > lineL) g.fill(lineL, cy, cx - textW / 2 - gap, cy + 1, line);
+                if (cx + textW / 2 + gap < lineR) g.fill(cx + textW / 2 + gap, cy, lineR, cy + 1, line);
+                g.drawString(font, title, cx - textW / 2, top + 5, 0xFFD56A, false);
+            }
+
+            @Override
+            public List<? extends GuiEventListener> children() {
+                return List.of();
+            }
+
+            @Override
+            public List<? extends NarratableEntry> narratables() {
+                return List.of();
+            }
         }
 
         /** Заголовок-аккордеон группы вложенного объекта. */
@@ -984,6 +1236,7 @@ public class ConfigScreen extends Screen {
             private final AbstractWidget widget;
             private final Button resetBtn;
             private final Component label;
+            private boolean depDisabled;
 
             FieldRow(ConfigField f) {
                 this.field = f;
@@ -991,18 +1244,30 @@ public class ConfigScreen extends Screen {
                 this.widget = createWidget(f);
                 this.resetBtn = Button.builder(Component.literal("\u21BA"), b -> resetField(field))
                         .bounds(0, 0, RESET_BTN_W, 18).build();
+                refreshDependencyState();
+            }
+
+            void refreshDependencyState() {
+                boolean disabled = !field.isEnabledByDependencies(ConfigScreen.this::currentValueByKey);
+                this.depDisabled = disabled;
+                applyWidgetDisabledStyle(widget, field, disabled);
+                this.resetBtn.active = !disabled;
             }
 
             @Override
             public void render(GuiGraphics g, int index, int top, int left, int width, int height,
                                int mouseX, int mouseY, boolean hovered, float partial) {
-                g.fill(left, top, left + width, top + height, hovered ? COL_ROW_HOVER : (index % 2 == 0 ? COL_ROW_ALT : 0));
+                int bg = hovered && !depDisabled ? COL_ROW_HOVER : (index % 2 == 0 ? COL_ROW_ALT : 0);
+                g.fill(left, top, left + width, top + height, bg);
                 String marker = field.requiresRestart() ? "\u26A0 "
                         : (field.requiresResourceReload() ? "\u21BB " : "");
                 Component lbl = marker.isEmpty()
                         ? label
                         : Component.literal(marker).append(label);
-                g.drawString(ConfigScreen.this.font, lbl, left + 2, top + 7, 0xE0E0E0);
+                if (depDisabled) {
+                    lbl = lbl.copy().withStyle(ChatFormatting.STRIKETHROUGH);
+                }
+                g.drawString(ConfigScreen.this.font, lbl, left + 2, top + 7, depDisabled ? 0x808080 : 0xE0E0E0);
 
                 // Кластер справа: виджет + кнопка сброса, с зазором под скроллбар.
                 int rightEdge = left + width - 10;
@@ -1016,7 +1281,9 @@ public class ConfigScreen extends Screen {
                 this.resetBtn.setPosition(resetX, top + 1);
                 this.resetBtn.render(g, mouseX, mouseY, partial);
                 // Подсветка поверх кнопки «Сброс», если значение отличается от дефолта.
-                drawResetHighlight(g, resetBtn, isModified(field));
+                if (!depDisabled) {
+                    drawResetHighlight(g, resetBtn, isModified(field));
+                }
 
                 if (hovered) {
                     ConfigScreen.this.tooltipToShow = ConfigScreen.this.fieldTooltip(field);

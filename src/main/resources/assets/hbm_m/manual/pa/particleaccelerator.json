@@ -1,0 +1,13 @@
+{
+	"name": "Particle Accelerator",
+	"icon": [
+		"hbm:tile.pa_detector",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.pa_detector"
+		]
+	]
+}

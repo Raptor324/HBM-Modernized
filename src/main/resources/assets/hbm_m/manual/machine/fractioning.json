@@ -1,0 +1,13 @@
+{
+	"name": "Fractioning Tower",
+	"icon": [
+		"hbm:tile.machine_fraction_tower",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_fraction_tower"
+		]
+	]
+}

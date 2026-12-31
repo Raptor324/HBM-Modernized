@@ -1,0 +1,21 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "hbm_m:block/red_cable_classic",
+    "surface": "hbm_m:block/red_cable_classic"
+  },
+  "elements": [
+    {
+      "from": [ 10.5, 5.5, 5.5 ],
+      "to": [ 16, 10.5, 10.5 ],
+      "faces": {
+        "east":  { "uv": [ 0, 0, 5, 5 ], "texture": "#surface", "cullface": "east" },
+        "up":    { "uv": [ 5, 0, 10, 5 ], "texture": "#surface" },
+        "down":  { "uv": [ 5, 0, 10, 5 ], "texture": "#surface" },
+        "north": { "uv": [ 5, 0, 10, 5 ], "texture": "#surface" },
+        "south": { "uv": [ 5, 0, 10, 5 ], "texture": "#surface" }
+      }
+    }
+  ]
+}

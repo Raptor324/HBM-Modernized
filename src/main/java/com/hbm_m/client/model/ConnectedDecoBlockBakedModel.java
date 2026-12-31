@@ -1,6 +1,7 @@
 package com.hbm_m.client.model;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -9,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 import com.hbm_m.block.ModBlocks;
+import com.hbm_m.platform.RenderHooks;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
@@ -31,13 +33,10 @@ import net.minecraftforge.client.model.BakedModelWrapper;
 import net.minecraftforge.client.model.data.ModelData;
 import net.minecraftforge.client.model.data.ModelData.Builder;
 import net.minecraftforge.client.model.data.ModelProperty;
-import net.minecraftforge.client.model.pipeline.QuadBakingVertexConsumer;
 
 /**
- * Connected-textures модель (как CT в 1.7.10): для каждой грани выбираются 4 фрагмента (TL/TR/BL/BR)
- * на основе соседей вокруг этой грани. Данные о соединениях вычисляются в {@link #getModelData}.
- *
- * Важно: getQuads() не получает доступ к миру/позиции, поэтому мы используем Forge ModelData.
+ * Connected-textures baked model (1.7.10 CT port): splits each face into 4 quadrants (TL/TR/BL/BR)
+ * based on neighbor connectivity computed in {@link #getModelData} and passed via Forge {@code ModelData}.
  */
 public class ConnectedDecoBlockBakedModel extends BakedModelWrapper<BakedModel> {
 
@@ -45,14 +44,37 @@ public class ConnectedDecoBlockBakedModel extends BakedModelWrapper<BakedModel> 
 
     private final ResourceLocation fullTex;
     private final ResourceLocation ctTex;
-    private TextureAtlasSprite fullSprite;
-    private TextureAtlasSprite ctSprite;
+    private volatile TextureAtlasSprite fullSprite;
+    private volatile TextureAtlasSprite ctSprite;
     private final TextureAtlasSprite fallbackSprite;
 
+    /**
+     * Optional per-face {@code [fullTex, ctTex]} texture pair override (e.g., distinct top lid
+     * vs brick sides). When set, takes precedence over the default {@code fullTex}/{@code ctTex} pair.
+     */
+    @Nullable
+    private final java.util.function.Function<Direction, ResourceLocation[]> perSide;
+    /** Neighbor connection predicate; defaults to {@link #decoCtConnects}. */
+    private final java.util.function.BiPredicate<Block, Block> connects;
+
+    private final Map<ResourceLocation, TextureAtlasSprite> spriteCache = new java.util.concurrent.ConcurrentHashMap<>();
+
     public ConnectedDecoBlockBakedModel(BakedModel original, ResourceLocation fullTex, ResourceLocation ctTex) {
+        this(original, fullTex, ctTex, null, ConnectedDecoBlockBakedModel::decoCtConnects);
+    }
+
+    /**
+     * @param perSide  per-face {@code [fullTex, ctTex]} pair, or {@code null} to use the same pair on all faces
+     * @param connects predicate deciding whether two blocks connect
+     */
+    public ConnectedDecoBlockBakedModel(BakedModel original, ResourceLocation fullTex, ResourceLocation ctTex,
+                                        @Nullable java.util.function.Function<Direction, ResourceLocation[]> perSide,
+                                        java.util.function.BiPredicate<Block, Block> connects) {
         super(original);
         this.fullTex = fullTex;
         this.ctTex = ctTex;
+        this.perSide = perSide;
+        this.connects = connects;
         TextureAtlasSprite particle = null;
         try {
             particle = original.getParticleIcon(ModelData.EMPTY);
@@ -69,13 +91,12 @@ public class ConnectedDecoBlockBakedModel extends BakedModelWrapper<BakedModel> 
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand,
             ModelData extraData, @Nullable RenderType renderType) {
-        // Item / inventory render: используем оригинальную модель (без world-CT).
+        // Item / inventory render: delegate to the original model without world CT.
         if (state == null) {
             return originalModel.getQuads(null, side, rand, extraData, renderType);
         }
 
-        // Первый вход в мир: atlas может быть ещё не прогрет. Делаем ленивое получение спрайтов,
-        // чтобы CT включался сам без F3+T.
+        // Lazy sprite lookup on first world entry in case the atlas was not ready during bake.
         if (!ensureSpritesReady()) {
             return originalModel.getQuads(state, side, rand, extraData, renderType);
         }
@@ -86,11 +107,9 @@ public class ConnectedDecoBlockBakedModel extends BakedModelWrapper<BakedModel> 
         }
 
         if (side == null) {
-            List<BakedQuad> all = new ArrayList<>(24);
-            for (Direction d : Direction.values()) {
-                all.addAll(buildFaceQuads(d, indices));
-            }
-            return all;
+            // Full-cube block: all 6 faces are returned by their Direction side;
+            // returning them again for side == null would double-render every face and defeat culling.
+            return Collections.emptyList();
         }
 
         return buildFaceQuads(side, indices);
@@ -141,16 +160,15 @@ public class ConnectedDecoBlockBakedModel extends BakedModelWrapper<BakedModel> 
         List<BakedQuad> out = new ArrayList<>(4);
         Vector3f[] corners = faceCorners(face);
 
-        // В оригинале RenderBlocksCT.drawFace() делит грань на 4 под-грани через средние точки,
-        // а затем drawSubFace() пишет вершины в ROTATIONAL порядке (FTR, FTL, FBL, FBR) с UV:
-        // (maxU,minV), (minU,minV), (minU,maxV), (maxU,maxV).
-        BakedQuad qTl = buildSubQuad(corners, SubFace.TL, face, spriteFor(itl), uvFor(itl));
+        // Matches RenderBlocksCT.drawFace(): splits face into 4 sub-quads via midpoints,
+        // emitting vertices in rotational order (FTR, FTL, FBL, FBR).
+        BakedQuad qTl = buildSubQuad(corners, SubFace.TL, face, spriteFor(face, itl), uvFor(itl));
         if (qTl != null) out.add(qTl);
-        BakedQuad qTr = buildSubQuad(corners, SubFace.TR, face, spriteFor(itr), uvFor(itr));
+        BakedQuad qTr = buildSubQuad(corners, SubFace.TR, face, spriteFor(face, itr), uvFor(itr));
         if (qTr != null) out.add(qTr);
-        BakedQuad qBl = buildSubQuad(corners, SubFace.BL, face, spriteFor(ibl), uvFor(ibl));
+        BakedQuad qBl = buildSubQuad(corners, SubFace.BL, face, spriteFor(face, ibl), uvFor(ibl));
         if (qBl != null) out.add(qBl);
-        BakedQuad qBr = buildSubQuad(corners, SubFace.BR, face, spriteFor(ibr), uvFor(ibr));
+        BakedQuad qBr = buildSubQuad(corners, SubFace.BR, face, spriteFor(face, ibr), uvFor(ibr));
         if (qBr != null) out.add(qBr);
 
         return out;
@@ -159,8 +177,8 @@ public class ConnectedDecoBlockBakedModel extends BakedModelWrapper<BakedModel> 
     private enum SubFace { TL, TR, BL, BR }
 
     /**
-     * Возвращает 4 угла грани (FTL/FTR/FBL/FBR) в 0..1 координатах,
-     * в ТОЧНОСТИ как в оригинале {@code RenderBlocksCT} (лексический порядок).
+     * Returns the 4 face corners (FTL, FTR, FBL, FBR) in [0..1] block space,
+     * matching {@code RenderBlocksCT} lexical order.
      */
     private static Vector3f[] faceCorners(Direction face) {
         return switch (face) {
@@ -207,19 +225,10 @@ public class ConnectedDecoBlockBakedModel extends BakedModelWrapper<BakedModel> 
                                           TextureAtlasSprite sprite, ModelHelper.UVBox uv) {
         if (sprite == null) return null;
 
-        // ftl,ftr,fbl,fbr
-        Vector3f ftl = face[0];
-        Vector3f ftr = face[1];
-        Vector3f fbl = face[2];
-        Vector3f fbr = face[3];
+        Vector3f ftl = face[0], ftr = face[1], fbl = face[2], fbr = face[3];
+        Vector3f ftc = avg(ftl, ftr), fbc = avg(fbl, fbr), fcl = avg(ftl, fbl);
+        Vector3f fcr = avg(ftr, fbr), fcc = avg(ftc, fbc);
 
-        Vector3f ftc = avg(ftl, ftr);
-        Vector3f fbc = avg(fbl, fbr);
-        Vector3f fcl = avg(ftl, fbl);
-        Vector3f fcr = avg(ftr, fbr);
-        Vector3f fcc = avg(ftc, fbc);
-
-        // Под-грани как в RenderBlocksCT.drawFace (лексический порядок углов)
         Vector3f sftl, sftr, sfbl, sfbr;
         switch (sub) {
             case TL -> { sftl = ftl; sftr = ftc; sfbl = fcl; sfbr = fcc; }
@@ -229,44 +238,64 @@ public class ConnectedDecoBlockBakedModel extends BakedModelWrapper<BakedModel> 
             default -> { return null; }
         }
 
-        float u0 = sprite.getU(uv.u0());
-        float v0 = sprite.getV(uv.v0());
-        float u1 = sprite.getU(uv.u1());
-        float v1 = sprite.getV(uv.v1());
+        // UVBox stores 0..16 texels; lerping across [getU0/getU1, getV0/getV1] works on both 1.20.1 and 1.21.1+.
+        float u0 = net.minecraft.util.Mth.lerp(uv.u0() / 16f, sprite.getU0(), sprite.getU1());
+        float v0 = net.minecraft.util.Mth.lerp(uv.v0() / 16f, sprite.getV0(), sprite.getV1());
+        float u1 = net.minecraft.util.Mth.lerp(uv.u1() / 16f, sprite.getU0(), sprite.getU1());
+        float v1 = net.minecraft.util.Mth.lerp(uv.v1() / 16f, sprite.getV0(), sprite.getV1());
 
-        // ROTATIONAL order (как в RenderBlocksCT.drawSubFace):
-        // ftr, ftl, fbl, fbr
-        QuadBakingVertexConsumer.Buffered b = new QuadBakingVertexConsumer.Buffered();
-        b.setSprite(sprite);
-        b.setDirection(dir);
-        b.setHasAmbientOcclusion(true);
-        var n = dir.step();
+        int[] data = new int[32];
+        putVertex(data, 0, sftr, u1, v0, dir);
+        putVertex(data, 1, sftl, u0, v0, dir);
+        putVertex(data, 2, sfbl, u0, v1, dir);
+        putVertex(data, 3, sfbr, u1, v1, dir);
 
-        put(b, n, sftr, u1, v0);
-        put(b, n, sftl, u0, v0);
-        put(b, n, sfbl, u0, v1);
-        put(b, n, sfbr, u1, v1);
-
-        return b.getQuad();
+        return new BakedQuad(data, -1, dir, sprite, true);
     }
 
     private static Vector3f avg(Vector3f a, Vector3f b) {
         return new Vector3f((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f, (a.z + b.z) * 0.5f);
     }
 
-    private static void put(QuadBakingVertexConsumer builder, org.joml.Vector3f normal, Vector3f p, float u, float v) {
-        builder.vertex(p.x, p.y, p.z)
-                .uv(u, v)
-                .uv2(0, 0)
-                .normal(normal.x(), normal.y(), normal.z())
-                .color(-1)
-                .endVertex();
+    private static void putVertex(int[] data, int vertexIndex, Vector3f p, float u, float v, Direction dir) {
+        int i = vertexIndex * 8;
+        data[i] = Float.floatToRawIntBits(p.x);
+        data[i + 1] = Float.floatToRawIntBits(p.y);
+        data[i + 2] = Float.floatToRawIntBits(p.z);
+        data[i + 3] = -1; // Color (White/Opaque)
+        data[i + 4] = Float.floatToRawIntBits(u);
+        data[i + 5] = Float.floatToRawIntBits(v);
+        data[i + 6] = 0; // Light/UV2
+        
+        // Normal encoding
+        int nx = (byte) (dir.getStepX() * 127) & 0xFF;
+        int ny = (byte) (dir.getStepY() * 127) & 0xFF;
+        int nz = (byte) (dir.getStepZ() * 127) & 0xFF;
+        data[i + 7] = nx | (ny << 8) | (nz << 16);
     }
 
-    private TextureAtlasSprite spriteFor(int type) {
+    private TextureAtlasSprite spriteFor(Direction face, int type) {
+        if (perSide != null) {
+            ResourceLocation[] pair = perSide.apply(face);
+            if (pair != null && pair.length == 2) {
+                TextureAtlasSprite s = lookup(pair[type < 4 ? 0 : 1]);
+                if (s != null) return s;
+            }
+        }
+
         TextureAtlasSprite s = type < 4 ? fullSprite : ctSprite;
         if (s != null) return s;
         return fallbackSprite != null ? fallbackSprite : originalModel.getParticleIcon(ModelData.EMPTY);
+    }
+
+    @Nullable
+    private TextureAtlasSprite lookup(@Nullable ResourceLocation tex) {
+        if (tex == null) return null;
+        return spriteCache.computeIfAbsent(tex, key -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc == null || mc.getModelManager() == null) return null;
+            return RenderHooks.blockAtlasSprite(key);
+        });
     }
 
     private boolean ensureSpritesReady() {
@@ -277,11 +306,9 @@ public class ConnectedDecoBlockBakedModel extends BakedModelWrapper<BakedModel> 
         if (mc == null || mc.getModelManager() == null) {
             return false;
         }
-        var atlas = mc.getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
-        var missing = atlas.getSprite(MissingTextureAtlasSprite.getLocation());
-        TextureAtlasSprite full = atlas.getSprite(fullTex);
-        TextureAtlasSprite ct = atlas.getSprite(ctTex);
-        if (full == null || ct == null || full == missing || ct == missing) {
+        TextureAtlasSprite full = RenderHooks.blockAtlasSprite(fullTex);
+        TextureAtlasSprite ct = RenderHooks.blockAtlasSprite(ctTex);
+        if (full == null || ct == null) {
             return false;
         }
         this.fullSprite = full;
@@ -318,8 +345,8 @@ public class ConnectedDecoBlockBakedModel extends BakedModelWrapper<BakedModel> 
     }
 
     /**
-     * CT-соседство: один и тот же блок всегда стыкуется; сталь и ржавая сталь — между собой;
-     * остальные деко-металлы только сами с собой (как DECO_TUNGSTEN только с DECO_TUNGSTEN).
+     * CT neighbor predicate: identical blocks always connect; steel and rusty steel deco blocks
+     * connect to each other; other deco metals connect only to themselves.
      */
     public static boolean decoCtConnects(Block center, Block neighbor) {
         if (center == neighbor) {
@@ -332,14 +359,20 @@ public class ConnectedDecoBlockBakedModel extends BakedModelWrapper<BakedModel> 
         return b == ModBlocks.DECO_STEEL.get() || b == ModBlocks.DECO_RUSTY_STEEL.get();
     }
 
-    private static boolean[] collectConnections(BlockAndTintGetter level, BlockPos pos, Direction face, BlockState centerState) {
+    private boolean[] collectConnections(BlockAndTintGetter level, BlockPos pos, Direction face, BlockState centerState) {
+        return collectConnections(level, pos, face, centerState, connects);
+    }
+
+    private static boolean[] collectConnections(BlockAndTintGetter level, BlockPos pos, Direction face,
+                                                BlockState centerState,
+                                                java.util.function.BiPredicate<Block, Block> rule) {
         int[][] offsets = FaceOffsets.get(face);
         boolean[] cons = new boolean[8];
         Block centerBlock = centerState.getBlock();
         for (int i = 0; i < 8; i++) {
             int[] o = offsets[i];
             BlockState neighbor = level.getBlockState(pos.offset(o[0], o[1], o[2]));
-            cons[i] = neighbor != null && decoCtConnects(centerBlock, neighbor.getBlock());
+            cons[i] = neighbor != null && rule.test(centerBlock, neighbor.getBlock());
         }
         return cons;
     }
@@ -371,7 +404,8 @@ public class ConnectedDecoBlockBakedModel extends BakedModelWrapper<BakedModel> 
 
     @Override
     public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
-        return ChunkRenderTypeSet.of(RenderType.solid());
+        // Inherit render type from original model so translucent/cutout glass textures do not render opaque black.
+        return originalModel.getRenderTypes(state, rand, data);
     }
 
     private static final class CTBits {
@@ -393,8 +427,8 @@ public class ConnectedDecoBlockBakedModel extends BakedModelWrapper<BakedModel> 
     }
 
     /**
-     * Порт логики CTContext.access из 1.7.10: для каждой грани задаём "up" и "left"
-     * в локальной системе координат грани, затем строим 8 соседей в лексическом порядке:
+     * Port of 1.7.10 {@code CTContext.access}: defines face-local "up" and "left" directions
+     * and builds 8 neighbor offsets in lexical order:
      *
      * 0 1 2
      * 3   4
@@ -404,7 +438,7 @@ public class ConnectedDecoBlockBakedModel extends BakedModelWrapper<BakedModel> 
         private static final Map<Direction, int[][]> CACHE = new EnumMap<>(Direction.class);
 
         static {
-            CACHE.put(Direction.DOWN, lexicalOffsets(Direction.SOUTH, Direction.WEST));   // DOWN guess (как в 1.7.10)
+            CACHE.put(Direction.DOWN, lexicalOffsets(Direction.SOUTH, Direction.WEST));   // DOWN (matches 1.7.10)
             CACHE.put(Direction.UP, lexicalOffsets(Direction.NORTH, Direction.WEST));    // UP guess
             CACHE.put(Direction.NORTH, lexicalOffsets(Direction.UP, Direction.EAST));    // NORTH
             CACHE.put(Direction.SOUTH, lexicalOffsets(Direction.UP, Direction.WEST));    // SOUTH

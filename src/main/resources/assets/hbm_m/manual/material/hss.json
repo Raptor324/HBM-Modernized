@@ -1,0 +1,19 @@
+{
+	"name": "High-Speed Steel",
+	"icon": [
+		"hbm:item.ingot_dura_steel",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_dura_steel"
+		],
+		[
+			"hbm:item.powder_dura_steel"
+		],
+		[
+			"hbm:item.plate_dura_steel"
+		]
+	]
+}

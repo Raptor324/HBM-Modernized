@@ -28,7 +28,8 @@ public class BlockAbsorber extends Block {
             EnumProperty.create("tier", EnumAbsorberTier.class);
 
     public BlockAbsorber(Properties properties) {
-        super(properties);
+        // Original setTickRandomly(true): Zufallsticks laufen ueber randomTick -> tick zusaetzlich
+        super(properties.randomTicks());
         registerDefaultState(defaultBlockState().setValue(TIER, EnumAbsorberTier.BASE));
     }
 
@@ -49,7 +50,8 @@ public class BlockAbsorber extends Block {
 
         @Override
         public String getSerializedName() {
-            return name().toLowerCase();
+            // Locale.ROOT: в турецкой локали "PINK".toLowerCase() даёт "pınk" и ломает свойство блока
+            return name().toLowerCase(java.util.Locale.ROOT);
         }
     }
 
@@ -62,10 +64,17 @@ public class BlockAbsorber extends Block {
         builder.add(TIER);
     }
 
+    //? if < 1.21.1 {
     @Override
     public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
         return BlockAbsorberItem.forTier(this, state.getValue(TIER));
     }
+    //?} else {
+    /*@Override
+    public ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state) {
+        return BlockAbsorberItem.forTier(this, state.getValue(TIER));
+    }
+    *///?}
 
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {

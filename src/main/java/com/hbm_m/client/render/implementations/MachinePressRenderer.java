@@ -1,194 +1,77 @@
 package com.hbm_m.client.render.implementations;
 
-
-//? if forge {
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-//?}
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
-
-import com.hbm_m.block.machines.MachinePressBlock;
 import com.hbm_m.blockentity.machines.MachinePressBlockEntity;
-import com.hbm_m.client.model.PressBakedModel;
-import com.hbm_m.client.render.AbstractPartBasedRenderer;
-import com.hbm_m.client.render.MeshRenderCache;
-import com.hbm_m.client.render.InstancedStaticPartRenderer;
-import com.hbm_m.client.render.LegacyAnimator;
-import com.hbm_m.client.render.ObjModelVboBuilder;
-import com.hbm_m.client.render.RenderDistanceHelper;
-import com.hbm_m.client.render.SingleMeshVboRenderer;
-import com.hbm_m.client.render.culling.OcclusionCullingHelper;
-import com.hbm_m.client.render.shader.IrisRenderBatch;
-import com.hbm_m.client.render.shader.ShaderCompatibilityDetector;
-import com.hbm_m.config.ModClothConfig;
-import com.hbm_m.main.MainRegistry;
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.hbm_m.client.render.machine.MachineRenderApi;
+import com.hbm_m.client.render.machine.MachineRenderers;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import org.joml.Vector3f;
 
-//? if fabric {
-/*import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-*///?}
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.AABB;
-//? if forge {
-@OnlyIn(Dist.CLIENT)
-//?}
-//? if fabric {
-/*@Environment(EnvType.CLIENT)*///?}
-public class MachinePressRenderer extends AbstractPartBasedRenderer<MachinePressBlockEntity, PressBakedModel> {
+
+/**
+ * Press on the {@link MachineRenderers} factory: Base is the static part,
+ * Head is a TRACKED rig (ANIM TRACK FORMAT v2); the stamp and workpiece are
+ * drawn by an immediate-mode hook (items, not OBJ). Geometry comes from the
+ * multipart blockstate model ({@code hbm_m:machine_parts_loader}).
+ */
+public final class MachinePressRenderer {
 
     private static final String HEAD_PART = "Head";
 
     private static final float PIXEL = 1.0F / 16.0F;
-    private static final float HEAD_SCALE = 0.983F;
     private static final float WORKPIECE_HEIGHT = 1.125F + PIXEL;
     private static final float WORKPIECE_SCALE = 0.55F;
     private static final float STAMP_SCALE = 0.65F;
 
-    private MachinePressVboRenderer gpuRenderer;
-    private PressBakedModel cachedModel;
+    // press.json head_transform.travel = 0.8; the stroke length matches the
+    // legacy animator's max(0, travel - PIXEL).
+    private static final float EFFECTIVE_TRAVEL = Math.max(0.0F, 0.8F - PIXEL);
 
-    private static volatile InstancedStaticPartRenderer instancedHead;
-    private static volatile boolean instancerInitialized = false;
+    // press.json head_transform.translation = T(0, 0.8, 0): the static rest
+    // translation the legacy animator applied before the stroke (net Y = 0.8 - dist).
+    private static final float HEAD_REST_Y = 0.8F;
 
-    public MachinePressRenderer(BlockEntityRendererProvider.Context ctx) {}
-
-    @Override
-    protected PressBakedModel getModelType(BakedModel rawModel) {
-        return rawModel instanceof PressBakedModel pressModel ? pressModel : null;
-    }
-
-    @Override
-    protected Direction getFacing(MachinePressBlockEntity blockEntity) {
-        return blockEntity.getBlockState().getValue(MachinePressBlock.FACING);
-    }
-
-    @Override
-    protected void renderParts(MachinePressBlockEntity blockEntity, PressBakedModel model,
-                               LegacyAnimator animator, float partialTick, int packedLight,
-                               int packedOverlay, PoseStack poseStack, MultiBufferSource bufferSource) {
-        BlockPos blockPos = blockEntity.getBlockPos();
-        AABB bounds = blockEntity.getRenderBoundingBox();
-
-        var minecraft = Minecraft.getInstance();
-        if (minecraft.level == null || !OcclusionCullingHelper.shouldRender(blockPos, minecraft.level, bounds)) {
-            return;
-        }
-
-        float staticFade = RenderDistanceHelper.computeStaticFade(blockEntity);
-        if (staticFade < 0) return;
-        SingleMeshVboRenderer.setFadeAlpha(staticFade);
-
-        int blockLight = LightTexture.block(packedLight);
-        int skyLight = LightTexture.sky(packedLight);
-        int dynamicLight = LightTexture.pack(blockLight, skyLight);
-
-        Matrix4f headTransform = renderWithVbo(blockEntity, model, poseStack, dynamicLight, partialTick, blockPos, bufferSource);
-
-        renderStampItem(blockEntity, poseStack, bufferSource, dynamicLight, packedOverlay, headTransform);
-        renderWorkpiece(blockEntity, model, poseStack, bufferSource, dynamicLight, packedOverlay);
-    }
-
-    private Matrix4f renderWithVbo(MachinePressBlockEntity blockEntity, PressBakedModel model,
-                               PoseStack poseStack, int packedLight, float partialTick, BlockPos blockPos,
-                               MultiBufferSource bufferSource) {
-        if (!instancerInitialized) {
-            initializeInstancedHead(model);
-        }
-
-        if (cachedModel != model || gpuRenderer == null) {
-            cachedModel = model;
-            gpuRenderer = new MachinePressVboRenderer(model);
-        }
-
-        // Base рендерится через BlockState/BakedModel (запечён в чанк Embeddium/Sodium)
-
-        float animFade = RenderDistanceHelper.computeAnimatedFade(blockPos);
-        if (animFade < 0) return null;
-        float savedFade = SingleMeshVboRenderer.getFadeAlpha();
-        SingleMeshVboRenderer.setFadeAlpha(Math.min(savedFade, animFade));
-        Matrix4f headTransform = buildHeadTransform(model, blockEntity, partialTick, false);
-        boolean useInstancedHead = instancedHead != null && instancedHead.isInitialized();
-        boolean useBatching = ModClothConfig.useInstancedBatching() && animFade >= 0.99f;
-        boolean inShadowPass = ShaderCompatibilityDetector.isRenderingShadowPass();
-        if (useBatching && !inShadowPass && useInstancedHead) {
-            //? if fabric {
-            /*// Под Iris addInstance() сразу рисует через drawSingleWithIrisExtended и ждёт
-            // активный IrisRenderBatch (см. InstancedStaticPartRenderer). Без обёртки —
-            // «standalone» путь к шейдеру пакета, голова то есть то пропадает.
-            if (ShaderCompatibilityDetector.isExternalShaderActive()) {
-                try (IrisRenderBatch ignored = IrisRenderBatch.begin(false, RenderSystem.getProjectionMatrix())) {
-                    poseStack.pushPose();
-                    poseStack.last().pose().mul(headTransform);
-                    instancedHead.addInstance(poseStack, packedLight, blockPos, blockEntity, bufferSource);
-                    poseStack.popPose();
+    public static void register() {
+        MachineRenderers.machine("press", com.hbm_m.blockentity.ModBlockEntities.PRESS_BE.get(),
+                MachinePressBlockEntity.class)
+            .part("Base")
+            // Smooth per-tick approach interpolation (matching 1.7.10 RenderPress and E-Press).
+            // Previously used a tracked segment classifier with integer elapsed = press / stampSpeed,
+            // which snapped the head whenever stampSpeed ramped up or sync packets drifted by 1 tick.
+            .translatingPart(HEAD_PART, new Vector3f(0f, 1f, 0f),
+                    (be, pt) -> HEAD_REST_Y - be.getPressAnimationProgress(pt) * EFFECTIVE_TRAVEL)
+            .hook(new com.hbm_m.client.render.machine.MachineRenderHook<MachinePressBlockEntity>() {
+                @Override
+                public void render(MachinePressBlockEntity be, float pt, PoseStack ps,
+                                   MultiBufferSource bs, int light, int overlay, MachineRenderApi api) {
+                    renderItems(be, pt, ps, bs, light, overlay, api);
                 }
-            } else {
-                poseStack.pushPose();
-                poseStack.last().pose().mul(headTransform);
-                instancedHead.addInstance(poseStack, packedLight, blockPos, blockEntity, bufferSource);
-                poseStack.popPose();
-            }
-            *///?} else {
-            poseStack.pushPose();
-            poseStack.last().pose().mul(headTransform);
-            instancedHead.addInstance(poseStack, packedLight, blockPos, blockEntity, bufferSource);
-            poseStack.popPose();
-            //?}
-        } else {
-            // Under Iris/Oculus, the per-part extended-shader path is extremely sensitive to
-            // apply()/clear() frequency. When instancing is disabled, we open an IrisRenderBatch
-            // session so the head draw shares one apply()/clear() with other parts in this pass.
-            //? if forge {
-            boolean useIrisBatch = ShaderCompatibilityDetector.isExternalShaderActive() && (!useBatching || inShadowPass);
-            //?}
-            //? if fabric {
-            /*boolean useIrisBatch = ShaderCompatibilityDetector.isExternalShaderActive();
-            *///?}
-            if (useIrisBatch) {
-                try (IrisRenderBatch batch = IrisRenderBatch.begin(inShadowPass, RenderSystem.getProjectionMatrix())) {
-                    gpuRenderer.renderAnimatedHead(poseStack, packedLight, headTransform, blockPos, blockEntity, bufferSource);
+
+                @Override
+                public boolean mayDrawContent(MachinePressBlockEntity be) {
+                    return !be.getMaterialStack().isEmpty() || !be.getStampStack().isEmpty();
                 }
-            } else {
-                gpuRenderer.renderAnimatedHead(poseStack, packedLight, headTransform, blockPos, blockEntity, bufferSource);
-            }
-        }
-        SingleMeshVboRenderer.setFadeAlpha(savedFade);
-        return headTransform;
+            })
+            .register();
     }
 
-    private Matrix4f buildHeadTransform(PressBakedModel model, MachinePressBlockEntity blockEntity,
-                                        float partialTick, boolean freezeAnimation) {
-        Vector3f rest = model.getHeadRestOffset();
-        float travel = model.getHeadTravelDistance();
-        float progress = freezeAnimation ? 0.0F : blockEntity.getPressAnimationProgress(partialTick);
-        float effectiveTravel = Math.max(0.0F, travel - PIXEL);
-        float offsetY = rest.y() - (progress * effectiveTravel);
-        return new Matrix4f()
-            .translate(rest.x(), offsetY, rest.z())
-            .scale(HEAD_SCALE, HEAD_SCALE, HEAD_SCALE);
+    private MachinePressRenderer() {}
+
+    // Hook: stamp item on the head plus workpiece item on the table.
+
+    private static void renderItems(MachinePressBlockEntity blockEntity, float partialTick,
+                                    PoseStack poseStack, MultiBufferSource bufferSource,
+                                    int packedLight, int packedOverlay, MachineRenderApi api) {
+        renderWorkpiece(blockEntity, poseStack, bufferSource, packedLight, packedOverlay);
+        renderStampItem(blockEntity, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
     }
 
-
-    private void renderWorkpiece(
-            MachinePressBlockEntity blockEntity,
-            PressBakedModel model,
-            PoseStack poseStack,
-            MultiBufferSource bufferSource,
-            int packedLight,
-            int packedOverlay
-    ) {
+    private static void renderWorkpiece(MachinePressBlockEntity blockEntity, PoseStack poseStack,
+                                        MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         ItemStack stack = blockEntity.getMaterialStack();
         if (stack.isEmpty()) {
             return;
@@ -197,7 +80,7 @@ public class MachinePressRenderer extends AbstractPartBasedRenderer<MachinePress
         var mc = Minecraft.getInstance();
 
         poseStack.pushPose();
-        // Локальное (0, 0) здесь - центр блока после setupBlockTransform
+        // Local (0, 0) here is the block center after the block transform
         poseStack.translate(0.32F, WORKPIECE_HEIGHT, 0.32F);
         poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
 
@@ -220,28 +103,23 @@ public class MachinePressRenderer extends AbstractPartBasedRenderer<MachinePress
         poseStack.popPose();
     }
 
-    private void renderStampItem(
-            MachinePressBlockEntity blockEntity,
-            PoseStack poseStack,
-            MultiBufferSource bufferSource,
-            int packedLight,
-            int packedOverlay,
-            Matrix4f headTransform
-    ) {
+    private static void renderStampItem(MachinePressBlockEntity blockEntity, float partialTick,
+                                        PoseStack poseStack, MultiBufferSource bufferSource,
+                                        int packedLight, int packedOverlay) {
         ItemStack stamp = blockEntity.getStampStack();
-        if (stamp.isEmpty() || headTransform == null) {
+        if (stamp.isEmpty()) {
             return;
         }
 
         var mc = Minecraft.getInstance();
 
-        // Достаём только трансляцию головы
-        Vector3f headPos = new Vector3f();
-        headTransform.getTranslation(headPos);
+        // Stamp height tracks the same interpolated press progress as Head.
+        float offsetY = HEAD_REST_Y
+                - blockEntity.getPressAnimationProgress(partialTick) * EFFECTIVE_TRAVEL;
 
         poseStack.pushPose();
-        // Центр блока по X/Z, высота – как у головы, плюс небольшой отступ
-        poseStack.translate(0.32F, headPos.y() + 0.98F, 0.32F);
+        // Block center on X/Z, at the head height plus a small offset
+        poseStack.translate(0.32F, offsetY + 0.98F, 0.32F);
         poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
 
         poseStack.pushPose();
@@ -262,47 +140,4 @@ public class MachinePressRenderer extends AbstractPartBasedRenderer<MachinePress
         poseStack.popPose();
         poseStack.popPose();
     }
-
-    private static synchronized void initializeInstancedHead(PressBakedModel model) {
-        if (instancerInitialized) {
-            return;
-        }
-        try {
-            BakedModel headModel = model.getPart(HEAD_PART);
-            instancedHead = null;
-            if (headModel != null) {
-                var headData = ObjModelVboBuilder.buildSinglePart(headModel, HEAD_PART);
-                if (headData != null) {
-                    var headQuads = MeshRenderCache.getOrCompile("press_head", headModel);
-                    InstancedStaticPartRenderer candidate = new InstancedStaticPartRenderer(headData, headQuads);
-                    candidate.setMdiTraceTag("Press/" + HEAD_PART);
-                    if (candidate.isInitialized()) {
-                        instancedHead = candidate;
-                    } else {
-                        MainRegistry.LOGGER.warn("MachinePressRenderer: instancedHead couldn't initialize, using fallback");
-                        candidate.cleanup();
-                    }
-                }
-            }
-        } catch (Exception e) {
-            MainRegistry.LOGGER.error("Failed to initialize press instanced renderer", e);
-            instancedHead = null;
-        } finally {
-            instancerInitialized = true;
-        }
-    }
-
-    public static void flushInstancedBatches(org.joml.Matrix4f projectionMatrix) {
-        if (instancedHead != null) instancedHead.flush(projectionMatrix);
-    }
-
-    public static void clearCaches() {
-        if (instancedHead != null) {
-            instancedHead.cleanup();
-            instancedHead = null;
-        }
-        instancerInitialized = false;
-    }
 }
-
-

@@ -1,0 +1,9 @@
+{
+	"name": "External Heat Source",
+	"icon": [
+		"hbm:tile.heater_firebox",
+		1,
+		0
+	],
+	"trigger": []
+}

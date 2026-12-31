@@ -1,5 +1,6 @@
 package com.hbm_m.item.tool;
 
+import com.hbm_m.item.ITooltipProvider;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -22,6 +23,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import com.hbm_m.platform.StackNbt;
 
 /**
  * Тестовый предмет для проверки эффектов {@link ConfettiUtil}.
@@ -29,7 +31,7 @@ import net.minecraft.world.level.Level;
  * <p>ПКМ — перебор доступных эффектов (сейчас только скелетонизация, список расширяем).
  * ЛКМ по сущности — ваншот удар с применением выбранного эффекта к трупу.</p>
  */
-public class ConfettiTesterItem extends Item {
+public class ConfettiTesterItem extends Item implements ITooltipProvider {
 
     private static final String NBT_EFFECT = "ConfettiEffect";
 
@@ -48,14 +50,14 @@ public class ConfettiTesterItem extends Item {
     }
 
     private static int getEffectIndex(ItemStack stack) {
-        CompoundTag tag = PlatformHooks.getItemTag(stack);
+        CompoundTag tag = StackNbt.read(stack);
         if (tag == null || !tag.contains(NBT_EFFECT)) return 0;
         int index = tag.getInt(NBT_EFFECT);
         return Math.floorMod(index, EFFECTS.length);
     }
 
     private static void setEffectIndex(ItemStack stack, int index) {
-        PlatformHooks.editItemTag(stack, t -> t.putInt(NBT_EFFECT, Math.floorMod(index, EFFECTS.length)));
+        StackNbt.edit(stack, t -> t.putInt(NBT_EFFECT, Math.floorMod(index, EFFECTS.length)));
     }
 
     @Override
@@ -98,7 +100,7 @@ public class ConfettiTesterItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHbmTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         EffectEntry effect = EFFECTS[getEffectIndex(stack)];
         tooltip.add(Component.literal("Effect: " + effect.name).withStyle(ChatFormatting.YELLOW));
         tooltip.add(Component.literal("RMB: cycle effect").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));

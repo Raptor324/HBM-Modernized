@@ -24,7 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 public class RBMKRodBlockEntity extends RBMKColumnBlockEntity
-        implements IRBMKFluxReceiver, IRBMKLoadable, MenuProvider {
+        implements IRBMKFluxReceiver, IRBMKLoadable, MenuProvider, com.hbm_m.api.redstoneoverradio.IRORValueProvider {
 
     public double fluxFastRatio    = 0;
     public double fluxQuantity     = 0;
@@ -47,10 +47,14 @@ public class RBMKRodBlockEntity extends RBMKColumnBlockEntity
     // â"€â"€â"€ Tick â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
     public static void tick(Level level, BlockPos pos, BlockState state, RBMKRodBlockEntity be) {
-        baseTick(level, pos, state, be);
+        if (be.isFrozen(level)) return; // Reactor partially in non-ticking chunks: freeze completely
         if (level.isClientSide) return;
 
         if (!be.fuelSlot.isEmpty() && be.fuelSlot.getItem() instanceof RBMKRodItem rod) {
+            if (be.fluxQuantity > 0 && level.getGameTime() % 200 == 0) {
+                com.hbm_m.satellite.RayScanEvents.reportEvent(level, pos, com.hbm_m.satellite.RayScanEvents.INFO_NUCLEAR, 300);
+            }
+
             be.rodColor = rod.colorTint;
 
             double fluxRatioOut, fluxIn;
@@ -59,30 +63,40 @@ public class RBMKRodBlockEntity extends RBMKColumnBlockEntity
                 fluxIn = rod.fluxFromRatio(be.fluxQuantity, be.fluxFastRatio);
             } else {
                 fluxRatioOut = (rod.rType == IRBMKFluxReceiver.NType.SLOW) ? 0 : 1;
-                double fast = be.fluxQuantity * be.fluxFastRatio;
-                double slow = be.fluxQuantity * (1 - be.fluxFastRatio);
-                fluxIn = switch (rod.nType) {
-                    case SLOW -> slow + fast * 0.5;
-                    case FAST -> fast + slow * 0.3;
-                    case ANY  -> be.fluxQuantity;
-                };
+                fluxIn = be.fluxFromType(rod.nType);
             }
 
             double fluxOut = rod.burn(level, be.fuelSlot, fluxIn);
             rod.updateHeat(level, be.fuelSlot, 1.0);
             be.heat += rod.provideHeat(level, be.fuelSlot, be.heat, 1.0);
 
-            if (be.heat > be.maxHeat()) {
-                if (!RBMKDials.getMeltdownsDisabled(level)) be.meltdown(level);
-                be.lastFluxQuantity = be.lastFluxRatio = 0;
-                be.fluxQuantity = be.fluxFastRatio = 0;
-                return;
-            }
-            be.heat = Math.min(be.heat, 10_000);
-
+            // Order matters and is 1:1 with CE's TileEntityRBMKRod.update: an open channel leaks
+            // *this* tick's flux before the column-to-column heat move runs, and the meltdown check
+            // happens only after the heat move - a channel sitting next to cold neighbours can
+            // therefore shed enough heat in the same tick to stay under its limit.
             if (!be.hasLid())
                 ChunkRadiationManager.incrementRad(level, pos.getX(), pos.getY(), pos.getZ(),
                     (float)(be.fluxQuantity * 0.05f));
+
+            baseTick(level, pos, state, be);
+
+            if (be.heat > be.maxHeat()) {
+                if (RBMKDials.getMeltdownsDisabled(level)) {
+                    // Meltdowns off: the channel just vents fire out of the top of the column
+                    // instead of taking the reactor with it.
+                    if (level instanceof net.minecraft.server.level.ServerLevel server) {
+                        server.sendParticles(com.hbm_m.particle.ModParticleTypes.RBMK_FLAME.get(),
+                                pos.getX() + 0.5, pos.getY() + RBMKDials.getColumnHeight(level) + 0.5, pos.getZ() + 0.5,
+                                0, 0.0, 0.2, 0.0, 1);
+                    }
+                } else {
+                    be.meltdown(level);
+                }
+                be.lastFluxQuantity = be.lastFluxRatio = 0;
+                be.fluxQuantity = 0;
+                return;
+            }
+            be.heat = Math.min(be.heat, 10_000);
 
             be.lastFluxQuantity = be.fluxQuantity;
             be.lastFluxRatio    = be.fluxFastRatio;
@@ -93,7 +107,23 @@ public class RBMKRodBlockEntity extends RBMKColumnBlockEntity
             be.lastFluxQuantity = be.lastFluxRatio = 0;
             be.fluxQuantity = be.fluxFastRatio = 0;
             be.hasRod = false;
+            baseTick(level, pos, state, be);
         }
+    }
+
+    /**
+     * SLOW fuel burns slow neutrons at full efficiency and fast ones at half; FAST is the mirror
+     * image at 100%/30%; ANY just takes the lot. CE keeps this as its own method
+     * ({@code fluxFromType}) because the redstone-over-radio readouts query it too.
+     */
+    public double fluxFromType(IRBMKFluxReceiver.NType type) {
+        double fastFlux = fluxQuantity * fluxFastRatio;
+        double slowFlux = fluxQuantity * (1 - fluxFastRatio);
+        return switch (type) {
+            case SLOW -> slowFlux + fastFlux * 0.5;
+            case FAST -> fastFlux + slowFlux * 0.3;
+            case ANY  -> fluxQuantity;
+        };
     }
 
     // â"€â"€â"€ Flux â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
@@ -106,25 +136,74 @@ public class RBMKRodBlockEntity extends RBMKColumnBlockEntity
         fluxFastRatio  = fluxQuantity > 0 ? (fastIn + fastNew) / fluxQuantity : 0;
     }
 
+    /**
+     * Normal channels emit along the four cardinal directions; ReaSim channels
+     * ({@code TileEntityRBMKRodReaSim.spreadFlux}) instead fan out eight streams 45 degrees apart
+     * at 75% flux each, with the whole fan jittered by a random multiple of 9 degrees so the
+     * pattern is not axis-locked. That is the entire behavioural difference between the two rod
+     * types, and without it a ReaSim channel is just an ordinary one.
+     */
     private void spreadFlux(Level level, double flux, double ratio) {
-        if (flux == 0) { NeutronNodeWorld.removeNode(level, getBlockPos()); return; }
+        if (isReaSim() ? flux == 0 : flux <= 0) { NeutronNodeWorld.removeNode(level, getBlockPos()); return; }
         NeutronNodeWorld.StreamWorld sw = NeutronNodeWorld.getOrAddWorld(level);
         RBMKNeutronNode node = sw.getNode(getBlockPos());
         if (node == null) { node = RBMKNeutronHandler.makeNode(sw, this); sw.addNode(node); }
+
+        if (isReaSim()) {
+            double angle = level.random.nextInt(4) * 9.0D;
+            for (int i = 0; i < 8; i++) {
+                double rad = Math.toRadians(angle);
+                // CE TileEntityRBMKRodReaSim builds the fan with Vec3NT.rotateAroundYDeg, which
+                // maps (1,0,0) to (cos a, 0, -sin a) - the sine is negative, or the quantized
+                // 8-ray residues mod 45 deg differ from the original's.
+                sw.addStream(new RBMKNeutronStream(node,
+                        new Vec3(Math.cos(rad), 0, -Math.sin(rad)), flux * 0.75, ratio));
+                angle += 45.0D;
+            }
+            return;
+        }
+
         for (Direction dir : FLUX_DIRS)
             sw.addStream(new RBMKNeutronStream(node, new Vec3(dir.getStepX(), 0, dir.getStepZ()), flux, ratio));
     }
 
-    private void meltdown(Level level) { onMelt(level, 1); }
+    /** Set from the block variant, see {@link com.hbm_m.block.machines.rbmk.RBMKRodBlock}. */
+    public boolean reaSim = false;
+
+    public boolean isReaSim() { return reaSim; }
+
+    private void meltdown(Level level) { RBMKColumnBlockEntity.meltdownReactor(level, this); }
 
     @Override
     public void onMelt(Level level, int reduce) {
         boolean hadFuel = !fuelSlot.isEmpty();
+        boolean isDigammaFuel = hadFuel && fuelSlot.getItem() == com.hbm_m.item.ModItems.RBMK_FUEL_DRX.get();
+        if (isDigammaFuel) RBMKColumnBlockEntity.digamma = true;
         fuelSlot = ItemStack.EMPTY;
-        // TODO: replace column with corium when corium blocks are added
-        standardMelt(level, reduce);
-        if (hadFuel)   spawnDebris(level, "fuel");
-        if (moderated) { spawnDebris(level, "graphite"); spawnDebris(level, "graphite"); }
+
+        int h = RBMKDials.getColumnHeight(level);
+        reduce = Math.max(1, Math.min(reduce, h));
+        if (level.random.nextInt(3) == 0) reduce++;
+
+        if (hadFuel) {
+            // A fuelled channel fills the ENTIRE column with corium, top to bottom, with no
+            // reduce cutoff - CE's TileEntityRBMKRod.onMelt only passes `reduce` to standardMelt
+            // for unfuelled columns, and the fuel debris count stays 1+rand(h).
+            BlockPos base = getBlockPos();
+            for (int i = h; i >= 0; i--) {
+                level.setBlock(base.above(i),
+                        com.hbm_m.block.ModBlocks.RBMK_CORIUM.get().defaultBlockState(), 3);
+            }
+            int count = 1 + level.random.nextInt(h);
+            for (int i = 0; i < count; i++) spawnDebris(level, "fuel");
+        } else {
+            standardMelt(level, reduce);
+        }
+
+        if (moderated) {
+            int count = 2 + level.random.nextInt(2);
+            for (int i = 0; i < count; i++) spawnDebris(level, "graphite");
+        }
         spawnDebris(level, "element");
         if (getLidState() == 1) spawnDebris(level, "lid");
     }
@@ -176,52 +255,104 @@ public class RBMKRodBlockEntity extends RBMKColumnBlockEntity
     @Override public RBMKType  getRBMKType()       { return RBMKType.ROD; }
     @Override public boolean   isModerated()       { return moderated; }
     @Override public double    maxHeat()           { return 1500; }
-    @Override public ColumnType getConsoleType()   { return ColumnType.FUEL; }
+    // CE TileEntityRBMKRodReaSim.getCosoleType returns ColumnType.FUEL_SIM, giving ReaSim
+    // channels their own 10px console icon (offset 90) and the shared FUEL stat lines.
+    @Override public ColumnType getConsoleType()   { return isReaSim() ? ColumnType.FUEL_SIM : ColumnType.FUEL; }
+
+    @Override
+    public String getRenderTexturePrefix() {
+        if (reaSim) return moderated ? "rbmk_element_reasim_mod" : "rbmk_element_reasim";
+        return moderated ? "rbmk_element_mod" : "rbmk_element";
+    }
+
+    // ─── DODD diagnostic ────────────────────────────────────────────────────────
+
+    /**
+     * Port of the original TileEntityRBMKRod.getDiagData: on top of the base dump it adds the
+     * f_yield / f_xenon / f_heat display strings - the exact values the original shipped to the
+     * console renderer in serialize(). The client receives the whole fuelSlot through regular
+     * sync, so the strings are computed right here. The raw fuelSlot itself is dropped from the
+     * dump: in the original the fuel item ("items") was on the exclusion list and only these
+     * three human-readable lines were shown.
+     */
+    @Override
+    public void getDiagData(CompoundTag tag) {
+        super.getDiagData(tag);
+        tag.remove("fuelSlot");
+        if (!fuelSlot.isEmpty() && fuelSlot.getItem() instanceof RBMKRodItem rod) {
+            tag.putString("f_yield", RBMKRodItem.getYield(fuelSlot) + " / " + rod.yield
+                    + " (" + (RBMKRodItem.getEnrichment(fuelSlot) * 100) + "%)");
+            tag.putString("f_xenon", RBMKRodItem.getPoison(fuelSlot) + "%");
+            tag.putString("f_heat", String.format(java.util.Locale.US, "%.6f", RBMKRodItem.getCoreHeat(fuelSlot))
+                    + " / " + String.format(java.util.Locale.US, "%.6f", RBMKRodItem.getHullHeat(fuelSlot))
+                    + " / " + String.format(java.util.Locale.US, "%.2f", rod.meltingPoint));
+        }
+    }
 
     // â"€â"€â"€ NBT â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 
-    //? if < 1.21.1 {
+    
+    // (консолидировала задвоенные stonecutter-кластеры save/load)
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        tag.putDouble("fluxQuantity", lastFluxQuantity);
-        tag.putDouble("fluxMod", lastFluxRatio);
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries);
+        if (!diag) {
+            tag.putDouble("fluxQuantity", lastFluxQuantity);
+            tag.putDouble("fluxMod", lastFluxRatio);
+        } else {
+            tag.putDouble("fluxSlow", this.fluxQuantity * (1 - fluxFastRatio));
+            tag.putDouble("fluxFast", this.fluxQuantity * fluxFastRatio);
+        }
         tag.putBoolean("hasRod", hasRod);
+        if (diag) return;
         tag.putBoolean("explodeOnBroken", explodeOnBroken);
-        if (!fuelSlot.isEmpty()) tag.put("fuelSlot", safeItemSave(fuelSlot));
+        if (!fuelSlot.isEmpty()) tag.put("fuelSlot", com.hbm_m.platform.StackNbt.saveNew(fuelSlot, registries));
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
-        fluxQuantity    = tag.getDouble("fluxQuantity");
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
+        // The "fluxQuantity" key actually carries the server's lastFluxQuantity (see
+        // writeNbtData). It has to land in BOTH fields: this same method backs the per-tick client
+        // sync, and the renderer's Cherenkov glow tests lastFluxQuantity - which nothing ever
+        // assigned on the client, so it stayed 0 and the blue glow never appeared no matter how
+        // hard the channel was running.
+        fluxQuantity     = tag.getDouble("fluxQuantity");
+        lastFluxQuantity = tag.getDouble("fluxQuantity");
         fluxFastRatio   = tag.getDouble("fluxMod");
         hasRod          = tag.getBoolean("hasRod");
         explodeOnBroken = !tag.contains("explodeOnBroken") || tag.getBoolean("explodeOnBroken");
         if (tag.contains("fuelSlot"))
-            fuelSlot = ItemStack.of(tag.getCompound("fuelSlot"));
+            fuelSlot = com.hbm_m.platform.StackNbt.parse(tag.getCompound("fuelSlot"), registries);
     }
-    //?} else {
-    /*@Override
-    protected void saveAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putDouble("fluxQuantity", lastFluxQuantity);
-        tag.putDouble("fluxMod", lastFluxRatio);
-        tag.putBoolean("hasRod", hasRod);
-        tag.putBoolean("explodeOnBroken", explodeOnBroken);
-        if (!fuelSlot.isEmpty()) tag.put("fuelSlot", safeItemSave(fuelSlot, registries));
+
+    // ── Redstone-over-Radio (1:1 TileEntityRBMKRod) ──
+
+    @Override
+    public String[] getFunctionInfo() {
+        return new String[] {
+                PREFIX_VALUE + "columnheat",
+                PREFIX_VALUE + "rodheat",
+                PREFIX_VALUE + "depletion",
+                PREFIX_VALUE + "xenon",
+                PREFIX_VALUE + "fastflux",
+                PREFIX_VALUE + "slowflux",
+                PREFIX_VALUE + "flux"
+        };
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        fluxQuantity    = tag.getDouble("fluxQuantity");
-        fluxFastRatio   = tag.getDouble("fluxMod");
-        hasRod          = tag.getBoolean("hasRod");
-        explodeOnBroken = !tag.contains("explodeOnBroken") || tag.getBoolean("explodeOnBroken");
-        if (tag.contains("fuelSlot"))
-            fuelSlot = ItemStack.parseOptional(registries, tag.getCompound("fuelSlot"));
+    public String provideRORValue(String name) {
+        if ((PREFIX_VALUE + "columnheat").equals(name)) return "" + (int) this.heat;
+        if (!fuelSlot.isEmpty() && fuelSlot.getItem() instanceof com.hbm_m.item.rbmk.RBMKRodItem) {
+            if ((PREFIX_VALUE + "rodheat").equals(name))   return "" + (int) com.hbm_m.item.rbmk.RBMKRodItem.getHullHeat(fuelSlot);
+            if ((PREFIX_VALUE + "depletion").equals(name)) return "" + (int) (100 - com.hbm_m.item.rbmk.RBMKRodItem.getEnrichment(fuelSlot) * 100);
+            if ((PREFIX_VALUE + "xenon").equals(name))     return "" + (int) (com.hbm_m.item.rbmk.RBMKRodItem.getPoison(fuelSlot));
+        }
+        if ((PREFIX_VALUE + "fastflux").equals(name)) return "" + (int) (lastFluxQuantity * lastFluxRatio);
+        if ((PREFIX_VALUE + "slowflux").equals(name)) return "" + (int) (lastFluxQuantity * (1 - lastFluxRatio));
+        if ((PREFIX_VALUE + "flux").equals(name))     return "" + ((int) (lastFluxQuantity * lastFluxRatio) + (int) (lastFluxQuantity * (1 - lastFluxRatio)));
+        return null;
     }
-    *///?}
 }
 

@@ -1,0 +1,13 @@
+{
+	"name": "Heating Oven",
+	"icon": [
+		"hbm:tile.heater_oven",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.heater_oven"
+		]
+	]
+}

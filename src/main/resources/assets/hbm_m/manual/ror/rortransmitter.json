@@ -1,0 +1,13 @@
+{
+	"name": "Redstone-over-Radio Transmitter",
+	"icon": [
+		"hbm:tile.radio_torch_sender",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.radio_torch_sender"
+		]
+	]
+}

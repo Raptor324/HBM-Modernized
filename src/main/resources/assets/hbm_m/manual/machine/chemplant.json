@@ -1,0 +1,13 @@
+{
+	"name": "Chemical Plant",
+	"icon": [
+		"hbm:tile.machine_chemical_plant",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_chemical_plant"
+		]
+	]
+}

@@ -96,7 +96,16 @@ public class FluidType {
         return this;
     }
 
-    /** Whether any hazard diamond segment should be drawn on tanks. */
+    /**
+     * Whether any hazard diamond segment should be drawn on tanks.
+     * <p>
+     * Accepted NEXT divergence (extra audit round, N10): NEXT draws an all-zero "0 0 0" diamond
+     * for any fluid whose datapack property exists with zero values and no symbol (~27 files,
+     * e.g. blood), because its render gate is property-presence. Here the gate is data-content
+     * (nonzero rating or non-NONE symbol), so such fluids draw nothing. Chosen deliberately:
+     * mirroring property-presence would require a registration flag on {@link FluidType}
+     * (cross-family API growth in the hazard-bootstrap domain) for a purely cosmetic quirk.
+     */
     public boolean hasHazardDiamond() {
         return poison > 0 || flammability > 0 || reactivity > 0 || symbol != FluidHazardSymbol.NONE;
     }
@@ -184,9 +193,12 @@ public class FluidType {
         return ModFluids.getTintColor(getName());
     }
 
-    /** 1.7.10 {@code getTint()} — GUI-тинт. В 1.20.1 хранится в {@code ModFluids.TINT_COLORS}. */
+    /**
+     * 1:1 {@code getTint()} = {@code guiTint}: fuer alle eingebauten Typen 0xFFFFFF (renderWithTint = false), die
+     * GUI-Texturen sind bereits eingefaerbt. Nur Custom-/Fremdfluessigkeiten des Originals hatten einen eigenen Tint.
+     */
     public int getTint() {
-        return ModFluids.getTintColor(getName());
+        return 0xFFFFFF;
     }
 
     /**
@@ -315,8 +327,10 @@ public class FluidType {
         }
 
         if (!hidden.isEmpty() && !shiftDown) {
-            info.add(Component.translatable("gui.hbm_m.fluid_tank.hold_shift_more")
-                    .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+            // 1:1 fest im Original: "Hold <LSHIFT> to display more info", LSHIFT gelb
+            info.add(Component.literal("Hold <").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC)
+                    .append(Component.literal("LSHIFT").withStyle(ChatFormatting.YELLOW, ChatFormatting.ITALIC))
+                    .append(Component.literal("> to display more info").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC)));
         }
     }
 }

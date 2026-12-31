@@ -1,63 +1,104 @@
+// SPDX-FileCopyrightText: 2026 movblock <admin@movblock.mov>
+// SPDX-FileCopyrightText: 2026 mlbv <51232730+mlbv@users.noreply.github.com>
+// SPDX-License-Identifier: LGPL-3.0-only
+// Ported from the NTM Next project (MK5 crater generation system).
 package com.hbm_m.explosion;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.Arrays;
+import java.util.BitSet;
+import java.util.UUID;
+
+import com.hbm_m.platform.LevelHooks;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.Mth;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Батчированный лучевой взрыв для ядерной бомбы MK5.
+ * Однопоточный (Legacy) движок MK5: фаза 1 трассирует все лучи в per-chunk
+ * BitSet-кэш под ms-бюджет, фаза 2 выедает чанки от ближайших к дальним.
+ * Память ограничена только затронутыми чанками, чанки не удерживаются тикетами.
  */
 public class ExplosionNukeRayBatched implements IExplosionRay {
 
-    /** Карта: чанк -> список конечных точек лучей в этом чанке. */
-    public Map<ChunkPos, List<FloatTriplet>> perChunk = new HashMap<>();
-    /** Порядок обработки чанков (от центра к периферии). */
-    public List<ChunkPos> orderedChunks = new ArrayList<>();
-    private final CoordComparator comparator = new CoordComparator();
+    private static final float NUKE_RESISTANCE_CUTOFF = 2_000_000F;
+    private static final float INITIAL_ENERGY_FACTOR = 0.3F;
+    /** Общий с параллельным движком heap-aware кап (см. ExplosionNukeRayParallelized.rayMemoryCap). */
+    private static final int MAX_RAYS = ExplosionNukeRayParallelized.rayMemoryCap();
+    private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 
-    int posX;
-    int posY;
-    int posZ;
-    Level level;
+    //? if < 1.21.1 {
+    private static final int UPDATE_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_NEIGHBORS;
+    //?} else {
+    /*private static final int UPDATE_FLAGS = Block.UPDATE_CLIENTS;
+     *///?}
 
-    int strength;
-    int length;
-    int speed;
-    int gspNumMax;
-    int gspNum;
-    double gspX;
-    double gspY;
+    private final Level level;
+    private final ServerLevel server;
+    private final int posX;
+    private final int posY;
+    private final int posZ;
+    private final int strength;
+    private final int radius;
 
-    public boolean isAusf3Complete = false;
+    private final int minY;
+    private final int maxY;
+    private final int worldHeight;
 
-    public ExplosionNukeRayBatched(Level level, int x, int y, int z, int strength, int speed, int length) {
+    private final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<BitSet> perChunk =
+            new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+    private final int gspNumMax;
+    private long[] orderedChunks = new long[0];
+    private int orderedIndex = 0;
+    private int gspNum;
+    private double gspX;
+    private double gspY;
+
+    private boolean cacheComplete = false;
+    private boolean isContained = true;
+
+    private int destructBit = -1;
+    private BitSet destructArray = null;
+
+    @SuppressWarnings("unused")
+    private UUID detonator;
+
+    public ExplosionNukeRayBatched(Level level, int x, int y, int z, int strength, int radius) {
+        if (!(level instanceof ServerLevel server)) {
+            throw new IllegalArgumentException("ExplosionNukeRayBatched requires a ServerLevel");
+        }
         this.level = level;
+        this.server = server;
         this.posX = x;
         this.posY = y;
         this.posZ = z;
         this.strength = strength;
-        this.speed = speed;
-        this.length = length;
-        // Общее количество направлений (точек на сфере)
-        this.gspNumMax = (int) (2.5 * Math.PI * Math.pow(this.strength, 2));
-        this.gspNum = 1;
+        this.radius = radius;
 
-        // Начальные сферические координаты
+        this.minY = LevelHooks.minY(level);
+        this.maxY = LevelHooks.maxY(level);
+        this.worldHeight = LevelHooks.worldHeight(level);
+
+        this.gspNumMax = Math.min(MAX_RAYS, (int) (2.5 * Math.PI * strength * strength));
+        this.gspNum = 1;
         this.gspX = Math.PI;
         this.gspY = 0.0;
+    }
+
+    public static float getNukeResistance(BlockState state) {
+        // Gas uses 6,000,000 to resist ordinary explosions. MK5 must clear the
+        // occupied voxel without casting a bedrock-like shadow behind the cloud.
+        if (state.getBlock() instanceof com.hbm_m.block.gas.BlockGasBase) return 0.0F;
+        if (state.liquid()) return 0.1F;
+        if (state.is(Blocks.SANDSTONE)) return Blocks.STONE.getExplosionResistance();
+        if (state.is(Blocks.OBSIDIAN)) return Blocks.STONE.getExplosionResistance() * 3.0F;
+        return com.hbm_m.block.UniversalMachinePartBlock.snapshotResistance(state);
     }
 
     private void generateGspUp() {
@@ -65,7 +106,6 @@ public class ExplosionNukeRayBatched implements IExplosionRay {
             int k = this.gspNum + 1;
             double hk = -1.0 + 2.0 * (k - 1.0) / (this.gspNumMax - 1.0);
             this.gspX = Math.acos(hk);
-
             double prevLon = this.gspY;
             double lon = prevLon + 3.6 / Math.sqrt(this.gspNumMax) / Math.sqrt(1.0 - hk * hk);
             this.gspY = lon % (Math.PI * 2);
@@ -76,238 +116,181 @@ public class ExplosionNukeRayBatched implements IExplosionRay {
         this.gspNum++;
     }
 
-    /** Преобразует текущие сферические координаты в декартовы. */
-    private Vec3 getSpherical2cartesian() {
+    private Vec3 sphericalToCartesian() {
         double dx = Math.sin(this.gspX) * Math.cos(this.gspY);
-        double dz = Math.sin(this.gspX) * Math.sin(this.gspY);
-        double dy = Math.cos(this.gspX);
+        double dy = Math.sin(this.gspX) * Math.sin(this.gspY);
+        double dz = Math.cos(this.gspX);
         return new Vec3(dx, dy, dz);
     }
 
-    /**
-     * Предварительный проход: собирает кончики лучей и группирует их по чанкам.
-     *
-     * @param count максимальное количество направлений для обработки за вызов
-     */
-    public void collectTip(int count) {
-        int amountProcessed = 0;
+    private void addPos(int x, int y, int z) {
+        long key = ChunkPos.asLong(x >> 4, z >> 4);
+        BitSet hits = perChunk.get(key);
+        if (hits == null) {
+            hits = new BitSet(256 * worldHeight);
+            perChunk.put(key, hits);
+        }
+        hits.set(bitIndex(x & 0xF, y, z & 0xF));
+    }
 
-        while (this.gspNumMax >= this.gspNum) {
-            Vec3 vec = this.getSpherical2cartesian();
+    private int bitIndex(int localX, int y, int localZ) {
+        return ((y - minY) << 8) | (localX << 4) | localZ;
+    }
 
-            int maxLen = (int) Math.ceil(strength);
-            float res = strength;
+    private void cacheChunksTick(long timeMs) {
+        long deadline = System.currentTimeMillis() + timeMs;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-            FloatTriplet lastPos = null;
-            Set<ChunkPos> chunkCoords = new HashSet<>();
+        while (this.gspNum <= this.gspNumMax) {
+            Vec3 vec = sphericalToCartesian();
 
-            for (int i = 0; i < maxLen; i++) {
+            if (Double.isNaN(vec.x) || Double.isNaN(vec.y) || Double.isNaN(vec.z)) {
+                generateGspUp();
+                continue;
+            }
+            float rayStrength = strength * INITIAL_ENERGY_FACTOR;
 
-                if (i > this.length) break;
+            // НЕ блокируем серверный поток: getBlockState принудительно грузит чанки
+            // с диска (getChunkBlocking) — при огромном радиусе сервер «повисает».
+            // Луч обрывается на границе загруженной области.
+            int rayChunkCX = Integer.MIN_VALUE;
+            int rayChunkCZ = Integer.MIN_VALUE;
+            LevelChunk rayChunk = null;
 
-                float x0 = (float) (posX + (vec.x * i));
-                float y0 = (float) (posY + (vec.y * i));
-                float z0 = (float) (posZ + (vec.z * i));
-
-                int iX = Mth.floor(x0);
-                int iY = Mth.floor(y0);
-                int iZ = Mth.floor(z0);
-
-                double fac = 100 - ((double) i) / ((double) maxLen) * 100;
-                fac *= 0.07D;
-
-                BlockPos pos = new BlockPos(iX, iY, iZ);
-                BlockState state = level.getBlockState(pos);
-
-                if (state.getFluidState().isEmpty()) {
-                    res -= (float) Math.pow(masqueradeResistance(level, state, pos), 7.5D - fac);
+            for (int r = 0; r < radius + 1; r++) {
+                int iY = (int) Math.floor(posY + vec.y * r);
+                if (iY < minY || iY > maxY) {
+                    isContained = false;
+                    break;
                 }
 
-                if (res > 0 && !state.isAir()) {
-                    lastPos = new FloatTriplet(x0, y0, z0);
-                    // пустые чанки (полностью воздух) не буферим
-                    ChunkPos chunkPos = new ChunkPos(iX >> 4, iZ >> 4);
-                    chunkCoords.add(chunkPos);
+                int iX = (int) Math.floor(posX + vec.x * r);
+                int iZ = (int) Math.floor(posZ + vec.z * r);
+
+                int cx = iX >> 4;
+                int cz = iZ >> 4;
+                if (cx != rayChunkCX || cz != rayChunkCZ) {
+                    rayChunkCX = cx;
+                    rayChunkCZ = cz;
+                    rayChunk = server.getChunkSource().getChunkNow(cx, cz);
+                }
+                if (rayChunk == null) {
+                    if (r < radius) isContained = false;
+                    break;
                 }
 
-                if (res <= 0 || i + 1 >= this.length || i == maxLen - 1) {
+                pos.set(iX, iY, iZ);
+                BlockState state = rayChunk.getBlockState(pos);
+                if (com.hbm_m.block.UniversalMachinePartBlock.snapshotResistance(state) >= NUKE_RESISTANCE_CUTOFF) break;
+
+                int r0 = r > 0 ? r : 1;
+                rayStrength -= (float) (Math.pow(getNukeResistance(state) + 1.0, 3.0 * r0 / radius) - 1.0);
+
+                if (rayStrength > 0) {
+                    if (!state.isAir()) addPos(iX, iY, iZ);
+                    if (r >= radius) isContained = false;
+                } else {
                     break;
                 }
             }
 
-            for (ChunkPos pos : chunkCoords) {
-                List<FloatTriplet> triplets = perChunk.get(pos);
+            generateGspUp();
+            if (System.currentTimeMillis() >= deadline) return;
+        }
 
-                if (triplets == null) {
-                    triplets = new ArrayList<>();
-                    // используем один и тот же объект ключа для экономии памяти
-                    perChunk.put(pos, triplets);
-                }
+        orderChunks();
+        cacheComplete = true;
+    }
 
-                if (lastPos != null) {
-                    triplets.add(lastPos);
-                }
+    private void orderChunks() {
+        int chunkX = posX >> 4;
+        int chunkZ = posZ >> 4;
+        long[] keys = perChunk.keySet().toLongArray();
+        long[] sortKeys = new long[keys.length];
+        for (int i = 0; i < keys.length; i++) {
+            int dist = Math.abs(chunkX - ChunkPos.getX(keys[i])) + Math.abs(chunkZ - ChunkPos.getZ(keys[i]));
+            sortKeys[i] = ((long) dist << 32) | i;
+        }
+        Arrays.sort(sortKeys);
+        orderedChunks = new long[keys.length];
+        for (int i = 0; i < keys.length; i++) orderedChunks[i] = keys[(int) sortKeys[i]];
+        orderedIndex = 0;
+    }
+
+    private void destructionTick(long timeMs) {
+        long deadline = System.currentTimeMillis() + timeMs;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        ServerLevel server = (ServerLevel) level;
+
+        while (orderedIndex < orderedChunks.length) {
+            long key = orderedChunks[orderedIndex];
+            if (destructArray == null) {
+                destructArray = perChunk.get(key);
+                destructBit = destructArray.nextSetBit(0);
             }
 
-            // шаг по обобщённой спирали
-            this.generateGspUp();
+            int chunkX = ChunkPos.getX(key) << 4;
+            int chunkZ = ChunkPos.getZ(key) << 4;
 
-            amountProcessed++;
-            if (amountProcessed >= count) {
-                return;
+            // чанк мог выгрузиться между фазами — принудительную загрузку не делаем
+            LevelChunk chunk = server.getChunkSource().getChunkNow(ChunkPos.getX(key), ChunkPos.getZ(key));
+            if (chunk == null) {
+                perChunk.remove(key);
+                destructArray = null;
+                orderedIndex++;
+                continue;
             }
-        }
 
-        orderedChunks.addAll(perChunk.keySet());
-        orderedChunks.sort(comparator);
+            int removed = 0;
+            while (destructBit >= 0) {
+                int bit = destructBit;
+                int y = (bit >>> 8) + minY;
+                int localX = (bit >>> 4) & 0xF;
+                int localZ = bit & 0xF;
+                pos.set(chunkX | localX, y, chunkZ | localZ);
 
-        isAusf3Complete = true;
-    }
-
-    public static float masqueradeResistance(Level level, BlockState state, BlockPos pos) {
-        Block block = state.getBlock();
-        if (block == Blocks.SANDSTONE) {
-            return Blocks.STONE.getExplosionResistance();
-        }
-        if (block == Blocks.OBSIDIAN) {
-            return Blocks.STONE.getExplosionResistance() * 3;
-        }
-        return state.getBlock().getExplosionResistance();
-    }
-
-    public class CoordComparator implements Comparator<ChunkPos> {
-
-        @Override
-        public int compare(ChunkPos o1, ChunkPos o2) {
-
-            int chunkX = ExplosionNukeRayBatched.this.posX >> 4;
-            int chunkZ = ExplosionNukeRayBatched.this.posZ >> 4;
-
-            int diff1 = Math.abs(chunkX - o1.x) + Math.abs(chunkZ - o1.z);
-            int diff2 = Math.abs(chunkX - o2.x) + Math.abs(chunkZ - o2.z);
-
-            return diff1 - diff2;
-        }
-    }
-
-    /** Разрушает блоки вдоль лучей внутри одного чанка. */
-    public void processChunk() {
-        if (this.perChunk.isEmpty()) return;
-
-        ChunkPos coord = orderedChunks.get(0);
-        List<FloatTriplet> list = perChunk.get(coord);
-        Set<BlockPos> toRem = new HashSet<>();
-        Set<BlockPos> toRemTips = new HashSet<>();
-
-        int chunkX = coord.x;
-        int chunkZ = coord.z;
-
-        int enter = Math.min(
-                Math.abs(posX - (chunkX << 4)),
-                Math.abs(posZ - (chunkZ << 4))) - 16; // смещаемся внутрь чанка, чтобы сократить пустые проходы
-
-        enter = Math.max(enter, 0);
-
-        for (FloatTriplet triplet : list) {
-            float x = triplet.xCoord;
-            float y = triplet.yCoord;
-            float z = triplet.zCoord;
-            Vec3 vec = new Vec3(x - this.posX, y - this.posY, z - this.posZ);
-            double pX = vec.x / vec.length();
-            double pY = vec.y / vec.length();
-            double pZ = vec.z / vec.length();
-
-            int tipX = Mth.floor(x);
-            int tipY = Mth.floor(y);
-            int tipZ = Mth.floor(z);
-
-            boolean inChunk = false;
-            BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos();
-            for (int i = enter; i < vec.length(); i++) {
-                int x0 = Mth.floor(posX + pX * i);
-                int y0 = Mth.floor(posY + pY * i);
-                int z0 = Mth.floor(posZ + pZ * i);
-
-                mutablePos.set(x0, y0, z0);
-                BlockState state = level.getBlockState(mutablePos);
-
-                if ((x0 >> 4) != chunkX || (z0 >> 4) != chunkZ) {
-                    if (inChunk) {
-                        break;
-                    } else {
-                        continue;
-                    }
-                }
-
-                inChunk = true;
-
-                if (!state.isAir()) {
-                    BlockPos pos = new BlockPos(x0, y0, z0);
-
-                    if (x0 == tipX && y0 == tipY && z0 == tipZ) {
-                        toRemTips.add(pos);
-                    }
-                    toRem.add(pos);
-                }
+                BlockState outgoing = chunk.getBlockState(pos);
+                level.setBlock(pos, AIR, UPDATE_FLAGS);
+                BlastChunkUtil.dispatchRemovalHook(server, pos, outgoing, AIR);
+                destructBit = destructArray.nextSetBit(bit + 1);
+                removed++;
+                if ((removed & 0xFF) == 0 && System.currentTimeMillis() >= deadline) return;
             }
-        }
 
-        for (BlockPos pos : toRem) {
-            if (toRemTips.contains(pos)) {
-                this.handleTip(pos.getX(), pos.getY(), pos.getZ());
-            } else {
-                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
-            }
-        }
-
-        perChunk.remove(coord);
-        orderedChunks.remove(0);
-    }
-
-    /** Обработка «кончика» луча - при желании можно переопределить для спец-блоков. */
-    protected void handleTip(int x, int y, int z) {
-        level.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 3);
-    }
-
-    @Override
-    public boolean isComplete() {
-        return isAusf3Complete && perChunk.isEmpty();
-    }
-
-    @Override
-    public void cacheChunksTick(int time) {
-        if (!isAusf3Complete) {
-            // оригинальный код игнорировал лимит времени и просто обрабатывал фиксированное число направлений
-            collectTip(speed * 10);
+            perChunk.remove(key);
+            destructArray = null;
+            orderedIndex++;
         }
     }
 
     @Override
-    public void destructionTick(int time) {
-        if (!isAusf3Complete) return;
-        long start = System.currentTimeMillis();
-        while (!perChunk.isEmpty() && System.currentTimeMillis() < start + time) {
-            processChunk();
-        }
+    public void update(long msBudget) {
+        if (cacheComplete) destructionTick(msBudget);
+        else cacheChunksTick(msBudget);
     }
 
     @Override
     public void cancel() {
-        isAusf3Complete = true;
-        if (perChunk != null) perChunk.clear();
-        if (orderedChunks != null) orderedChunks.clear();
+        cacheComplete = true;
+        perChunk.clear();
+        orderedChunks = new long[0];
+        orderedIndex = 0;
+        destructArray = null;
+        destructBit = -1;
     }
 
-    public static class FloatTriplet {
-        public float xCoord;
-        public float yCoord;
-        public float zCoord;
+    @Override
+    public boolean isComplete() {
+        return cacheComplete && perChunk.isEmpty();
+    }
 
-        public FloatTriplet(float x, float y, float z) {
-            xCoord = x;
-            yCoord = y;
-            zCoord = z;
-        }
+    @Override
+    public boolean isContained() {
+        return isContained;
+    }
+
+    @Override
+    public void setDetonator(UUID detonator) {
+        this.detonator = detonator;
     }
 }
-

@@ -1,0 +1,13 @@
+{
+	"name": "Redstone-over-Radio Gauge",
+	"icon": [
+		"hbm:tile.rbmk_gauge",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.rbmk_gauge"
+		]
+	]
+}

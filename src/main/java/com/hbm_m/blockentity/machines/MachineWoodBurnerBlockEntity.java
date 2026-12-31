@@ -2,11 +2,14 @@ package com.hbm_m.blockentity.machines;
 
 import com.hbm_m.block.machines.MachineWoodBurnerBlock;
 import com.hbm_m.blockentity.BaseMachineBlockEntity;
+import com.hbm_m.handler.pollution.PollutionHandler;
+import com.hbm_m.inventory.fluid.trait.PollutionType;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.inventory.menu.MachineWoodBurnerMenu;
 import com.hbm_m.item.ModItems;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Containers;
@@ -24,19 +27,26 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Дровяной генератор энергии.
- * Сжигает топливо и производит энергию.
+ * 1:1 {@code TileEntityMachineWoodBurner}: 100000 HE, solid fuel (burn time via {@code ModuleBurnTime}, logs x4,
+ * planks x2) yields 100 HE/t, liquid mode burns up to 2 mB/t from the wood oil tank (16000 mB) at
+ * {@code burnValue * mB / 2000}. Ash per fuel type from 2000 burn ticks. Nothing runs unless switched on ({@code isOn}).
+ * Port slot layout (GUI): 0 fuel, 1 ash, 2 charge slot; 3 fluid ID, 4/5 canister in/out (original 2, 3/4, battery 5).
  */
-public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity {
+public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity implements com.hbm_m.api.fluids.IFluidStandardReceiverMK2, com.hbm_m.api.tile.IControlReceiver {
 
     private static final int FUEL_SLOT = 0;
     private static final int ASH_SLOT = 1;
     private static final int CHARGE_SLOT = 2;
-    private static final int INVENTORY_SIZE = 3;
-    
+    private static final int FLUID_ID_SLOT = 3;
+    private static final int FLUID_IN_SLOT = 4;
+    private static final int FLUID_OUT_SLOT = 5;
+    private static final int INVENTORY_SIZE = 6;
+
+    /** Original: {@code maxPower = 100_000}. */
     private static final long CAPACITY = 100_000L;
-    private static final long GENERATION_RATE = 50L; // HE за тик
-    private static final long MAX_EXTRACT = GENERATION_RATE * 2; // Можем отдавать в 2 раза больше чем генерируем
+
+    /** Original: {@code new ModuleBurnTime().setLogTimeMod(4).setWoodTimeMod(2)}. */
+    public static final com.hbm_m.module.ModuleBurnTime burnModule = new com.hbm_m.module.ModuleBurnTime().setLogTimeMod(4).setWoodTimeMod(2);
 
     // GUI данные
     protected final ContainerData data;
@@ -44,11 +54,21 @@ public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity {
     // Состояние горения
     private int burnTime = 0;
     private int maxBurnTime = 0;
-    private boolean enabled = true;
+    /** Original {@code isOn}: startet ausgeschaltet. */
+    private boolean enabled = false;
+    public boolean liquidBurn = false;
+    protected int powerGen = 0;
+
+    public int ashLevelWood;
+    public int ashLevelCoal;
+    public int ashLevelMisc;
+
+    public final com.hbm_m.inventory.fluid.tank.FluidTank tank =
+            new com.hbm_m.inventory.fluid.tank.FluidTank(com.hbm_m.inventory.fluid.ModFluids.WOODOIL.getSource(), 16_000);
 
     public MachineWoodBurnerBlockEntity(BlockPos pPos, BlockState pBlockState) {
-        super(ModBlockEntities.WOOD_BURNER_BE.get(), pPos, pBlockState, 
-              INVENTORY_SIZE, CAPACITY, 0L, MAX_EXTRACT); // Не принимает энергию, но может отдавать
+        super(ModBlockEntities.WOOD_BURNER_BE.get(), pPos, pBlockState,
+              INVENTORY_SIZE, CAPACITY, 0L, CAPACITY); // Original: producer only, outputs everything
 
         this.data = new ContainerData() {
             @Override
@@ -75,102 +95,205 @@ public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity {
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, MachineWoodBurnerBlockEntity be) {
-        if (level.isClientSide()) return;
+        if (level.isClientSide()) {
+            if (be.powerGen > 0) {
+                Direction dir = state.getValue(MachineWoodBurnerBlock.FACING);
+                Direction rot = dir.getClockWise();
+                level.addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE,
+                        pos.getX() + 0.5 - dir.getStepX() + rot.getStepX(),
+                        pos.getY() + 4.0,
+                        pos.getZ() + 0.5 - dir.getStepZ() + rot.getStepZ(),
+                        0.0, 0.05, 0.0);
+            }
+            return;
+        }
 
         // Инициализация сети через базовый класс
         be.ensureNetworkInitialized();
 
         boolean wasBurning = be.isBurning();
-        boolean canCurrentlyBurn = be.canBurn();
 
-        // Если можем гореть и не горим - начинаем
-        if (be.enabled && be.burnTime <= 0 && canCurrentlyBurn) {
-            be.startBurning();
+        be.powerGen = 0;
+
+        ItemStack[] slots = new ItemStack[INVENTORY_SIZE];
+        for (int i = 0; i < INVENTORY_SIZE; i++) slots[i] = be.inventory.getStackInSlot(i);
+        boolean changed = be.tank.setType(FLUID_ID_SLOT, slots);
+        changed |= be.tank.loadTank(FLUID_IN_SLOT, FLUID_OUT_SLOT, slots);
+        if (changed) {
+            for (int i = 0; i < INVENTORY_SIZE; i++) be.inventory.setStackInSlot(i, slots[i] == null ? ItemStack.EMPTY : slots[i]);
+            be.setChanged();
+        }
+        be.chargeItem();
+
+        if (level.getGameTime() % 20 == 0) {
+            Direction back = state.getValue(MachineWoodBurnerBlock.FACING).getOpposite();
+            for (BlockPos port : be.getExtraEnergyPorts()) {
+                be.trySubscribe(be.tank.getTankType(), level, port.relative(back), back);
+            }
         }
 
-        // Процесс горения
-        if (be.isBurning() && be.enabled) {
-            be.burnTime--;
+        if (!be.liquidBurn) {
 
-            // Просто генерируем энергию. Сеть сама её заберёт.
-            be.setEnergyStored(Math.min(be.getMaxEnergyStored(), be.getEnergyStored() + GENERATION_RATE));
+            if (be.burnTime <= 0) {
 
-            be.chargeItem();
+                ItemStack fuel = be.inventory.getStackInSlot(FUEL_SLOT);
+                if (!fuel.isEmpty()) {
+                    int burn = burnModule.getBurnTime(fuel);
+                    if (burn > 0) {
+                        MachineAshpitBlockEntity.AshType type = MachineFireboxBaseBlockEntity.getAshFromFuel(fuel);
+                        if (type == MachineAshpitBlockEntity.AshType.WOOD) be.ashLevelWood += burn;
+                        if (type == MachineAshpitBlockEntity.AshType.COAL) be.ashLevelCoal += burn;
+                        if (type == MachineAshpitBlockEntity.AshType.MISC) be.ashLevelMisc += burn;
+                        int threshold = 2000;
+                        while (be.processAsh(be.ashLevelWood, ModItems.ASH_WOOD.get(), threshold)) be.ashLevelWood -= threshold;
+                        while (be.processAsh(be.ashLevelCoal, ModItems.ASH_COAL.get(), threshold)) be.ashLevelCoal -= threshold;
+                        while (be.processAsh(be.ashLevelMisc, ModItems.ASH_MISC.get(), threshold)) be.ashLevelMisc -= threshold;
 
-            // Топливо закончилось
-            if (be.burnTime == 0) {
-                be.maxBurnTime = 0;
+                        be.maxBurnTime = be.burnTime = burn;
+                        ItemStack container = fuel.hasCraftingRemainingItem() ? fuel.getCraftingRemainingItem() : ItemStack.EMPTY;
+                        ItemStack rest = fuel.copy();
+                        rest.shrink(1);
+                        be.inventory.setStackInSlot(FUEL_SLOT, rest.isEmpty() ? container : rest);
+                    }
+                }
 
-                // 50% шанс получить пепел
-                if (level.random.nextFloat() < 0.5f) {
-                    ItemStack ashStack = be.inventory.getStackInSlot(ASH_SLOT);
-                    if (ashStack.isEmpty()) {
-                        be.inventory.setStackInSlot(ASH_SLOT, new ItemStack(ModItems.WOOD_ASH_POWDER.get()));
-                    } else if (ashStack.is(ModItems.WOOD_ASH_POWDER.get()) && ashStack.getCount() < ashStack.getMaxStackSize()) {
-                        ashStack.grow(1);
+            } else if (be.energy < CAPACITY && be.enabled && be.breatheAir(1)) { // NTM Space: breatheAir - true without addon
+                be.burnTime--;
+                be.powerGen += 100;
+                if (level.getGameTime() % 20 == 0) {
+                    PollutionHandler.incrementPollution(level, pos, PollutionType.SOOT, PollutionHandler.SOOT_PER_SECOND);
+                }
+            }
+
+        } else {
+
+            if (be.energy < CAPACITY && be.tank.getFill() > 0 && be.enabled && be.breatheAir(1)) { // NTM Space: breatheAir
+                com.hbm_m.inventory.fluid.trait.FT_Flammable trait =
+                        com.hbm_m.inventory.fluid.FluidType.getTrait(be.tank.getTankType(), com.hbm_m.inventory.fluid.trait.FT_Flammable.class);
+
+                if (trait != null) {
+                    int toBurn = Math.min(be.tank.getFill(), 2);
+
+                    if (toBurn > 0) {
+                        be.powerGen += (int) (trait.getHeatEnergy() * toBurn / 2_000L);
+                        be.tank.setFill(be.tank.getFill() - toBurn);
+                        if (level.getGameTime() % 20 == 0) {
+                            PollutionHandler.incrementPollution(level, pos, PollutionType.SOOT, PollutionHandler.SOOT_PER_SECOND * toBurn / 2F);
+                        }
                     }
                 }
             }
-        } else if (be.isBurning()) {
-            // Если выключили во время горения - прекращаем
-            be.burnTime = 0;
-            be.maxBurnTime = 0;
         }
+
+        be.setEnergyStored(Math.min(CAPACITY, be.energy + be.powerGen));
 
         // Обновляем визуальное состояние блока
         if (wasBurning != be.isBurning()) {
             level.setBlock(pos, state.setValue(MachineWoodBurnerBlock.LIT, be.isBurning()), 3);
         }
 
-        be.setChanged();
+        int fluidId = net.minecraft.core.registries.BuiltInRegistries.FLUID.getId(be.tank.getTankType());
+        long lo = (be.isBurning() ? 1L : 0L) | (be.enabled ? 2L : 0L) | (be.liquidBurn ? 4L : 0L)
+                | (be.powerGen > 0 ? 8L : 0L) | (((long) be.burnTime) << 4) ^ (((long) be.maxBurnTime) << 36);
+        long hi = be.energy | (((long) be.tank.getFill()) << 32) ^ (((long) fluidId) << 48);
+        be.syncIfStateChanged(lo, hi);
     }
 
-    private boolean canBurn() {
-        return !this.inventory.getStackInSlot(FUEL_SLOT).isEmpty() && this.energy < this.capacity;
-    }
-
-    private void startBurning() {
-        ItemStack fuelStack = this.inventory.getStackInSlot(FUEL_SLOT);
-        int burnTicks = AbstractFurnaceBlockEntity.getFuel().getOrDefault(fuelStack.getItem(), 0);
-
-        if (burnTicks > 0) {
-            this.maxBurnTime = burnTicks;
-            this.burnTime = burnTicks;
-
-            // Особая обработка для лава ведра
-            if (fuelStack.getItem() == Items.LAVA_BUCKET) {
-                this.inventory.setStackInSlot(FUEL_SLOT, new ItemStack(Items.BUCKET));
-            } else {
-                fuelStack.shrink(1);
+    /** Original {@code processAsh}: places an ash pile in the ash slot upon reaching the threshold, if it fits. */
+    protected boolean processAsh(int level, net.minecraft.world.item.Item ash, int threshold) {
+        if (level >= threshold) {
+            ItemStack slot = inventory.getStackInSlot(ASH_SLOT);
+            if (slot.isEmpty()) {
+                inventory.setStackInSlot(ASH_SLOT, new ItemStack(ash));
+                return true;
+            } else if (slot.getCount() < slot.getMaxStackSize() && slot.is(ash)) {
+                ItemStack grown = slot.copy();
+                grown.grow(1);
+                inventory.setStackInSlot(ASH_SLOT, grown);
+                return true;
             }
         }
+        return false;
+    }
+
+    /** Original {@code receiveControl}: "toggle" switches on/off, "switch" toggles solid/liquid mode. */
+    @Override
+    public void receiveControl(CompoundTag data) {
+        if (data.contains("toggle")) setEnabled(!enabled);
+        if (data.contains("switch")) {
+            toggleLiquidBurn();
+            sendUpdateToClient();
+        }
+    }
+
+    /** Original {@code hasPermission}: player within range (16 blocks). */
+    @Override
+    public boolean hasPermission(Player player) {
+        return player.distanceToSqr(worldPosition.getX() + 0.5D, worldPosition.getY() + 0.5D, worldPosition.getZ() + 0.5D) <= 256.0D;
+    }
+
+    /** Original {@code receiveControl("switch")}: Fest-/Fluessigbetrieb umschalten. */
+    public void toggleLiquidBurn() {
+        this.liquidBurn = !this.liquidBurn;
+        setChanged();
+    }
+
+    public int getPowerGen() { return powerGen; }
+    public int getBurnTime() { return burnTime; }
+    public int getMaxBurnTime() { return maxBurnTime; }
+
+    @Override public com.hbm_m.inventory.fluid.tank.FluidTank[] getAllTanks() { return new com.hbm_m.inventory.fluid.tank.FluidTank[] { tank }; }
+    @Override public com.hbm_m.inventory.fluid.tank.FluidTank[] getReceivingTanks() { return new com.hbm_m.inventory.fluid.tank.FluidTank[] { tank }; }
+
+    @Override
+    public boolean isLoaded() {
+        return level != null && !isRemoved() && level.isLoaded(worldPosition);
     }
 
     public boolean isBurning() {
         return this.burnTime > 0;
     }
 
-    // Переопределяем скорость отдачи энергии
+
     @Override
-    public long getProvideSpeed() {
-        return MAX_EXTRACT; // Можем отдавать в 2 раза больше чем генерируем
+    public boolean canConnect(net.minecraft.world.level.material.Fluid fluid, Direction fromDir) {
+        return fromDir == getBlockState().getValue(MachineWoodBurnerBlock.FACING).getOpposite();
+    }
+
+    @Override
+    public boolean canConnectEnergy(Direction side) {
+        return side == null || side == getBlockState().getValue(MachineWoodBurnerBlock.FACING).getOpposite();
     }
 
     // --- NBT ---
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag); // Сохраняет inventory и energy из базового класса
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries); // Сохраняет inventory и energy из базового класса
         tag.putInt("burnTime", burnTime);
         tag.putInt("maxBurnTime", maxBurnTime);
         tag.putBoolean("enabled", enabled);
+        tag.putBoolean("liquidBurn", liquidBurn);
+        tag.putInt("powerGen", powerGen);
+        tag.putInt("ashWood", ashLevelWood);
+        tag.putInt("ashCoal", ashLevelCoal);
+        tag.putInt("ashMisc", ashLevelMisc);
+        tank.writeToNBT(tag, "t");
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag); // Загружает inventory и energy из базового класса
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries); // Загружает inventory и energy из базового класса
         burnTime = tag.getInt("burnTime");
         maxBurnTime = tag.getInt("maxBurnTime");
-        enabled = tag.getBoolean("enabled");
+        if (tag.contains("enabled")) enabled = tag.getBoolean("enabled");
+        else if (tag.contains("isOn")) enabled = tag.getBoolean("isOn");
+        liquidBurn = tag.getBoolean("liquidBurn");
+        powerGen = tag.getInt("powerGen");
+        ashLevelWood = tag.getInt("ashWood");
+        ashLevelCoal = tag.getInt("ashCoal");
+        ashLevelMisc = tag.getInt("ashMisc");
+        if (tag.contains("t")) tank.readFromNBT(tag, "t");
+        else if (tag.contains("tank")) tank.readFromNBT(tag, "tank");
     }
 
     // --- GUI ---
@@ -182,7 +305,7 @@ public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity {
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory inv, Player p) {
-        return new MachineWoodBurnerMenu(id, inv, this, this.data);
+        return new MachineWoodBurnerMenu(id, inv, this);
     }
 
     public void drops() {
@@ -222,9 +345,10 @@ public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity {
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (slot == FUEL_SLOT) {
-            // Только топливо в слот топлива
-            return AbstractFurnaceBlockEntity.getFuel().getOrDefault(stack.getItem(), 0) > 0;
+            // Original: anything with burn value
+            return burnModule.getBurnTime(stack) > 0;
         }
+        if (slot == FLUID_ID_SLOT || slot == FLUID_IN_SLOT) return true;
         if (slot == ASH_SLOT) {
             // Ничего нельзя положить в слот пепла
             return false;
@@ -233,5 +357,39 @@ public class MachineWoodBurnerBlockEntity extends BaseMachineBlockEntity {
             return isEnergyReceiverItem(stack);
         }
         return false;
+    }
+
+    // Энергопорты мультиблока: позиции фантомов структуры, ранее регистрировавшиеся блоком.
+    // Ядро (worldPosition) подписывается в BaseMachineBlockEntity.ensureNetworkInitialized().
+    @Override
+    protected BlockPos[] getExtraEnergyPorts() {
+        if (level == null || level.isClientSide) return new BlockPos[0];
+        if (!(getBlockState().getBlock() instanceof com.hbm_m.block.machines.MachineWoodBurnerBlock block)) return new BlockPos[0];
+
+        var helper = block.getStructureHelper();
+        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+
+        java.util.List<BlockPos> ports = new java.util.ArrayList<>();
+        for (BlockPos localPos : helper.getStructureMap().keySet()) {
+            if (block.getPartRole(localPos).canSendEnergy()) {
+                ports.add(helper.getRotatedPos(worldPosition, localPos, facing));
+            }
+        }
+        return ports.toArray(new BlockPos[0]);
+    }
+    /** Original {@code ISidedInventory}: Slots {0, 1}; Brennstoff hinein, Asche heraus. */
+    @Override
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { 0, 1 }; }
+            @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot == 0 && burnModule.getBurnTime(stack) > 0; }
+            @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot == 1; }
+        };
+    }
+
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(worldPosition.getX() - 1, worldPosition.getY(), worldPosition.getZ() - 1,
+                worldPosition.getX() + 2, worldPosition.getY() + 6, worldPosition.getZ() + 2);
     }
 }

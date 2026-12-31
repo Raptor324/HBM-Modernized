@@ -1,0 +1,15 @@
+{
+	"name": "Depth Scanning Satellite",
+	"icon": [
+		"hbm:item.satellite",
+		1,
+		1
+	],
+	"trigger": [
+		[
+			"hbm:item.satellite",
+			1,
+			1
+		]
+	]
+}

@@ -1,0 +1,11 @@
+{
+	"name": "Anti-Ballistic Missile",
+	"icon": [
+		"hbm:item.missile_anti_ballistic"
+	],
+	"trigger": [
+		[
+			"hbm:item.missile_anti_ballistic"
+		]
+	]
+}

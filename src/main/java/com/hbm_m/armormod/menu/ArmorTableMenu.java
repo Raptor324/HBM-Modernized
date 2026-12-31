@@ -1,5 +1,7 @@
 package com.hbm_m.armormod.menu;
 
+import com.hbm_m.platform.PlatformHooks;
+
 import com.hbm_m.armormod.item.ItemArmorMod;
 import com.hbm_m.armormod.util.ArmorModificationHelper;
 import com.hbm_m.block.ModBlocks;
@@ -24,6 +26,7 @@ import com.hbm_m.inventory.menu.ModMenuTypes;
 import com.hbm_m.sound.ModSounds;
 
 import java.util.Map;
+import com.hbm_m.platform.StackNbt;
 
 public class ArmorTableMenu extends AbstractContainerMenu {
 
@@ -32,7 +35,7 @@ public class ArmorTableMenu extends AbstractContainerMenu {
     private final ContainerLevelAccess access;
     private final Player player;
 
-    /** Как в 1.7.10 {@code ContainerArmorTable}: слоты модов 0..8, центральная броня — 9. */
+    /** РљР°Рє РІ 1.7.10 {@code ContainerArmorTable}: СЃР»РѕС‚С‹ РјРѕРґРѕРІ 0..8, С†РµРЅС‚СЂР°Р»СЊРЅР°СЏ Р±СЂРѕРЅСЏ вЂ” 9. */
     public static final int MOD_SLOTS = ArmorModificationHelper.MOD_SLOTS;
     public static final int SLOT_ARMOR_IN = MOD_SLOTS;
 
@@ -54,19 +57,19 @@ public class ArmorTableMenu extends AbstractContainerMenu {
         this.player = pPlayerInventory.player;
         this.access = ContainerLevelAccess.create(pPlayerInventory.player.level(), pPos);
 
-        // Слоты 0-8: моды (как ContainerArmorTable.UpgradeSlot)
-        this.addSlot(new ModificationSlot(modsInventory, ArmorModificationHelper.helmet_only, 26, 27));
-        this.addSlot(new ModificationSlot(modsInventory, ArmorModificationHelper.plate_only, 62, 27));
-        this.addSlot(new ModificationSlot(modsInventory, ArmorModificationHelper.legs_only, 98, 27));
-        this.addSlot(new ModificationSlot(modsInventory, ArmorModificationHelper.boots_only, 134, 45));
-        this.addSlot(new ModificationSlot(modsInventory, ArmorModificationHelper.servos, 134, 81));
-        this.addSlot(new ModificationSlot(modsInventory, ArmorModificationHelper.cladding, 98, 99));
-        this.addSlot(new ModificationSlot(modsInventory, ArmorModificationHelper.kevlar, 62, 99));
-        this.addSlot(new ModificationSlot(modsInventory, ArmorModificationHelper.extra, 26, 99));
-        this.addSlot(new ModificationSlot(modsInventory, ArmorModificationHelper.battery, 8, 63));
+        // РЎР»РѕС‚С‹ 0-8: РјРѕРґС‹ (РєР°Рє ContainerArmorTable.UpgradeSlot)
+        this.addSlot(new ModificationSlot(modsInventory, ArmorModificationHelper.helmet_only, 26 + 22, 27));
+        this.addSlot(new ModificationSlot(modsInventory, ArmorModificationHelper.plate_only, 62 + 22, 27));
+        this.addSlot(new ModificationSlot(modsInventory, ArmorModificationHelper.legs_only, 98 + 22, 27));
+        this.addSlot(new ModificationSlot(modsInventory, ArmorModificationHelper.boots_only, 134 + 22, 45));
+        this.addSlot(new ModificationSlot(modsInventory, ArmorModificationHelper.servos, 134 + 22, 81));
+        this.addSlot(new ModificationSlot(modsInventory, ArmorModificationHelper.cladding, 98 + 22, 99));
+        this.addSlot(new ModificationSlot(modsInventory, ArmorModificationHelper.kevlar, 62 + 22, 99));
+        this.addSlot(new ModificationSlot(modsInventory, ArmorModificationHelper.extra, 26 + 22, 99));
+        this.addSlot(new ModificationSlot(modsInventory, ArmorModificationHelper.battery, 8 + 22, 63));
 
-        // Слот 9: центральная броня
-        this.addSlot(new CentralArmorSlot(armorInventory, 0, 44, 63));
+        // РЎР»РѕС‚ 9: С†РµРЅС‚СЂР°Р»СЊРЅР°СЏ Р±СЂРѕРЅСЏ
+        this.addSlot(new CentralArmorSlot(armorInventory, 0, 44 + 22, 63));
 
         addPlayerArmorSlots(pPlayerInventory);
         addPlayerInventory(pPlayerInventory);
@@ -117,7 +120,7 @@ public class ArmorTableMenu extends AbstractContainerMenu {
         }
     }
 
-    /** Как в 1.7.10 onPickupFromSlot центральной брони: убрать предметы модов из стола, NBT брони не трогаем. */
+    /** РљР°Рє РІ 1.7.10 onPickupFromSlot С†РµРЅС‚СЂР°Р»СЊРЅРѕР№ Р±СЂРѕРЅРё: СѓР±СЂР°С‚СЊ РїСЂРµРґРјРµС‚С‹ РјРѕРґРѕРІ РёР· СЃС‚РѕР»Р°, NBT Р±СЂРѕРЅРё РЅРµ С‚СЂРѕРіР°РµРј. */
     private void absorbModItemsFromTable(ItemStack armorStack) {
         if (armorStack.isEmpty()) {
             return;
@@ -141,7 +144,7 @@ public class ArmorTableMenu extends AbstractContainerMenu {
             itemstack = sourceStack.copy();
 
             if (pIndex < MOD_SLOTS) {
-                // Мод из стола -> инвентарь игрока
+                // РњРѕРґ РёР· СЃС‚РѕР»Р° -> РёРЅРІРµРЅС‚Р°СЂСЊ РёРіСЂРѕРєР°
                 if (!this.moveItemStackTo(sourceStack, PLAYER_INVENTORY_START, PLAYER_HOTBAR_END + 1, true)) {
                     return ItemStack.EMPTY;
                 }
@@ -184,8 +187,6 @@ public class ArmorTableMenu extends AbstractContainerMenu {
                         if (!this.moveItemStackTo(sourceStack, modMenuSlot, modMenuSlot + 1, false)) {
                             return ItemStack.EMPTY;
                         }
-                        pPlayer.level().playSound(null, pPlayer.getX(), pPlayer.getY(), pPlayer.getZ(),
-                                ModSounds.REPAIR_RANDOM.get(), SoundSource.PLAYERS, 0.7F, 1.0F);
                     } else if (pIndex >= PLAYER_INVENTORY_START && pIndex <= PLAYER_INVENTORY_END) {
                         if (!this.moveItemStackTo(sourceStack, PLAYER_HOTBAR_START, PLAYER_HOTBAR_END + 1, false)) {
                             return ItemStack.EMPTY;
@@ -230,14 +231,14 @@ public class ArmorTableMenu extends AbstractContainerMenu {
     private void addPlayerInventory(Inventory playerInventory) {
         for (int i = 0; i < 3; ++i) {
             for (int j = 0; j < 9; ++j) {
-                this.addSlot(new Slot(playerInventory, j + i * 9 + 9, 8 + j * 18, 140 + i * 18));
+                this.addSlot(new Slot(playerInventory, j + i * 9 + 9, 8 + j * 18 + 22, 140 + i * 18));
             }
         }
     }
 
     private void addPlayerHotbar(Inventory playerInventory) {
         for (int i = 0; i < 9; ++i) {
-            this.addSlot(new Slot(playerInventory, i, 8 + i * 18, 198));
+            this.addSlot(new Slot(playerInventory, i, 8 + i * 18 + 22, 198));
         }
     }
 
@@ -251,7 +252,7 @@ public class ArmorTableMenu extends AbstractContainerMenu {
             this.addSlot(new ArmorSidePanelSlot(
                     playerInventory,
                     39 - i,
-                    -17, 36 + i * 18,
+                    -17 + 22, 36 + i * 18, // Original ContainerArmorTable: GUI 176 + 22 breit
                     player,
                     slotType
             ));
@@ -283,11 +284,11 @@ public class ArmorTableMenu extends AbstractContainerMenu {
         public void set(ItemStack pStack) {
             ItemStack oldStack = this.getItem();
             if (!ArmorTableMenu.this.player.level().isClientSide && !oldStack.isEmpty()
-                    && (pStack.isEmpty() || !ItemStack.isSameItemSameTags(oldStack, pStack))) {
+                    && (pStack.isEmpty() || !StackNbt.sameItemSameTags(oldStack, pStack))) {
                 ArmorModificationHelper.flushTableToArmor(oldStack, ArmorTableMenu.this.modsInventory, ArmorTableMenu.this.player);
             }
 
-            // Как 1.7.10 putStack: сначала загрузить моды в стол, потом положить броню
+            // РљР°Рє 1.7.10 putStack: СЃРЅР°С‡Р°Р»Р° Р·Р°РіСЂСѓР·РёС‚СЊ РјРѕРґС‹ РІ СЃС‚РѕР», РїРѕС‚РѕРј РїРѕР»РѕР¶РёС‚СЊ Р±СЂРѕРЅСЋ
             if (!pStack.isEmpty()) {
                 ArmorModificationHelper.loadModsIntoTable(pStack, ArmorTableMenu.this.modsInventory);
             }
@@ -327,7 +328,7 @@ public class ArmorTableMenu extends AbstractContainerMenu {
         @Override
         public Component getEmptyTooltip() {
             String key = TOOLTIP_KEYS.getOrDefault(modType, "");
-            return Component.translatable(key).withStyle(ChatFormatting.DARK_PURPLE);
+            return Component.translatable(key).withStyle(ChatFormatting.LIGHT_PURPLE);
         }
 
         @Override
@@ -347,7 +348,7 @@ public class ArmorTableMenu extends AbstractContainerMenu {
             ItemStack oldStack = this.getItem();
             super.set(pStack);
 
-            if (!pStack.isEmpty() && !ItemStack.matches(oldStack, pStack)) {
+            if (!ArmorTableMenu.this.player.level().isClientSide && !pStack.isEmpty() && !ItemStack.matches(oldStack, pStack)) {
                 ArmorTableMenu.this.player.level().playSound(null,
                         ArmorTableMenu.this.player.getX(), ArmorTableMenu.this.player.getY(), ArmorTableMenu.this.player.getZ(),
                         ModSounds.REPAIR_RANDOM.get(), SoundSource.PLAYERS, 0.7F, 1.0F);
@@ -367,8 +368,10 @@ public class ArmorTableMenu extends AbstractContainerMenu {
         @Override
         public void onTake(Player pPlayer, ItemStack pStack) {
             super.onTake(pPlayer, pStack);
-            pPlayer.level().playSound(null, pPlayer.getX(), pPlayer.getY(), pPlayer.getZ(),
-                    ModSounds.EXTRACT_RANDOM.get(), SoundSource.PLAYERS, 0.4F, 1.0F);
+            if (!pPlayer.level().isClientSide) {
+                pPlayer.level().playSound(null, pPlayer.getX(), pPlayer.getY(), pPlayer.getZ(),
+                        ModSounds.EXTRACT_RANDOM.get(), SoundSource.PLAYERS, 0.4F, 1.0F);
+            }
             ItemStack armor = ArmorTableMenu.this.armorInventory.getItem(0);
             if (!armor.isEmpty() && !pPlayer.level().isClientSide) {
                 ArmorModificationHelper.removeMod(armor, this.modType);

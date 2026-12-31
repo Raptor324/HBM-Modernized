@@ -1,4 +1,3 @@
-//? if forge {
 package com.hbm_m.client.loader;
 
 import java.util.HashMap;
@@ -7,8 +6,12 @@ import java.util.function.Function;
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonObject;
 import com.hbm_m.client.model.SoyuzRocketBakedModel;
+import com.hbm_m.client.model.nmesh.NMeshData;
+import com.hbm_m.client.model.nmesh.NMeshLoader;
+import com.hbm_m.client.model.nmesh.NMeshPartBakedModel;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.main.MainRegistry;
+import com.hbm_m.platform.LoaderHooks;
 import com.mojang.math.Transformation;
 import org.jetbrains.annotations.NotNull;
 
@@ -20,10 +23,11 @@ import net.minecraft.client.resources.model.ModelState;
 import net.minecraft.client.resources.model.UnbakedModel;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
+
+//? if < 1.21.1 {
 import net.minecraftforge.client.model.geometry.IGeometryBakingContext;
 import net.minecraftforge.client.model.geometry.IGeometryLoader;
 import net.minecraftforge.client.model.geometry.IUnbakedGeometry;
-import net.minecraftforge.client.model.obj.ObjLoader;
 import net.minecraftforge.client.model.obj.ObjModel;
 
 /**
@@ -33,10 +37,18 @@ import net.minecraftforge.client.model.obj.ObjModel;
  * (unlike the launcher, this is one part with many materials, not many
  * parts with one material each - so no per-part texture override needed).
  */
+//?} else {
+/*import net.minecraftforge.client.model.geometry.IGeometryBakingContext;
+import net.minecraftforge.client.model.geometry.IGeometryLoader;
+import net.minecraftforge.client.model.geometry.IUnbakedGeometry;
+import net.minecraftforge.client.model.obj.ObjModel;
+*///?}
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+
 public class SoyuzRocketModelLoader implements IGeometryLoader<SoyuzRocketModelLoader.Geometry> {
 
-    private static final ResourceLocation MODEL =
-        ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "models/soyuz/soyuz.obj");
+    private static final ResourceLocation MODEL = ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "models/soyuz/soyuz.obj");
 
     @Override
     public Geometry read(JsonObject jsonObject, JsonDeserializationContext deserializationContext) {
@@ -46,14 +58,22 @@ public class SoyuzRocketModelLoader implements IGeometryLoader<SoyuzRocketModelL
     public static class Geometry implements IUnbakedGeometry<Geometry> {
 
         @Override
-        public void resolveParents(Function<ResourceLocation, UnbakedModel> modelGetter, IGeometryBakingContext context) {
-        }
+        public void resolveParents(Function<ResourceLocation, UnbakedModel> modelGetter, IGeometryBakingContext context) {}
 
+        //? if < 1.21.1 {
         @Override
-        public BakedModel bake(IGeometryBakingContext context, ModelBaker baker,
-                                Function<Material, TextureAtlasSprite> spriteGetter,
-                                ModelState modelState, ItemOverrides overrides,
-                                ResourceLocation modelName) {
+        public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter, ModelState modelState, ItemOverrides overrides, ResourceLocation modelLocation) {
+            return doBake(context, baker, spriteGetter, modelState, overrides, modelLocation);
+        }
+        //?} else {
+        /*@Override
+        public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter, ModelState modelState, ItemOverrides overrides) {
+            ResourceLocation modelLocation = ResourceLocation.parse(context.getModelName());
+            return doBake(context, baker, spriteGetter, modelState, overrides, modelLocation);
+        }
+        *///?}
+
+        private BakedModel doBake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter, ModelState modelState, ItemOverrides overrides, ResourceLocation modelName) {
             HashMap<String, BakedModel> bakedParts = new HashMap<>();
             ModelState identityState = new ModelState() {
                 @Override
@@ -62,17 +82,32 @@ public class SoyuzRocketModelLoader implements IGeometryLoader<SoyuzRocketModelL
                 }
             };
 
-            try {
-                ObjModel objModel = ObjLoader.INSTANCE.loadModel(
-                    new ObjModel.ModelSettings(MODEL, false, true, true, true, null));
-                BakedModel baked = objModel.bake(context, baker, spriteGetter, identityState, overrides, modelName);
+            // nmesh-first: single part containing all sub-meshes, resolving materials from the outer model JSON.
+            NMeshData nmesh = NMeshLoader.load(MODEL);
+            if (nmesh != null) {
+                java.util.List<NMeshPartBakedModel.BoundSubMesh> bound =
+                        new java.util.ArrayList<>(nmesh.subMeshes().size());
+                for (NMeshData.SubMesh sm : nmesh.subMeshes()) {
+                    Material mat = context.getMaterial(sm.materialName);
+                    TextureAtlasSprite sprite = mat != null ? spriteGetter.apply(mat) : null;
+                    bound.add(new NMeshPartBakedModel.BoundSubMesh(sm, sprite));
+                }
+                // flipV = true for parity with LoaderHooks.loadObjModel(MODEL, true).
+                BakedModel baked = new NMeshPartBakedModel(
+                        bound, true, Transformation.identity(), context.getTransforms());
                 bakedParts.put(SoyuzRocketBakedModel.ROCKET, baked);
-            } catch (Exception e) {
-                MainRegistry.LOGGER.error("SoyuzRocketModelLoader: failed to load/bake soyuz.obj", e);
+            } else {
+                // Fallback: load raw .obj from resource pack when .nmesh is absent.
+                try {
+                    ObjModel objModel = LoaderHooks.loadObjModel(MODEL, true);
+                    BakedModel baked = LoaderHooks.bakeObjModel(objModel, context, baker, spriteGetter, identityState, overrides, modelName);
+                    bakedParts.put(SoyuzRocketBakedModel.ROCKET, baked);
+                } catch (Exception e) {
+                    MainRegistry.LOGGER.error("SoyuzRocketModelLoader: failed to load/bake soyuz.obj", e);
+                }
             }
 
             return new SoyuzRocketBakedModel(bakedParts, context.getTransforms());
         }
     }
 }
-//?}

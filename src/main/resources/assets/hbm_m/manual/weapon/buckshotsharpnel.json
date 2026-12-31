@@ -1,0 +1,15 @@
+{
+	"name": "Shrapnel Buckshot",
+	"icon": [
+		"hbm:item.ammo_standard",
+		1,
+		79
+	],
+	"trigger": [
+		[
+			"hbm:item.ammo_standard",
+			1,
+			79
+		]
+	]
+}

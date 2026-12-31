@@ -1,0 +1,13 @@
+{
+	"name": "Cadmium Steel",
+	"icon": [
+		"hbm:item.ingot_cdalloy",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_cdalloy"
+		]
+	]
+}

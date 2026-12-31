@@ -9,11 +9,12 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 /*import net.neoforged.neoforge.capabilities.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import com.hbm_m.lib.RefStrings;
 *///?}
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 //? if forge {
 import net.minecraftforge.common.capabilities.*;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
 //?}
 
 //? if forge {
@@ -38,7 +39,9 @@ public class ModCapabilities {
 //?}
 
 //? if neoforge {
-/*public class ModCapabilities {
+/*import com.hbm_m.blockentity.BaseHbmBlockEntity;
+
+public class ModCapabilities {
     public static final BlockCapability<IEnergyProvider, Direction> HBM_ENERGY_PROVIDER =
         BlockCapability.createSided(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "energy_provider"), IEnergyProvider.class);
 
@@ -54,27 +57,133 @@ public class ModCapabilities {
     public static final ItemCapability<IEnergyReceiver, Void> HBM_ITEM_ENERGY_RECEIVER =
         ItemCapability.createVoid(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "item_energy_receiver"), IEnergyReceiver.class);
 
+    @SuppressWarnings("unchecked")
     public static void register(RegisterCapabilitiesEvent event) {
-        // Fallbacks automatically map your BlockEntity implemented interfaces to capabilities
-        event.registerBlockEntityFallback(HBM_ENERGY_PROVIDER, (be, side) -> be instanceof IEnergyProvider p ? p : null);
-        event.registerBlockEntityFallback(HBM_ENERGY_RECEIVER, (be, side) -> be instanceof IEnergyReceiver r ? r : null);
-        event.registerBlockEntityFallback(HBM_ENERGY_CONNECTOR, (be, side) -> be instanceof IEnergyConnector c ? c : null);
+        for (var supplier : com.hbm_m.blockentity.ModBlockEntities.BLOCK_ENTITIES) {
+            if (!supplier.isPresent()) continue;
+            var type = (BlockEntityType<BlockEntity>) supplier.get();
+
+            // 1. Предметы (ItemHandler) — через мост HbmCaps, чтобы сторонняя автоматика
+            // получала тот же sided-вид, что и getHbmCapability (а не сырой инвентарь).
+            event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK, type,
+                (be, side) -> com.hbm_m.platform.HbmCaps.query(be, com.hbm_m.platform.HbmCap.ITEM_HANDLER, side)
+            );
+
+            // 2. Жидкости (FluidHandler) — через мост HbmCaps, как и ItemHandler
+            event.registerBlockEntity(
+                Capabilities.FluidHandler.BLOCK, type,
+                (be, side) -> com.hbm_m.platform.HbmCaps.query(be, com.hbm_m.platform.HbmCap.FLUID_HANDLER, side)
+            );
+
+            // 3. Энергия (EnergyStorage)
+            event.registerBlockEntity(
+                Capabilities.EnergyStorage.BLOCK, type,
+                (be, side) -> {
+                    if (be instanceof com.hbm_m.api.energy.WireBlockEntity wire) return wire.getFeStorage();
+                    return (net.minecraftforge.energy.IEnergyStorage) com.hbm_m.platform.HbmCaps.query(be, com.hbm_m.platform.HbmCap.ENERGY, side);
+                }
+            );
+
+            // 4. HBM Custom Energy
+            event.registerBlockEntity(HBM_ENERGY_PROVIDER, type, (be, side) -> com.hbm_m.platform.HbmCaps.query(be, com.hbm_m.platform.HbmCap.HBM_ENERGY_PROVIDER, side));
+            event.registerBlockEntity(HBM_ENERGY_RECEIVER, type, (be, side) -> com.hbm_m.platform.HbmCaps.query(be, com.hbm_m.platform.HbmCap.HBM_ENERGY_RECEIVER, side));
+            event.registerBlockEntity(HBM_ENERGY_CONNECTOR, type, (be, side) -> com.hbm_m.platform.HbmCaps.query(be, com.hbm_m.platform.HbmCap.HBM_ENERGY_CONNECTOR, side));
+        }
+
+        registerBatteryItemCaps(event);
+    }
+
+    private static void registerBatteryItemCaps(RegisterCapabilitiesEvent event) {
+        for (var supplier : com.hbm_m.item.ModItems.ITEMS) {
+            if (!supplier.isPresent()) continue;
+            net.minecraft.world.item.Item item = supplier.get();
+
+            // Fixed-volume fluid containers (barrels, tanks, canisters, gas tanks, etc.) / Infinite Fluid Barrel:
+            // NeoForge counterpart of Forge initCapabilities.
+            if (item instanceof com.hbm_m.item.liquids.ItemFluidTank) {
+                event.registerItem(Capabilities.FluidHandler.ITEM,
+                        (stack, ctx) -> new com.hbm_m.item.liquids.ItemFluidTank.FluidTankCapabilityHandler(stack), item);
+                continue;
+            }
+            if (item instanceof com.hbm_m.item.liquids.InfiniteFluidItem infinite) {
+                event.registerItem(Capabilities.FluidHandler.ITEM,
+                        (stack, ctx) -> new com.hbm_m.item.liquids.InfiniteFluidItem.InfiniteFluidCapabilityHandler(
+                                stack, infinite.getTransferRate(), infinite.getFixedFluid()), item);
+                continue;
+            }
+            // Blowtorch (Forge: FillOnlyCapability, fill-only)
+            if (item instanceof com.hbm_m.item.tool.ItemBlowtorch blowtorch) {
+                event.registerItem(Capabilities.FluidHandler.ITEM,
+                        (stack, ctx) -> new com.hbm_m.item.tool.ItemBlowtorch.FillOnlyCapability(stack, blowtorch), item);
+                continue;
+            }
+            // Pipette (Forge: PipetteCapability)
+            if (item instanceof com.hbm_m.item.tool.ItemPipette) {
+                event.registerItem(Capabilities.FluidHandler.ITEM,
+                        (stack, ctx) -> new com.hbm_m.item.tool.ItemPipette.PipetteCapability(stack), item);
+                continue;
+            }
+
+            // Powered FSB armour: on Forge this came from ModArmorFSBPowered.initCapabilities, which
+            // is inside a //? if forge block and therefore absent here - charge slots refused the
+            // armour and it could never be charged by a machine.
+            if (item instanceof com.hbm_m.powerarmor.ModArmorFSBPowered armor) {
+                event.registerItem(HBM_ITEM_ENERGY_PROVIDER, (stack, ctx) ->
+                        new com.hbm_m.api.energy.EnergyCapabilityProvider.ItemEnergyStorage(
+                                stack, armor.getMaxCharge(stack), armor.chargeRate, armor.getMaxCharge(stack)), item);
+                event.registerItem(HBM_ITEM_ENERGY_RECEIVER, (stack, ctx) ->
+                        new com.hbm_m.api.energy.EnergyCapabilityProvider.ItemEnergyStorage(
+                                stack, armor.getMaxCharge(stack), armor.chargeRate, armor.getMaxCharge(stack)), item);
+                event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, ctx) ->
+                        new com.hbm_m.api.energy.LongEnergyWrapper(
+                                new com.hbm_m.api.energy.EnergyCapabilityProvider.ItemEnergyStorage(
+                                        stack, armor.getMaxCharge(stack), armor.chargeRate, armor.getMaxCharge(stack))), item);
+                continue;
+            }
+
+            if (item instanceof com.hbm_m.item.tool.ItemSwordAbilityPower sword) {
+                event.registerItem(HBM_ITEM_ENERGY_RECEIVER, (stack, ctx) ->
+                        new com.hbm_m.api.energy.EnergyCapabilityProvider.ItemEnergyStorage(
+                                stack, sword.maxPower, sword.chargeRate, 0), item);
+                event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, ctx) ->
+                        new com.hbm_m.api.energy.LongEnergyWrapper(
+                                new com.hbm_m.api.energy.EnergyCapabilityProvider.ItemEnergyStorage(
+                                        stack, sword.maxPower, sword.chargeRate, 0)), item);
+                continue;
+            }
+
+            if (item instanceof com.hbm_m.item.tool.ItemToolAbilityPower tool) {
+                event.registerItem(HBM_ITEM_ENERGY_RECEIVER, (stack, ctx) ->
+                        new com.hbm_m.api.energy.EnergyCapabilityProvider.ItemEnergyStorage(
+                                stack, tool.maxPower, tool.chargeRate, 0), item);
+                event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, ctx) ->
+                        new com.hbm_m.api.energy.LongEnergyWrapper(
+                                new com.hbm_m.api.energy.EnergyCapabilityProvider.ItemEnergyStorage(
+                                        stack, tool.maxPower, tool.chargeRate, 0)), item);
+                continue;
+            }
+
+            if (!(item instanceof com.hbm_m.item.fekal_electric.ModBatteryItem battery)) continue;
+
+            event.registerItem(HBM_ITEM_ENERGY_PROVIDER, (stack, ctx) ->
+                    new com.hbm_m.api.energy.EnergyCapabilityProvider.ItemEnergyStorage(
+                            stack, battery.getCapacity(), battery.getMaxReceive(), battery.getMaxExtract()), item);
+            event.registerItem(HBM_ITEM_ENERGY_RECEIVER, (stack, ctx) ->
+                    new com.hbm_m.api.energy.EnergyCapabilityProvider.ItemEnergyStorage(
+                            stack, battery.getCapacity(), battery.getMaxReceive(), battery.getMaxExtract()), item);
+
+            event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, ctx) ->
+                    new com.hbm_m.api.energy.LongEnergyWrapper(
+                            new com.hbm_m.api.energy.EnergyCapabilityProvider.ItemEnergyStorage(
+                                    stack, battery.getCapacity(), battery.getMaxReceive(), battery.getMaxExtract())), item);
+        }
     }
 
     public static boolean hasEnergyComponent(BlockEntity be) {
         return be instanceof IEnergyConnector
             || be instanceof IEnergyProvider
             || be instanceof IEnergyReceiver;
-    }
-}
-*///?}
-
-//? if fabric {
-/*public class ModCapabilities {
-    public static boolean hasEnergyComponent(BlockEntity be) {
-        return be instanceof IEnergyConnector
-                || be instanceof IEnergyProvider
-                || be instanceof IEnergyReceiver;
     }
 }
 *///?}

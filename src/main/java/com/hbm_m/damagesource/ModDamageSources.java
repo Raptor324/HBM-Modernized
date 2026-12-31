@@ -5,7 +5,9 @@ package com.hbm_m.damagesource;
  * НЕ создавайте экземпляры этого класса. Используйте только статические методы.
  */
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
@@ -22,8 +24,20 @@ public final class ModDamageSources {
      * @param key   Ключ типа урона из ModDamageTypes.
      * @return      Новый экземпляр DamageSource.
      */
-    private static DamageSource create(Level level, ResourceKey<DamageType> key) {
-        return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(key));
+    public static DamageSource create(Level level, ResourceKey<DamageType> key) {
+        var holder = level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(key);
+        // These types also occur as attacks. Their original base text needs two names.
+        if (key == ModDamageTypes.BOIL || key == ModDamageTypes.ICE || key == ModDamageTypes.ACID_PLAYER
+                || key == ModDamageTypes.FLAMETHROWER || key == ModDamageTypes.SEDNA_PLASMA || key == ModDamageTypes.PLASMA) {
+            return new DamageSource(holder) {
+                @Override
+                public Component getLocalizedDeathMessage(LivingEntity victim) {
+                    if (victim.getKillCredit() != null) return super.getLocalizedDeathMessage(victim);
+                    return Component.translatable("death.attack." + getMsgId() + ".unowned", victim.getDisplayName());
+                }
+            };
+        }
+        return new DamageSource(holder);
     }
 
     /**
@@ -33,7 +47,7 @@ public final class ModDamageSources {
      * @param key           Ключ типа урона из ModDamageTypes.
      * @return              Новый экземпляр DamageSource.
      */
-    private static DamageSource create(Entity attacker, Entity directEntity, ResourceKey<DamageType> key) {
+    public static DamageSource create(Entity attacker, Entity directEntity, ResourceKey<DamageType> key) {
         return new DamageSource(
             attacker.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(key),
             directEntity,
@@ -44,23 +58,48 @@ public final class ModDamageSources {
     // Публичные статические методы для удобного получения DamageSource в коде 
 
     // Типы урона от окружения (без конкретного атакующего)
+    /** ExplosionNT uses an unscaled explosion without an owner, or an EntityDamageSource with one. */
+    public static DamageSource explosion(Level level, Entity direct, Entity owner) {
+        var type = level.damageSources().explosion(direct, owner).typeHolder();
+        return new DamageSource(type, direct, owner) {
+            @Override
+            public boolean scalesWithDifficulty() {
+                return owner instanceof LivingEntity && !(owner instanceof net.minecraft.world.entity.player.Player);
+            }
+        };
+    }
+
     public static DamageSource nuclearBlast(Level level) { return create(level, ModDamageTypes.NUCLEAR_BLAST); }
     public static DamageSource radiation(Level level) { return create(level, ModDamageTypes.RADIATION); }
     public static DamageSource taint(Level level) { return create(level, ModDamageTypes.TAINT); }
     public static DamageSource acid(Level level) { return create(level, ModDamageTypes.ACID); }
+    public static DamageSource mudPoisoning(Level level) { return create(level, ModDamageTypes.MUD_POISONING); }
+    public static DamageSource shrapnel(Level level) { return create(level, ModDamageTypes.SHRAPNEL); }
     public static DamageSource rubble(Level level) { return create(level, ModDamageTypes.RUBBLE); }
     public static DamageSource blackHole(Level level) { return create(level, ModDamageTypes.BLACK_HOLE); }
+    public static DamageSource brdmAirdrop(Level level) { return create(level, ModDamageTypes.BRDM_AIRDROP); }
     public static DamageSource meteorite(Level level) { return create(level, ModDamageTypes.METEORITE); }
     public static DamageSource building(Level level) { return create(level, ModDamageTypes.BUILDING); }
     public static DamageSource cloud(Level level) { return create(level, ModDamageTypes.CLOUD); }
     public static DamageSource electricity(Level level) { return create(level, ModDamageTypes.ELECTRICITY); }
+    /** Original: {@code ModDamageSource.amsCore} - der Strahl des Dunklen Fusionsreaktors. */
+    public static DamageSource ams(Level level) { return create(level, ModDamageTypes.AMS); }
+    public static DamageSource amsCore(Level level) { return create(level, ModDamageTypes.AMS_CORE); }
     public static DamageSource exhaust(Level level) { return create(level, ModDamageTypes.EXHAUST); }
     public static DamageSource spikes(Level level) { return create(level, ModDamageTypes.SPIKES); }
+    public static DamageSource boltgun(Entity attacker) { return create(attacker, attacker, ModDamageTypes.BOLTGUN); }
+    public static DamageSource lead(Level level) { return create(level, ModDamageTypes.LEAD); }
+    public static DamageSource bang(Level level) { return create(level, ModDamageTypes.BANG); }
     public static DamageSource monoxide(Level level) { return create(level, ModDamageTypes.MONOXIDE); }
+    /** Original: {@code ModDamageSource.turbofan} heisst dort selbst "blender" - Turbofan und Mixer teilen sich die Quelle. */
+    public static DamageSource blender(Level level) { return create(level, ModDamageTypes.BLENDER); }
     public static DamageSource asbestos(Level level) { return create(level, ModDamageTypes.ASBESTOS); }
     public static DamageSource blacklung(Level level) { return create(level, ModDamageTypes.BLACKLUNG); }
     public static DamageSource vacuum(Level level) { return create(level, ModDamageTypes.VACUUM); }
     public static DamageSource microwave(Level level) { return create(level, ModDamageTypes.MICROWAVE); }
+    public static DamageSource broadcast(Level level) { return create(level, ModDamageTypes.BROADCAST); }
+    public static DamageSource pc(Level level) { return create(level, ModDamageTypes.PC); }
+    public static DamageSource enervation(Level level) { return create(level, ModDamageTypes.ENERVATION); }
     // ... и другие типы урона, которые могут быть без источника
 
     // Типы урона от сущностей (атакующий + опционально снаряд)

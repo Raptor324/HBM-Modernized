@@ -1,0 +1,50 @@
+{
+	"name": "Jacketed Hollow Point Bullet",
+	"icon": [
+		"hbm:item.ammo_standard",
+		1,
+		30
+	],
+	"trigger": [
+		[
+			"hbm:item.ammo_standard",
+			1,
+			7
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			13
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			18
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			22
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			87
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			26
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			30
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			35
+		]
+	]
+}

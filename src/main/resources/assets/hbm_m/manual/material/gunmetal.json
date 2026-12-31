@@ -1,0 +1,16 @@
+{
+	"name": "Gunmetal",
+	"icon": [
+		"hbm:item.ingot_gunmetal",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_gunmetal"
+		],
+		[
+			"hbm:item.plate_gunmetal"
+		]
+	]
+}

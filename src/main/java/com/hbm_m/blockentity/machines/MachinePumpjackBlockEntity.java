@@ -1,10 +1,13 @@
 package com.hbm_m.blockentity.machines;
 
-import com.hbm_m.blockentity.BaseMachineBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
+import com.hbm_m.blockentity.OilDrillBaseBlockEntity;
+import com.hbm_m.block.ModBlocks;
+import com.hbm_m.inventory.fluid.ModFluids;
 import com.hbm_m.inventory.menu.MachinePumpjackMenu;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -14,75 +17,116 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class MachinePumpjackBlockEntity extends BaseMachineBlockEntity {
+/**
+ * Pumpjack: port of {@code TileEntityMachinePumpjack} (1.7.10 Original). Inherits all drilling/suction logic
+ * from {@link OilDrillBaseBlockEntity} (already established for {@link MachineDerrickBlockEntity}); unlike
+ * the derrick, the oil deposit is not guaranteed to deplete on every suction cycle, but only with
+ * {@link #DRAIN_CHANCE} probability (direct port of {@code onSuck}).
+ */
+public class MachinePumpjackBlockEntity extends OilDrillBaseBlockEntity {
 
-    private static final int DEFAULT_MAX_PROGRESS = 200;
+    private static final long MAX_POWER = 250_000L;
+    private static final int CONSUMPTION = 200;
+    private static final int DELAY = 25;
 
-    private int progress = 0;
-    private int maxProgress = DEFAULT_MAX_PROGRESS;
-    private boolean active = false;
+    private static final int OIL_PER_DEPOSIT = 750;
+    private static final int GAS_PER_DEPOSIT_MIN = 50;
+    private static final int GAS_PER_DEPOSIT_MAX = 250;
+    private static final double DRAIN_CHANCE = 0.025D;
+
+    /** Client-seitige Kolben-Rotation (Direktport von {@code rot}/{@code prevRot}/{@code speed}). */
+    public float rot = 0F;
+    public float prevRot = 0F;
 
     public MachinePumpjackBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.PUMPJACK_BE.get(), pos, state, 0, 0L, 0L, 0L);
+        super(ModBlockEntities.PUMPJACK_BE.get(), pos, state, MAX_POWER);
     }
 
-    public static void tick(Level level, BlockPos pos, BlockState state, MachinePumpjackBlockEntity blockEntity) {
-        if (!level.isClientSide) {
-            blockEntity.serverTick();
-        }
-    }
-
-    private void serverTick() {
-        if (active) {
-            progress++;
-            if (progress >= maxProgress) {
-                progress = 0;
+    public static void tick(Level level, BlockPos pos, BlockState state, MachinePumpjackBlockEntity be) {
+        if (level.isClientSide) {
+            be.prevRot = be.rot;
+            if (be.indicator == 0) {
+                be.rot += 5F + (2F * be.speedLevel) + (be.overLevel - 1F) * 10F;
             }
-            setChanged();
+            if (be.rot >= 360F) {
+                be.rot -= 360F;
+                be.prevRot -= 360F;
+            }
+            return;
         }
-    }
-
-    public int getProgressScaled(int scale) {
-        if (maxProgress <= 0) {
-            return 0;
-        }
-        return progress * scale / maxProgress;
-    }
-
-    public int getProgress() {
-        return progress;
-    }
-
-    public int getMaxProgress() {
-        return maxProgress;
-    }
-
-    public boolean isActive() {
-        return active;
-    }
-
-    public void setActive(boolean active) {
-        this.active = active;
-        setChanged();
+        OilDrillBaseBlockEntity.tick(level, pos, state, be);
     }
 
     @Override
-    public void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        tag.putInt("progress", progress);
-        tag.putInt("max_progress", maxProgress);
-        tag.putBoolean("active", active);
+    public int getPowerReq() {
+        return CONSUMPTION;
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
-        progress = tag.getInt("progress");
-        maxProgress = tag.getInt("max_progress");
-        if (maxProgress <= 0) {
-            maxProgress = DEFAULT_MAX_PROGRESS;
+    public int getDelay() {
+        return DELAY;
+    }
+
+    @Override
+    public long getMaxPower() {
+        return MAX_POWER;
+    }
+
+    @Override
+    public void onDrill(BlockPos pos) {
+        var gas = drillGas(pos);
+        if (gas == null) return;
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            BlockPos vent = worldPosition.relative(side);
+            if (level.isLoaded(vent) && level.getBlockState(vent).canBeReplaced())
+                level.setBlockAndUpdate(vent, gas.defaultBlockState());
         }
-        active = tag.getBoolean("active");
+    }
+
+    @Override
+    public void onSuck(BlockPos pos) {
+        tanks[0].fillMb(ModFluids.CRUDE_OIL.getSource(), OIL_PER_DEPOSIT);
+
+        int gas = GAS_PER_DEPOSIT_MIN + level.getRandom().nextInt(GAS_PER_DEPOSIT_MAX - GAS_PER_DEPOSIT_MIN + 1);
+        tanks[1].fillMb(ModFluids.GAS.getSource(), gas);
+
+        if (level.getRandom().nextDouble() < DRAIN_CHANCE) {
+            level.setBlockAndUpdate(pos, ModBlocks.ORE_OIL_EMPTY.get().defaultBlockState());
+        }
+    }
+
+    // NTM Space TileEntityMachinePumpjack (addon deposits only, W-R8B-2): oilMultiplier 1.5, gasMultiplier 0.5,
+    // drainChanceMultiplier 0.5.
+    @Override
+    protected int depositPrimaryAmount(com.hbm_m.api.space.SpaceResources.FluidDepositBlock dep) {
+        return (int) (super.depositPrimaryAmount(dep) * 1.5D);
+    }
+
+    @Override
+    protected int depositSecondaryAmount(com.hbm_m.api.space.SpaceResources.FluidDepositBlock dep) {
+        return (int) (super.depositSecondaryAmount(dep) * 0.5D);
+    }
+
+    @Override
+    protected double depositDrainMultiplier() {
+        return 0.5D;
+    }
+
+
+    @Override
+    protected BlockPos[] getExtraEnergyPorts() {
+        int[][] ports = outputPorts();
+        BlockPos[] positions = new BlockPos[ports.length];
+        for (int i = 0; i < ports.length; i++) {
+            int[] port = ports[i];
+            positions[i] = worldPosition.offset(port[0], port[1], port[2]);
+        }
+        return positions;
+    }
+
+    @Override
+    protected boolean isItemValidForSlot(int slot, ItemStack stack) {
+        return true;
     }
 
     @Override
@@ -95,13 +139,31 @@ public class MachinePumpjackBlockEntity extends BaseMachineBlockEntity {
         return getDefaultName();
     }
 
-    @Override
-    protected boolean isItemValidForSlot(int slot, ItemStack stack) {
-        return false;
+    // ==================== GUI (generische GuiInfoScreen-Balken) ====================
+
+    public int getProgress() {
+        if (level == null) return 0;
+        int delay = Math.max(1, getDelayEff());
+        return (int) (level.getGameTime() % delay);
+    }
+
+    public int getMaxProgress() {
+        return Math.max(1, getDelayEff());
+    }
+
+    public int getProgressScaled(int scale) {
+        int max = getMaxProgress();
+        return max <= 0 ? 0 : getProgress() * scale / max;
     }
 
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
         return MachinePumpjackMenu.create(id, inventory, this);
+    }
+
+    /** 1:1 TileEntityMachinePumpjack.getRenderBoundingBox (render migration: Raptor's path culls using this box; the old BER always drew). */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(worldPosition.getX() - 7, worldPosition.getY(), worldPosition.getZ() - 7, worldPosition.getX() + 8, worldPosition.getY() + 6, worldPosition.getZ() + 8);
     }
 }

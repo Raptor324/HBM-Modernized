@@ -1,7 +1,9 @@
 package com.hbm_m.blockentity.nature;
 
+import com.hbm_m.blockentity.BaseHbmBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.inventory.fluid.ModFluids;
+import com.hbm_m.platform.PlatformHooks;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -14,13 +16,14 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
+import com.hbm_m.platform.StackNbt;
 
 /**
- * 1:1-Aequivalent zu {@code BlockBedrockOreTE.TileEntityBedrockOre} aus dem 1.7.10-Original:
- * haelt das per Ring-Mining zu gewinnende Item, den benoetigten Bohr-Fluid-Typ/Menge und den
- * Mindest-Drillbit-Tier. Wird beim Weltgen einmalig gesetzt (siehe {@link com.hbm_m.worldgen.BedrockOreFeature}).
+ * 1:1 equivalent to {@code BlockBedrockOreTE.TileEntityBedrockOre} from the 1.7.10 original:
+ * holds the item yielded by ring mining, the required drilling fluid type/amount, and the
+ * minimum drillbit tier. Set once during worldgen (see {@link com.hbm_m.worldgen.BedrockOreFeature}).
  */
-public class OreBedrockBlockEntity extends BlockEntity {
+public class OreBedrockBlockEntity extends BaseHbmBlockEntity {
 
     public ItemStack resource = ItemStack.EMPTY;
     public Fluid acidType = Fluids.EMPTY;
@@ -31,11 +34,13 @@ public class OreBedrockBlockEntity extends BlockEntity {
         super(ModBlockEntities.ORE_BEDROCK_BE.get(), pos, state);
     }
 
+    
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries);
         if (!resource.isEmpty()) {
-            tag.put("resource", resource.save(new CompoundTag()));
+            // PlatformHooks.saveItemStack null-safe: 1.20.1 — stack.save(tag), 1.21.1 — через Provider
+            tag.put("resource", StackNbt.save(resource, new CompoundTag(), registries));
         }
         tag.putString("acid_type", BuiltInRegistries.FLUID.getKey(acidType).toString());
         tag.putInt("acid_amount", acidAmountMb);
@@ -43,10 +48,11 @@ public class OreBedrockBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
         if (tag.contains("resource")) {
-            resource = ItemStack.of(tag.getCompound("resource"));
+            // PlatformHooks.itemStackOf null-safe: 1.20.1 — ItemStack.of, 1.21.1 — через Provider
+            resource = StackNbt.parse(tag.getCompound("resource"), registries);
         }
         if (tag.contains("acid_type")) {
             ResourceLocation id = ResourceLocation.tryParse(tag.getString("acid_type"));
@@ -56,10 +62,5 @@ public class OreBedrockBlockEntity extends BlockEntity {
         tier = tag.getInt("tier");
     }
 
-    @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag();
-        saveAdditional(tag);
-        return tag;
-    }
+    // getUpdateTag удалён: семантика (super + saveAdditional) полностью покрывается BaseHbmBlockEntity.
 }

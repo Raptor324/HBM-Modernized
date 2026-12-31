@@ -1,18 +1,11 @@
 {
+	"loader": "hbm_m:machine_parts_loader",
+	"model": "hbm_m:models/block/machines/assembly_factory.obj",
+	"flip_v": true,
+	"render_type": "minecraft:cutout",
 	"textures": {
-		"particle": "hbm_m:block/machine/assembly_factory"
-	},
-	"loader": "forge:composite",
-	"children": {
-		"assembly_factory_model": {
-			"loader": "forge:obj",
-			"model": "hbm_m:models/block/machines/assembly_factory.obj",
-			"flip_v": true,
-			"render_type": "minecraft:cutout",
-			"textures": {
-				"default": "hbm_m:block/machine/assembly_factory"
-			}
-		}
+		"particle": "hbm_m:block/machine/assembly_factory",
+		"default": "hbm_m:block/machine/assembly_factory"
 	},
 	"transform": {
 		"translation": [
@@ -96,23 +89,7 @@
 				0.176
 			]
 		},
-		"gui": {
-			"rotation": [
-				30,
-				225,
-				0
-			],
-			"translation": [
-				0.0,
-				-4.75,
-				0.0
-			],
-			"scale": [
-				0.192,
-				0.192,
-				0.192
-			]
-		},
+		"gui": {"rotation":[30,225,0],"translation":[0,-1.8651,0],"scale":[0.1341,0.1341,0.1341]},
 		"head": {
 			"rotation": [
 				0,

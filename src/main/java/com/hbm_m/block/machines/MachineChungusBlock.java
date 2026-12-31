@@ -5,7 +5,6 @@ import java.util.function.Supplier;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.hbm_m.api.energy.EnergyNetworkManager;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.MachineChungusBlockEntity;
@@ -40,15 +39,14 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Chungus / Leviathan Steam Turbine - das Endgame-Upgrade zur Industrial Turbine.
- * Multiblock-Struktur rekonstruiert aus den Original-Dateien MachineChungus.java,
- * BlockDummyable.java und MultiblockHandlerXR.java (siehe Plan-Dokumentation):
- * Hauptkörper (5 breit x 4 hoch x 4 tief vor dem Controller) + schmalere Kappe oben drauf +
- * ein nach hinten auslaufender, sich verjüngender Heck-Schacht (insgesamt 10 Blöcke hinter
- * dem Controller) mit dem Energie-Port an der Spitze, plus 2 seitliche und 1 vorderer
- * Fluid-Port (UNIVERSAL_CONNECTOR).
+ * Chungus / Leviathan Steam Turbine - the endgame upgrade to the Industrial Turbine.
+ * Multiblock structure reconstructed from the original files MachineChungus.java,
+ * BlockDummyable.java, and MultiblockHandlerXR.java (see plan documentation):
+ * main body (5 wide x 4 high x 4 deep in front of the controller) + narrower cap on top +
+ * a rear-extending, tapering tail duct (total 10 blocks behind the controller) with the
+ * power port at the tip, plus 2 side and 1 front fluid port (UNIVERSAL_CONNECTOR).
  */
-public class MachineChungusBlock extends BaseEntityBlock implements IMultiblockController {
+public class MachineChungusBlock extends BaseEntityBlock implements IMultiblockController, com.hbm_m.api.block.IToolable, com.hbm_m.interfaces.ILookOverlay {
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 
@@ -61,72 +59,27 @@ public class MachineChungusBlock extends BaseEntityBlock implements IMultiblockC
     }
 
     private static MultiblockStructureHelper defineStructure() {
-        // Layer-Raster: jede Zeile = eine Tiefenreihe (Z, Reihe 0 = depth-10 .. Reihe 20 = depth+10),
-        // jedes Zeichen = eine Seiten-Spalte (X, Spalte 0 = side-2 .. Spalte 4 = side+2).
-        // Symmetrisch auf 21x5 gepolstert, damit der Controller exakt im Array-Zentrum landet (lokal 0,0,0).
-        String[] height0 = {
-            " OEO ", " OOO ", " OOO ", " OOO ",   // Heck-Schacht fern (depth -10..-7), Rückconnector bei -10
-            " OOO ", " OOO ", " OOO ", " OOO ", " OOO ", " OOO ", // Heck-Schacht nah (depth -6..-1)
-            "UOCOU",                                              // Controller-Reihe (depth 0) mit Seiten-Connectoren
-            "OOOOO", "OOOOO", "OOOOO",                            // Hauptkörper (depth 1..3)
-            "     ",                                              // depth+4 (kein Block auf Bodenebene)
-            "     ", "     ", "     ", "     ", "     ", "     "  // depth+5..+10 (ungenutztes Padding)
-        };
-        String[] height1 = {
-            " OOO ", " OOO ", " OOO ", " OOO ",
-            " OOO ", " OOO ", " OOO ", " OOO ", " OOO ", " OOO ",
-            "OOOOO",
-            "OOOOO", "OOOOO", "OOOOO",
-            "     ",
-            "     ", "     ", "     ", "     ", "     ", "     "
-        };
-        String[] height2 = {
-            " OOO ", " OOO ", " OOO ", " OOO ",
-            " OOO ", " OOO ", " OOO ", " OOO ", " OOO ", " OOO ",
-            "OOOOO",
-            "OOOOO", "OOOOO", "OOOOO",
-            "  U  ",                                              // Front-Connector bei depth+4
-            "     ", "     ", "     ", "     ", "     ", "     "
-        };
-        String[] height3 = {
-            "     ", "     ", "     ", "     ",                   // Heck-Schacht fern endet bei Höhe 2
-            " OOO ", " OOO ", " OOO ", " OOO ", " OOO ", " OOO ",
-            "OOOOO",
-            "OOOOO", "OOOOO", "OOOOO",
-            "     ",
-            "     ", "     ", "     ", "     ", "     ", "     "
-        };
-        String[] height4 = {
-            "     ", "     ", "     ", "     ",
-            "     ", "     ", "     ", "     ", "     ", "     ",
-            " OOO ",                                              // Kappe (schmaler als Hauptkörper)
-            " OOO ", " OOO ", " OOO ",
-            "     ",
-            "     ", "     ", "     ", "     ", "     ", "     "
-        };
-
-        Map<Character, PartRole> roleMap = Map.of(
-                'C', PartRole.CONTROLLER,
-                'O', PartRole.DEFAULT,
-                'E', PartRole.ENERGY_CONNECTOR,
-                'U', PartRole.UNIVERSAL_CONNECTOR
-        );
-
-        Map<Character, Supplier<BlockState>> symbolMap = Map.of();
-
-        return MultiblockStructureHelper.createFromLayersWithRoles(
-                new String[][] { height0, height1, height2, height3, height4 },
-                symbolMap,
-                () -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState(),
-                roleMap,
-                null,
-                null
-        );
+        // 1:1 MachineChungus: getDimensions {3,0,0,3,2,2}, getOffset 3 (core at rear of housing, housing toward player),
+        // fillSpace extra boxes {4,-4,0,3,1,1}, {3,0,6,-1,1,1}, {2,0,10,-7,1,1} (rear duct),
+        // dummy + front port at click + dir at height 2 (= core + 4 dir), rear port core - 10 dir,
+        // side ports core +- 2 rot.
+        return com.hbm_m.multiblock.DummyableStructureBuilder.create()
+                .box(3, 0, 0, 3, 2, 2)
+                .box(4, -4, 0, 3, 1, 1)
+                .box(3, 0, 6, -1, 1, 1)
+                .box(2, 0, 10, -7, 1, 1)
+                .extra(4, 2, 0)
+                .extra(-10, 0, 0)
+                .extra(0, 0, 2)
+                .extra(0, 0, -2)
+                .placementOffset(3)
+                .build(() -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState());
     }
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
+        // Original RenderChungus (BER)
+        return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     @Override
@@ -147,18 +100,6 @@ public class MachineChungusBlock extends BaseEntityBlock implements IMultiblockC
         if (!state.is(oldState.getBlock()) && !level.isClientSide()) {
             Direction facing = state.getValue(FACING);
             structureHelper.placeStructure(level, pos, facing, this);
-
-            EnergyNetworkManager.get((ServerLevel) level).addNode(pos);
-
-            // Alle Strukturblöcke registrieren (nicht nur Connector-Rollen), damit die Maschine eine
-            // durchgehende physische Kette im EnergyNetworkManager bildet (der Netzwerke rein über
-            // direkte Block-Nachbarschaft bildet). Bei Chungus liegt der Energie-Connector bis zu
-            // 10 Blöcke vom Controller entfernt - ohne die dazwischenliegenden Knoten würden
-            // Controller und Connector in zwei isolierten Netzwerken landen.
-            for (BlockPos gridPos : structureHelper.getStructureMap().keySet()) {
-                BlockPos worldPos = structureHelper.getRotatedPos(pos, gridPos, facing);
-                EnergyNetworkManager.get((ServerLevel) level).addNode(worldPos);
-            }
         }
     }
 
@@ -166,13 +107,6 @@ public class MachineChungusBlock extends BaseEntityBlock implements IMultiblockC
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (state.getBlock() != newState.getBlock() && !level.isClientSide()) {
             Direction facing = state.getValue(FACING);
-
-            EnergyNetworkManager.get((ServerLevel) level).removeNode(pos);
-
-            for (BlockPos gridPos : structureHelper.getStructureMap().keySet()) {
-                BlockPos worldPos = structureHelper.getRotatedPos(pos, gridPos, facing);
-                EnergyNetworkManager.get((ServerLevel) level).removeNode(worldPos);
-            }
 
             BlockEntity blockEntity = level.getBlockEntity(pos);
             if (blockEntity instanceof MachineChungusBlockEntity chungus) {
@@ -190,13 +124,81 @@ public class MachineChungusBlock extends BaseEntityBlock implements IMultiblockC
         return new MachineChungusBlockEntity(pos, state);
     }
 
+    /** Порт MachineChungus.printHook: входной/выходной бак и буфер HE. */
+    @Override
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
+        BlockEntity be = level.getBlockEntity(pos);
+        if (!(be instanceof MachineChungusBlockEntity chungus)) return;
+
+        if (chungus.damaged) {
+            com.hbm_m.api.tile.IRepairable.addGenericOverlay(guiGraphics, level, pos, Component.translatable(getDescriptionId()));
+            return;
+        }
+
+        var inputTank = chungus.getSteamTank();
+        var outputTank = chungus.getSpentSteamTank();
+        net.minecraft.world.level.material.Fluid inputType = inputTank.getTankType();
+        net.minecraft.world.level.material.Fluid outputType = com.hbm_m.inventory.fluid.ModFluids.NONE.getSource();
+        com.hbm_m.inventory.fluid.trait.FT_Coolable trait =
+                com.hbm_m.inventory.fluid.FluidType.getTrait(inputType, com.hbm_m.inventory.fluid.trait.FT_Coolable.class);
+        if (trait != null) outputType = trait.coolsTo;
+
+        java.util.List<net.minecraft.network.chat.Component> text = new java.util.ArrayList<>();
+        text.add(net.minecraft.network.chat.Component.literal("-> ").withStyle(net.minecraft.ChatFormatting.GREEN)
+                .append(net.minecraft.network.chat.Component.literal("")
+                        .append(com.hbm_m.inventory.fluid.FluidType.forFluid(inputType).getLocalizedName())
+                        .withStyle(net.minecraft.ChatFormatting.WHITE))
+                .append(net.minecraft.network.chat.Component.literal(
+                        ": " + String.format(java.util.Locale.US, "%,d", inputTank.getFill())
+                        + "/" + String.format(java.util.Locale.US, "%,d", inputTank.getMaxFill()) + "mB")
+                        .withStyle(net.minecraft.ChatFormatting.WHITE)));
+        text.add(net.minecraft.network.chat.Component.literal("<- ").withStyle(net.minecraft.ChatFormatting.RED)
+                .append(net.minecraft.network.chat.Component.literal("")
+                        .append(com.hbm_m.inventory.fluid.FluidType.forFluid(outputType).getLocalizedName())
+                        .withStyle(net.minecraft.ChatFormatting.WHITE))
+                .append(net.minecraft.network.chat.Component.literal(
+                        ": " + String.format(java.util.Locale.US, "%,d", outputTank.getFill())
+                        + "/" + String.format(java.util.Locale.US, "%,d", outputTank.getMaxFill()) + "mB")
+                        .withStyle(net.minecraft.ChatFormatting.WHITE)));
+        text.add(net.minecraft.network.chat.Component.literal("<- ").withStyle(net.minecraft.ChatFormatting.RED)
+                .append(net.minecraft.network.chat.Component.literal(
+                        com.hbm_m.util.EnergyFormatter.format(chungus.getEnergyStored()) + "HE")
+                        .withStyle(net.minecraft.ChatFormatting.WHITE)));
+
+        com.hbm_m.interfaces.ILookOverlay.printGeneric(guiGraphics,
+                net.minecraft.network.chat.Component.translatable(getDescriptionId()), 0xffff00, 0x404000, text);
+    }
+
+    //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen false
+        return handleUse(state, level, pos, player, hand, hit);
+    }
+    //?} else {
+    /*@Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (player.isShiftKeyDown()) return InteractionResult.PASS; // Original: geschlichen false
+        return handleUse(state, level, pos, player, InteractionHand.MAIN_HAND, hit);
+    }
+    *///?}
+
+    private InteractionResult handleUse(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide()) {
             if (level.getBlockEntity(pos) instanceof MachineChungusBlockEntity chungus) {
-                boolean nowOperational = chungus.toggleOperational();
-                player.displayClientMessage(Component.translatable(
-                        nowOperational ? "chat.hbm_m.chungus.on" : "chat.hbm_m.chungus.off"), true);
+                // E9: when damaged, the lever cannot be moved (Space MachineChungus)
+                if (chungus.damaged) return InteractionResult.sidedSuccess(level.isClientSide());
+                // 1:1: the lever switches the steam stage - refuses while running.
+                if (chungus.pullLever()) {
+                    level.playSound(null, pos, net.minecraft.sounds.SoundEvents.LEVER_CLICK,
+                            net.minecraft.sounds.SoundSource.BLOCKS, 1.5F, 1.0F);
+                    player.displayClientMessage(Component.translatable("chat.hbm_m.chungus.stage",
+                            chungus.getSteamTank().getStoredFluid().getFluidType().getDescription()), true);
+                } else {
+                    player.displayClientMessage(
+                            Component.translatable("chat.hbm_m.chungus.busy")
+                                    .withStyle(net.minecraft.ChatFormatting.RED), true);
+                }
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
@@ -210,7 +212,8 @@ public class MachineChungusBlock extends BaseEntityBlock implements IMultiblockC
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return structureHelper.generateShapeFromParts(state.getValue(FACING));
+        // w16b: only the core cell (per-cell raycast like original); outline of the whole machine: MultiblockOutlineForge
+        return structureHelper.getControllerCellShape(state.getValue(FACING));
     }
 
     @Override
@@ -226,6 +229,47 @@ public class MachineChungusBlock extends BaseEntityBlock implements IMultiblockC
         return Shapes.empty();
     }
 
+
+    // -------------------- E9 (fork, only with Space addon): damage + repair --------------------
+
+    /** Space {@code onScrew}: blowtorch repairs via {@code IRepairable.tryRepairMultiblock}. */
+    @Override
+    public boolean onScrew(Level world, Player player, BlockPos pos, net.minecraft.core.Direction side, float fX, float fY, float fZ, InteractionHand hand, com.hbm_m.api.block.IToolable.ToolType tool) {
+        if (tool != com.hbm_m.api.block.IToolable.ToolType.TORCH) return false;
+        return com.hbm_m.api.tile.IRepairable.tryRepairMultiblock(world, pos, player);
+    }
+
+    /** Explosions on subcells reach the core (Space {@code findCore}) - addon only. */
+    @Override
+    public boolean forwardPartExplosions() {
+        return com.hbm_m.api.space.SpaceApi.forkActive();
+    }
+
+    /** Space {@code onBlockExploded}: first hit damages, the second destroys the core. */
+    @Override
+    public void onBlockExploded(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        if (!com.hbm_m.api.space.SpaceApi.forkActive() || !(level.getBlockEntity(pos) instanceof MachineChungusBlockEntity core)) {
+            super.onBlockExploded(state, level, pos, explosion);
+            return;
+        }
+        if (core.lastExplosion == explosion) return;
+        core.lastExplosion = explosion;
+
+        if (!core.damaged) {
+            core.markDamaged();
+        } else {
+            level.removeBlock(pos, false);
+        }
+    }
+
+    /** Space {@code canDropFromExplosion = false} - addon only. */
+    @Override
+    public boolean dropFromExplosion(net.minecraft.world.level.Explosion explosion) {
+        return !com.hbm_m.api.space.SpaceApi.forkActive() && super.dropFromExplosion(explosion);
+    }
+
+
+
     // --- IMultiblockController ---
 
     @Override
@@ -236,5 +280,35 @@ public class MachineChungusBlock extends BaseEntityBlock implements IMultiblockC
     @Override
     public PartRole getPartRole(BlockPos localOffset) {
         return structureHelper.resolvePartRole(localOffset, this);
+    }
+
+    //? if >1.20.1 {
+    /*public static final com.mojang.serialization.MapCodec<MachineChungusBlock> CODEC = simpleCodec(MachineChungusBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.BaseEntityBlock> codec() {
+        return CODEC;
+    }
+    *///?}
+
+    /** Original {@code addInformation}: {@code addStandardInfo} (Umschalttaste zeigt {@code .desc}). */
+    @Override
+    //? if < 1.21.1 {
+    public void appendHoverText(net.minecraft.world.item.ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.BlockGetter level,
+                                java.util.List<net.minecraft.network.chat.Component> list, net.minecraft.world.item.TooltipFlag flag) {
+    //?} else {
+    /*public void appendHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.Item.TooltipContext hbmTooltipCtx, java.util.List<net.minecraft.network.chat.Component> list, net.minecraft.world.item.TooltipFlag flag) {
+    *///?}
+        com.hbm_m.util.StandardInfo.add(list, getDescriptionId() + ".desc");
+    }
+    // Verbatim port of the original MachineChungus.getAllPorts.
+    @Override
+    public int[][] getAllPorts(Direction facing) {
+        return rotatePorts(new int[][] {
+            {0, 2, 4, Direction.SOUTH.get3DDataValue()},
+            {0, 0, -10, Direction.NORTH.get3DDataValue()},
+            {2, 0, 0, Direction.EAST.get3DDataValue()},
+            {-2, 0, 0, Direction.WEST.get3DDataValue()}
+        }, facing);
     }
 }

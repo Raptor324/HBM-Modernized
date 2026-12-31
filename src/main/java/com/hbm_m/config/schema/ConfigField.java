@@ -3,7 +3,15 @@ package com.hbm_m.config.schema;
 import com.hbm_m.config.ModClothConfig;
 import net.minecraft.util.Mth;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Метаданные одного конфигурационного поля + адаптер доступа к живому значению.
@@ -24,6 +32,7 @@ public final class ConfigField {
      * Не храним сам тип класса, а выводим enum для удобства построения виджета.
      */
     public enum FieldType {
+        RGB,
         BOOLEAN,
         INT,
         LONG,
@@ -41,7 +50,28 @@ public final class ConfigField {
     private final FieldType type;
     private final Double min;           // Нижняя граница (для числовых полей; null = без клэмпа)
     private final Double max;           // Верхняя граница
+    /** Restport: statisches Feld dieser Klasse statt ModClothConfig (Original-*Config-Klassen, Lesestellen bleiben). */
+    private final Class<?> staticOwner;
     private String comment = null;      // Комментарий в JSON (для ручного редактирования пользователем; null = без комментария)
+    private boolean resetOnUpgrade = false; // Сброс к дефолту при миграции (смена версии мода), см. HbmConfigStore.load
+    public static final String REASON_DISABLED_BY = "config.hbm_m.dependency.disabled_by";
+    public static final String REASON_OVERRIDDEN_BY = "config.hbm_m.dependency.overridden_by";
+
+    /** Declarative dependency on another config field's value (evaluated against live GUI/pending values). */
+    public record Dependency(String parentKey, Predicate<String> condition, String reasonKey) {
+        public boolean isSatisfied(Function<String, String> valueResolver) {
+            String raw = valueResolver.apply(parentKey);
+            return raw != null && condition.test(raw);
+        }
+    }
+
+    /**
+     * Условие видимости поля в GUI (null = всегда видимо). Вычисляется динамически при каждом
+     * построении списка: поле для моста с чужим модом прячется, если этого мода нет в сборке.
+     * Значение поля при этом сохраняется/сериализуется как обычно (см. HbmConfigStore).
+     */
+    private BooleanSupplier visibility = null;
+    private final List<Dependency> dependencies = new ArrayList<>();
 
     private ConfigField(Builder b) {
         this.key = Objects.requireNonNull(b.key);
@@ -53,6 +83,9 @@ public final class ConfigField {
         this.type = Objects.requireNonNull(b.type);
         this.min = b.min;
         this.max = b.max;
+        this.staticOwner = b.staticOwner;
+        this.resetOnUpgrade = b.resetOnUpgrade;
+        this.visibility = b.visibility;
     }
 
     // ================================================================
@@ -79,6 +112,9 @@ public final class ConfigField {
         private String fieldName;      // null → last(key)
         private Double min;
         private Double max;
+        private Class<?> staticOwner;  // null → Feld in ModClothConfig
+        private boolean resetOnUpgrade;
+        private BooleanSupplier visibility;
 
         private Builder(String key, FieldType type) {
             this.key = Objects.requireNonNull(key);
@@ -102,8 +138,21 @@ public final class ConfigField {
         /** Границы числового поля (clamping). Для boolean/enum игнорируются. */
         public Builder range(double min, double max) { this.min = min; this.max = max; return this; }
 
+        /**
+         * Пометить поле обязательным к сбросу при миграции конфига: при первом запуске
+         * новой версии мода пользовательское значение (если отличается от дефолта)
+         * сбрасывается до дефолта. См. {@code HbmConfigStore.load}.
+         */
+        public Builder resetOnUpgrade() { this.resetOnUpgrade = true; return this; }
+
         /** Явное имя поля (по умолчанию — сегмент ключа после последней точки). */
         public Builder fieldName(String name) { this.fieldName = name; return this; }
+
+        /** Public static Feld {@code key} der Klasse {@code owner} (z.B. WorldConfig) statt eines ModClothConfig-Feldes. */
+        public Builder staticIn(Class<?> owner) { this.staticOwner = owner; return this; }
+
+        /** Поле показывается в GUI только пока {@code condition} истинно (например, чужой мод в сборке). */
+        public Builder visibleWhen(BooleanSupplier condition) { this.visibility = condition; return this; }
 
         public ConfigField build() { return new ConfigField(this); }
     }
@@ -171,8 +220,9 @@ public final class ConfigField {
 
     /** Публичное поле-адаптер. Применяет валидацию границ перед записью. */
     public Object get(ModClothConfig cfg) {
-        Object target = resolveTarget(cfg);
         try {
+            if (staticOwner != null) return staticOwner.getField(fieldName).get(null);
+            Object target = resolveTarget(cfg);
             var f = target.getClass().getField(fieldName);
             return f.get(target);
         } catch (ReflectiveOperationException e) {
@@ -182,9 +232,13 @@ public final class ConfigField {
 
     /** Записывает значение в поле с применением клэмпа (для числовых) и приведением типа. */
     public void set(ModClothConfig cfg, Object value) {
-        Object target = resolveTarget(cfg);
         Object clamped = clamp(value);
         try {
+            if (staticOwner != null) {
+                staticOwner.getField(fieldName).set(null, clamped);
+                return;
+            }
+            Object target = resolveTarget(cfg);
             var f = target.getClass().getField(fieldName);
             f.set(target, clamped);
         } catch (ReflectiveOperationException e) {
@@ -203,6 +257,10 @@ public final class ConfigField {
         Objects.requireNonNull(raw);
         try {
             return switch (type) {
+                case RGB -> {
+                    if (!raw.matches("#[0-9a-fA-F]{6}")) throw new IllegalArgumentException();
+                    yield Integer.parseInt(raw.substring(1), 16);
+                }
                 case BOOLEAN -> Boolean.parseBoolean(raw);
                 case INT -> Integer.parseInt(raw);
                 case LONG -> Long.parseLong(raw);
@@ -217,6 +275,7 @@ public final class ConfigField {
 
     /** Возвращает реальный тип объекта для GSON (чтобы не было кавычек) */
     public Object getForSerialization(ModClothConfig cfg) {
+        if (type == FieldType.RGB) return getAsString(cfg);
         Object val = get(cfg);
         if (type == FieldType.ENUM) {
             return val != null ? val.toString() : null;
@@ -235,6 +294,7 @@ public final class ConfigField {
 
     /** Возвращает строковое представление текущего значения для сериализации. */
     public String getAsString(ModClothConfig cfg) {
+        if (type == FieldType.RGB) return String.format("#%06X", get(cfg));
         return String.valueOf(get(cfg));
     }
 
@@ -273,7 +333,7 @@ public final class ConfigField {
     /** Приводит число к типу поля после клэмпа (double → int/float/long). */
     private Object coerceNumber(double v) {
         return switch (type) {
-            case INT -> (int) v;
+            case INT, RGB -> (int) v;
             case LONG -> (long) v;
             case FLOAT -> (float) v;
             case DOUBLE -> v;
@@ -298,8 +358,121 @@ public final class ConfigField {
         return this;
     }
 
+    /**
+     * Чейнинг после компактных фабрик (bool/integer/...): поле показывается в GUI только пока
+     * {@code condition} истинно. Значение поля при этом сериализуется как обычно.
+     */
+    public ConfigField visibleWhen(BooleanSupplier condition) {
+        this.visibility = condition;
+        return this;
+    }
+
     public String getComment() {
         return comment;
+    }
+
+    /** Помечено ли поле к сбросу при миграции (смена версии мода). */
+    public boolean isResetOnUpgrade() {
+        return resetOnUpgrade;
+    }
+
+    /**
+     * Видимо ли поле в GUI сейчас (условие {@code visibleWhen}; {@code true} без условия).
+     * Независимо от результата поле участвует в сериализации и сетевых снапшотах.
+     */
+    public boolean isVisible() {
+        try {
+            return visibility == null || visibility.getAsBoolean();
+        } catch (Throwable t) {
+            // Условие видимости не должно ронять GUI/сохранение конфига (ранний статик-этап).
+            return true;
+        }
+    }
+
+    /** Чейнинг после компактных фабрик (возвращает {@code ConfigField}, как {@link #withComment}). */
+    public ConfigField resetOnUpgrade() {
+        this.resetOnUpgrade = true;
+        return this;
+    }
+
+    public ConfigField dependsOn(String parentKey, Predicate<String> condition, String reasonKey) {
+        this.dependencies.add(new Dependency(
+                Objects.requireNonNull(parentKey),
+                Objects.requireNonNull(condition),
+                Objects.requireNonNull(reasonKey)));
+        return this;
+    }
+
+    public ConfigField requiresTrue(String parentKey) {
+        return dependsOn(parentKey, Boolean::parseBoolean, REASON_DISABLED_BY);
+    }
+
+    public ConfigField requiresFalse(String parentKey) {
+        return dependsOn(parentKey, s -> !Boolean.parseBoolean(s), REASON_DISABLED_BY);
+    }
+
+    public ConfigField overriddenWhenTrue(String parentKey) {
+        return dependsOn(parentKey, s -> !Boolean.parseBoolean(s), REASON_OVERRIDDEN_BY);
+    }
+
+    public ConfigField requiresNotEquals(String parentKey, String forbidden) {
+        return dependsOn(parentKey, s -> !Objects.equals(s, forbidden), REASON_DISABLED_BY);
+    }
+
+    public ConfigField requiresPositive(String parentKey) {
+        return dependsOn(parentKey, s -> {
+            try {
+                return Double.parseDouble(s) > 0.0;
+            } catch (NumberFormatException e) {
+                return false;
+            }
+        }, REASON_DISABLED_BY);
+    }
+
+    public List<Dependency> getDependencies() {
+        return Collections.unmodifiableList(dependencies);
+    }
+
+    /**
+     * Returns the first unmet dependency (walking parent fields transitively with a cycle guard),
+     * or {@code null} when this field and all its ancestors are active.
+     */
+    public Dependency findBlockingDependency(Function<String, String> valueResolver) {
+        return findBlockingDependency(valueResolver, new HashSet<>());
+    }
+
+    private Dependency findBlockingDependency(Function<String, String> valueResolver, Set<String> visiting) {
+        if (!visiting.add(this.key)) return null;
+        for (Dependency dep : dependencies) {
+            if (!dep.isSatisfied(valueResolver)) {
+                return dep;
+            }
+            ConfigField parent = ConfigSchema.get(dep.parentKey());
+            if (parent != null) {
+                Dependency transitive = parent.findBlockingDependency(valueResolver, visiting);
+                if (transitive != null) {
+                    return transitive;
+                }
+            }
+        }
+        return null;
+    }
+
+    public boolean isEnabledByDependencies(Function<String, String> valueResolver) {
+        return findBlockingDependency(valueResolver) == null;
+    }
+
+    /**
+     * Имена констант enum-поля в порядке объявления (пустой список для не-enum полей).
+     * Используется для строки [Values: ...] в JSON-комментарии.
+     */
+    public List<String> getEnumValueNames() {
+        if (type != FieldType.ENUM) return List.of();
+        Class<?> c = resolveFieldClass();
+        if (c == null || !c.isEnum()) return List.of();
+        List<String> out = new ArrayList<>();
+        for (Object constant : c.getEnumConstants()) out.add(((Enum<?>) constant).name());
+        return out;
     }
 
 
@@ -312,10 +485,13 @@ public final class ConfigField {
     public ApplyMode getApplyMode() { return applyMode; }
     public String getCategory() { return category; }
     public String getFieldName() { return fieldName; }
+    public String name() { return fieldName; }
     public String getParentObject() { return parentObject; }
     public FieldType getType() { return type; }
     public Double getMin() { return min; }
     public Double getMax() { return max; }
+    /** Liegt der Wert in einem statischen Feld (Original-*Config-Klasse) statt in ModClothConfig? */
+    public boolean isStatic() { return staticOwner != null; }
 
     /** Требуется ли перезапуск после изменения. */
     public boolean requiresRestart() { return applyMode == ApplyMode.REQUIRES_RESTART; }

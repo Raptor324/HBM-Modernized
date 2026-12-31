@@ -40,7 +40,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * made passable so there is always a 2.5 block wall between the opening and the
  * footprint at every point.
  */
-public class TransitionSealBlock extends BaseEntityBlock implements IMultiblockController {
+public class TransitionSealBlock extends BaseEntityBlock implements IMultiblockController, com.hbm_m.api.bomb.IBomb {
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 
@@ -52,7 +52,7 @@ public class TransitionSealBlock extends BaseEntityBlock implements IMultiblockC
         this.structureHelper = defineStructure();
     }
 
-    private static MultiblockStructureHelper defineStructure() {
+    private MultiblockStructureHelper defineStructure() {
         // 26 wide x 24 tall x 1 deep slab, controller anchored at the bottom-center.
         // Bottom layer must be 26 wide too (12 O + C + 13 O) or the wall gets a stray block.
         String bottom = "OOOOOOOOOOOOCOOOOOOOOOOOOO";
@@ -66,7 +66,7 @@ public class TransitionSealBlock extends BaseEntityBlock implements IMultiblockC
         return MultiblockStructureHelper.createFromLayersWithRoles(
                 layers,
                 Map.of(),
-                () -> ModBlocks.UNIVERSAL_MACHINE_PART.get().defaultBlockState(),
+                () -> com.hbm_m.block.UniversalMachinePartBlock.doorPart(this),
                 Map.of('O', PartRole.DEFAULT, 'C', PartRole.CONTROLLER),
                 null,
                 null
@@ -95,6 +95,57 @@ public class TransitionSealBlock extends BaseEntityBlock implements IMultiblockC
         return createTickerHelper(type, ModBlockEntities.TRANSITION_SEAL_BE.get(), TransitionSealBlockEntity::tick);
     }
 
+    /** audit10: 1:1 {@code BlockDoorGeneric.explode} - das Uebergangssiegel ist nicht fernsteuerbar (remoteControllable false). */
+    @Override
+    public BombReturnCode explode(Level world, BlockPos pos) {
+        return BombReturnCode.ERROR_INCOMPATIBLE;
+    }
+
+    /** audit10: 1:1 {@code BlockDoorGeneric.onBlockActivated} - nicht schleichend schaltet ein Klick das Tor (tryToggle). */
+    //? if < 1.21.1 {
+    @Override
+    public net.minecraft.world.InteractionResult use(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player,
+                                                     net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+        return hbmOnUse(level, pos, player, hand);
+    }
+    //?} else {
+    /*@Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
+        return hbmOnUse(level, pos, player, net.minecraft.world.InteractionHand.MAIN_HAND);
+    }
+    *///?}
+
+    private net.minecraft.world.InteractionResult hbmOnUse(Level level, BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
+        if (player.isShiftKeyDown()) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
+
+        for (net.minecraft.world.item.ItemStack held : new net.minecraft.world.item.ItemStack[] { player.getMainHandItem(), player.getOffhandItem() }) {
+            if (!held.isEmpty() && (held.getItem() instanceof com.hbm_m.item.tool.ItemLock
+                    || held.getItem() instanceof com.hbm_m.item.tool.ItemCounterfeitKeys)) {
+                return net.minecraft.world.InteractionResult.PASS;
+            }
+        }
+
+        if (level.getBlockEntity(pos) instanceof TransitionSealBlockEntity seal) {
+            if (seal.tryToggle(player)) {
+                return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+            }
+            return net.minecraft.world.InteractionResult.PASS;
+        }
+        return net.minecraft.world.InteractionResult.PASS;
+    }
+
+    @Override
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
+        super.neighborChanged(state, level, pos, block, fromPos, isMoving);
+        if (!level.isClientSide) {
+            if (level.getBlockEntity(pos) instanceof TransitionSealBlockEntity seal) {
+                seal.invalidateRedstoneCache();
+            }
+        }
+    }
+
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
         super.onPlace(state, level, pos, oldState, isMoving);
@@ -106,6 +157,23 @@ public class TransitionSealBlock extends BaseEntityBlock implements IMultiblockC
     @Override
     public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         return super.canSurvive(state, level, pos) && canSurviveMultiblockPlacement(state, level, pos);
+    }
+
+    @Override
+    public void onProjectileHit(Level level, BlockState state, net.minecraft.world.phys.BlockHitResult hit,
+                                net.minecraft.world.entity.projectile.Projectile projectile) {
+        com.hbm_m.compat.sbw.SbwCompat.onDoorHit(level, hit.getBlockPos(), projectile);
+    }
+
+    // BlockDummyable.onBlockHarvested also drops the door with an unsuitable tool.
+    @Override
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos,
+            net.minecraft.world.entity.player.Player player, boolean willHarvest, net.minecraft.world.level.material.FluidState fluid) {
+        boolean removed = super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+        if (removed && !level.isClientSide && !willHarvest && !player.getAbilities().instabuild) {
+            Block.dropResources(state, level, pos);
+        }
+        return removed;
     }
 
     @Override
@@ -131,6 +199,7 @@ public class TransitionSealBlock extends BaseEntityBlock implements IMultiblockC
         return Shapes.empty();
     }
 
+    //? if < 1.21.1 {
     @Override
     public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
         if(level.getBlockEntity(pos) instanceof TransitionSealBlockEntity seal) {
@@ -141,6 +210,14 @@ public class TransitionSealBlock extends BaseEntityBlock implements IMultiblockC
         }
         return false;
     }
+    //?} else {
+    /*@Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        // 1.21.1: BlockGetter/BlockPos из сигнатуры убраны, BE-запрос недоступен.
+        // Возвращаем false — поведение по умолчанию (плотный блок).
+        return false;
+    }
+    *///?}
 
     @Override
     public boolean isCollisionShapeFullBlock(BlockState state, BlockGetter world, BlockPos pos) {
@@ -170,6 +247,17 @@ public class TransitionSealBlock extends BaseEntityBlock implements IMultiblockC
      * opening and the footprint at every point.
      */
     public static VoxelShape getCellCollisionShape(BlockGetter level, BlockPos corePos, BlockState state, BlockPos cellPos) {
+        return getCellCollisionShape(level, corePos, state, cellPos, 1.0F);
+    }
+
+    /**
+     * Collision of a single cell of the 26 x 24 wall. While the door is opening or open,
+     * cells inside the elliptical doorway (semi-axes 10.5 x 9.5) become passable
+     * progressively from bottom to top as {@code openProgress} rises from 0 to 1.
+     */
+    public static VoxelShape getCellCollisionShape(BlockGetter level, BlockPos corePos, BlockState state, BlockPos cellPos, float openProgress) {
+        if (openProgress <= 0F) return Shapes.block();
+
         Direction facing = state.getValue(FACING);
         boolean zAxis = facing == Direction.EAST || facing == Direction.WEST;
         int dw = zAxis ? cellPos.getZ() - corePos.getZ() : cellPos.getX() - corePos.getX();
@@ -177,7 +265,16 @@ public class TransitionSealBlock extends BaseEntityBlock implements IMultiblockC
 
         double ex = dw / 10.5;
         double ey = (dy - 11.5) / 9.5;
-        if(ex * ex + ey * ey <= 1.0) return Shapes.empty();
+        if(ex * ex + ey * ey <= 1.0 && dy < 2.0 + 20.0 * openProgress) return Shapes.empty();
         return Shapes.block();
     }
+
+    //? if >1.20.1 {
+    /*public static final com.mojang.serialization.MapCodec<TransitionSealBlock> CODEC = simpleCodec(TransitionSealBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.BaseEntityBlock> codec() {
+        return CODEC;
+    }
+    *///?}
 }

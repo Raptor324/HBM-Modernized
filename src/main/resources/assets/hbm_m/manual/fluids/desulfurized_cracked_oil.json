@@ -1,0 +1,20 @@
+{
+	"name": "Desulfurized Cracked Oil",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		135
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			135
+		],
+		[
+			"hbm:item.fluid_icon",
+			1,
+			136
+		]
+	]
+}

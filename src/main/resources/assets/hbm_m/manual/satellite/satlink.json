@@ -1,0 +1,11 @@
+{
+	"name": "Satellite Ground Station",
+	"icon": [
+		"hbm:tile.machine_satlink"
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_satlink"
+		]
+	]
+}

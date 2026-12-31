@@ -1,38 +1,72 @@
 package com.hbm_m.platform;
 
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import org.jetbrains.annotations.NotNull;
 
-//? if forge {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.templates.FluidTank;
-
-
-// * На Forge ModFluidTank — тонкая обёртка над FluidTank.
-// * isFluidValid переопределяется анонимным классом или подклассом.
- 
-public class ModFluidTank extends FluidTank {
+/**
+ * Кросс-платформенный и кросс-версионный бак.
+ * Без Stonecutter-гейтов в теле: пакеты net.minecraftforge.fluids.* автозаменяются
+ * !loader_packages при neoforge-prepare.
+ *
+ * Слои «схлопнуты»: класс сам реализует {@link IPlatformFluidHandler} и держит
+ * единственный объект — анонимный наследник loader-FluidTank. Делегат
+ * из FluidHooks.createFluidHandler и промежуточный backend больше не нужны.
+ */
+public class ModFluidTank implements IPlatformFluidHandler {
 
     private Fluid conformedFluid = Fluids.EMPTY;
 
+    /** Единственный платформенный объект: loader-FluidTank с валидатором. */
+    private final net.minecraftforge.fluids.capability.templates.FluidTank tank;
+    //? if < 1.21.1 {
+    private final net.minecraftforge.common.util.LazyOptional<net.minecraftforge.fluids.capability.IFluidHandler> lazyCap;
+    //?}
+
+    /** Кэш architectury-стека для {@link #getFluid()}; инвалидируется в onContentsChanged/setFluid/readNBT. */
+    private dev.architectury.fluid.FluidStack cachedFluidStack;
+
     public ModFluidTank(int capacity) {
-        super(capacity);
+        this.tank = new net.minecraftforge.fluids.capability.templates.FluidTank(capacity) {
+            @Override public boolean isFluidValid(net.minecraftforge.fluids.FluidStack stack) { return ModFluidTank.this.isFluidValid(stack.getFluid()); }
+            @Override protected void onContentsChanged() {
+                // Инвалидация ЗДЕСЬ, а не в fillMb/drainMb: через capability (трубы, FluidUtil)
+                // зовут tank.fill/drain напрямую, минуя fillMb/drainMb. simulate-вызовы
+                // содержимое не меняют и кэш не сбрасывают.
+                ModFluidTank.this.cachedFluidStack = null;
+                ModFluidTank.this.onContentsChanged();
+            }
+        };
+        //? if < 1.21.1 {
+        this.lazyCap = net.minecraftforge.common.util.LazyOptional.of(() -> tank);
+        //?}
     }
+
+    /**
+     * Валидация заливаемой жидкости. Тип, зафиксированный через {@link #conform(Fluid)},
+     * принимается ВСЕГДА и только он — независимо от заполненности бака (внешние
+     * трубы/хендлеры проверяют isFluidValid ДО заливки и не должны видеть «бак пуст
+     * и принимает что угодно» или «бак полон, но валидно всё»).
+     */
+    public boolean isFluidValid(Fluid fluid) {
+        if (fluid == null || fluid == Fluids.EMPTY) return false;
+        return conformedFluid == Fluids.EMPTY || fluid == conformedFluid;
+    }
+
+    protected void onContentsChanged() {}
 
     public void conform(Fluid type) {
         if (type == null) type = Fluids.EMPTY;
         if (getStoredFluid() != type && !isEmpty()) {
-            drain(getFluidAmountMb(), FluidAction.EXECUTE);
+            drainMb(getFluidAmountMb());
         }
         this.conformedFluid = type;
     }
 
     public void resetTank() {
-        if (!isEmpty()) {
-            drain(getFluidAmountMb(), FluidAction.EXECUTE);
-        }
+        if (!isEmpty()) drainMb(getFluidAmountMb());
         this.conformedFluid = Fluids.EMPTY;
     }
 
@@ -42,67 +76,80 @@ public class ModFluidTank extends FluidTank {
         return stored != Fluids.EMPTY ? stored : conformedFluid;
     }
 
-    // ── Платформенные хелперы (для единообразия с Fabric API) ────────────────
+    // ── Платформенные хелперы (прямые, без делегата) ────────────────────────
 
-//   Кол-во жидкости в мБ.
-    public int getFluidAmountMb() {
-        return fluid.getAmount();
-    }
+    public int getFluidAmountMb() { return tank.getFluidAmount(); }
+    public int getCapacityMb() { return tank.getCapacity(); }
+    public boolean isEmpty() { return getFluidAmountMb() <= 0; }
+    public int getSpaceMb() { return getCapacityMb() - getFluidAmountMb(); }
+    public Fluid getStoredFluid() { return tank.getFluid().isEmpty() ? Fluids.EMPTY : tank.getFluid().getFluid(); }
 
-    //   Емкость танка в мБ.
-    public int getCapacityMb() {
-        return capacity;
-    }
-
-    public boolean isEmpty() {
-        return fluid.isEmpty();
-    }
-
-//     Свободное место в мБ.
-    public int getSpaceMb() {
-        return capacity - fluid.getAmount();
-    }
-
-//   Тип жидкости (Fluids.EMPTY если пусто).
-    public Fluid getStoredFluid() {
-        return fluid.isEmpty() ? Fluids.EMPTY : fluid.getFluid();
-    }
-
-    // ──────────────── Fill/Drain в mB (как на Fabric) ────────────────
+    // ──────────────── Fill/Drain в mB ────────────────
 
     public int fillMb(Fluid fluid, int amountMb) {
-        if (amountMb <= 0 || fluid == Fluids.EMPTY) return 0;
-        return fill(new FluidStack(fluid, amountMb), FluidAction.EXECUTE);
+        return fillMb(fluid, amountMb, false);
     }
 
     public int drainMb(int amountMb) {
-        if (amountMb <= 0) return 0;
-        return drain(amountMb, FluidAction.EXECUTE).getAmount();
+        return drainMb(amountMb, false);
     }
 
-
-//     * Заполнить tanком amount мБ указанной жидкости (без проверки isFluidValid).
-//     * Возвращает реально добавленное количество.
-     
-    public int fillInternal(Fluid fluid, int amount) {
-        if (amount <= 0 || fluid == Fluids.EMPTY) return 0;
-        FluidStack stack = new FluidStack(fluid, amount);
-        return fill(stack, FluidAction.EXECUTE);
+    @Override
+    public int fillMb(Fluid fluid, int amount, boolean simulate) {
+        if (amount <= 0 || fluid == null || fluid == Fluids.EMPTY) return 0;
+        return tank.fill(new net.minecraftforge.fluids.FluidStack(fluid, amount),
+                simulate ? net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE
+                         : net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
     }
 
-
-//     * Слить amount мБ (любой жидкости из танка).
-//     * Возвращает реально слитое количество.
-     
-    public int drainInternal(int amount) {
+    @Override
+    public int drainMb(int amount, boolean simulate) {
         if (amount <= 0) return 0;
-        FluidStack drained = drain(amount, FluidAction.EXECUTE);
-        return drained.getAmount();
+        return tank.drain(amount,
+                simulate ? net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE
+                         : net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE).getAmount();
     }
 
-//     NBT: сохранить.
+    @Override
+    public void setFluid(Fluid fluid, int amount) {
+        cachedFluidStack = null;
+        tank.setFluid(fluid == null || fluid == Fluids.EMPTY
+                ? net.minecraftforge.fluids.FluidStack.EMPTY
+                : new net.minecraftforge.fluids.FluidStack(fluid, amount));
+    }
+
+    @Override
+    public void setCapacityMb(int cap) { tank.setCapacity(cap); }
+
+    /**
+     * Возвращает LazyOptional<IFluidHandler> (Forge) или IFluidHandler (NeoForge).
+     */
+    @Override
+    public Object getCapability() {
+        //? if < 1.21.1 {
+        return lazyCap;
+        //?} else {
+        /*return tank;
+        *///?}
+    }
+
+    // ──────────────── NBT ────────────────
+
     public CompoundTag writeNBT(CompoundTag tag) {
-        writeToNBT(tag);
+        return writeNBT(null, tag);
+    }
+
+    public void readNBT(CompoundTag tag) {
+        readNBT(null, tag);
+    }
+
+    public CompoundTag writeNBT(HolderLookup.Provider provider, CompoundTag tag) {
+        //? if < 1.21.1 {
+        tank.writeToNBT(tag);
+        //?} else {
+        /*net.minecraft.core.HolderLookup.Provider p = provider != null ? provider : PlatformHooks.bestEffortProvider();
+        tank.writeToNBT(p != null ? p : net.minecraft.core.RegistryAccess.EMPTY, tag);
+        *///?}
         if (conformedFluid != Fluids.EMPTY) {
             net.minecraft.resources.ResourceLocation loc = net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(conformedFluid);
             if (loc != null) tag.putString("ConformedFluid", loc.toString());
@@ -110,9 +157,14 @@ public class ModFluidTank extends FluidTank {
         return tag;
     }
 
-//    NBT: загрузить.
-    public void readNBT(CompoundTag tag) {
-        readFromNBT(tag);
+    public void readNBT(HolderLookup.Provider provider, CompoundTag tag) {
+        //? if < 1.21.1 {
+        tank.readFromNBT(tag);
+        //?} else {
+        /*net.minecraft.core.HolderLookup.Provider p = provider != null ? provider : PlatformHooks.bestEffortProvider();
+        tank.readFromNBT(p != null ? p : net.minecraft.core.RegistryAccess.EMPTY, tag);
+        *///?}
+        cachedFluidStack = null;
         if (tag.contains("ConformedFluid")) {
             Fluid f = net.minecraft.core.registries.BuiltInRegistries.FLUID.get(net.minecraft.resources.ResourceLocation.tryParse(tag.getString("ConformedFluid")));
             conformedFluid = f != null ? f : Fluids.EMPTY;
@@ -120,187 +172,42 @@ public class ModFluidTank extends FluidTank {
             conformedFluid = Fluids.EMPTY;
         }
     }
-}
-//?}
 
-//? if fabric {
-/*import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleVariantStorage;
-import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+    // ──────────────── МЕТОДЫ ОБРАТНОЙ СОВМЕСТИМОСТИ ────────────────
 
-/^*
- * На Fabric ModFluidTank — обёртка над SingleVariantStorage<FluidVariant>.
- *
- * Единицы: Fabric Transfer API использует «droplets» (1 мБ = 81 droplets).
- * Все публичные методы принимают/возвращают миллибакеты (int/long) для
- * совместимости с логикой машин, написанной под Forge mB.
- ^/
-@SuppressWarnings("UnstableApiUsage")
-public abstract class ModFluidTank {
-
-    public static final long DROPLETS_PER_MB = 81L;
-
-    private final long capacityDroplets;
-    private Fluid conformedFluid = Fluids.EMPTY;
-
-    private final SingleVariantStorage<FluidVariant> storage;
-
-    public ModFluidTank(int capacityMb) {
-        this.capacityDroplets = (long) capacityMb * DROPLETS_PER_MB;
-
-        this.storage = new SingleVariantStorage<>() {
-            @Override
-            protected FluidVariant getBlankVariant() {
-                return FluidVariant.blank();
-            }
-
-            @Override
-            protected long getCapacity(FluidVariant variant) {
-                return capacityDroplets;
-            }
-
-            @Override
-            protected boolean canInsert(FluidVariant variant) {
-                return ModFluidTank.this.isFluidValid(variant.getFluid());
-            }
-
-            @Override
-            protected void onFinalCommit() {
-                ModFluidTank.this.onContentsChanged();
-            }
-        };
-    }
-
-    public boolean isFluidValid(Fluid fluid) {
-        return true;
-    }
-
-    protected void onContentsChanged() {}
-
-    // ──────────────── Conform (порт 1.7.10 FluidTank.conform) ────────────────
-
-    public void conform(Fluid type) {
-        if (type == null) type = Fluids.EMPTY;
-        Fluid stored = getStoredFluid();
-        if (stored != type && !isEmpty()) {
-            drainMb(getFluidAmountMb());
-        }
-        this.conformedFluid = type;
-    }
-
-    public void resetTank() {
-        if (!isEmpty()) {
-            drainMb(getFluidAmountMb());
-        }
-        this.conformedFluid = Fluids.EMPTY;
-    }
-
-    @NotNull
-    public Fluid getConfiguredFluid() {
-        Fluid stored = getStoredFluid();
-        return stored != Fluids.EMPTY ? stored : conformedFluid;
-    }
-
-    // ──────────────── Fill ────────────────
-
-    public int fillMb(Fluid fluid, int amountMb) {
-        if (amountMb <= 0 || fluid == Fluids.EMPTY) return 0;
-        if (!isFluidValid(fluid)) return 0;
-
-        FluidVariant variant = FluidVariant.of(fluid);
-        long droplets = (long) amountMb * DROPLETS_PER_MB;
-
-        try (Transaction tx = Transaction.openOuter()) {
-            long inserted = storage.insert(variant, droplets, tx);
-            tx.commit();
-            return (int) (inserted / DROPLETS_PER_MB);
-        }
-    }
-
-    // ──────────────── Drain ────────────────
-
-    public int drainMb(int amountMb) {
-        if (amountMb <= 0) return 0;
-
-        long droplets = (long) amountMb * DROPLETS_PER_MB;
-
-        try (Transaction tx = Transaction.openOuter()) {
-            long extracted = storage.extract(storage.getResource(), droplets, tx);
-            tx.commit();
-            return (int) (extracted / DROPLETS_PER_MB);
-        }
-    }
-
-    // ──────────────── State ────────────────
-
-    @NotNull
-    public Fluid getStoredFluid() {
-        FluidVariant variant = storage.getResource();
-        return variant.isBlank() ? Fluids.EMPTY : variant.getFluid();
-    }
-
-    public int getFluidAmountMb() {
-        return (int) (storage.getAmount() / DROPLETS_PER_MB);
-    }
-
-    public int getCapacityMb() {
-        return (int) (capacityDroplets / DROPLETS_PER_MB);
-    }
-
-    public int getSpaceMb() {
-        return getCapacityMb() - getFluidAmountMb();
-    }
-
-    public boolean isEmpty() {
-        return storage.getAmount() == 0;
-    }
-
-    public SingleVariantStorage<FluidVariant> getStorage() {
-        return storage;
-    }
-
-    // ──────────────── NBT ────────────────
-
-    public CompoundTag writeNBT(CompoundTag tag) {
-        FluidVariant variant = storage.getResource();
-        if (!variant.isBlank()) {
-            tag.merge(variant.toNbt());
-            tag.putLong("Amount", storage.getAmount());
-        }
-        if (conformedFluid != Fluids.EMPTY) {
-            net.minecraft.resources.ResourceLocation loc = net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(conformedFluid);
-            if (loc != null) tag.putString("ConformedFluid", loc.toString());
-        }
+    public CompoundTag writeToNBT(CompoundTag tag, String key) {
+        CompoundTag subTag = new CompoundTag();
+        this.writeNBT(subTag);
+        tag.put(key, subTag);
         return tag;
     }
 
-    public void readNBT(CompoundTag tag) {
-        try (Transaction tx = Transaction.openOuter()) {
-            // Перезаписываем содержимое, иначе при повторных sync/load будет накапливаться amount.
-            FluidVariant cur = storage.getResource();
-            long curAmt = storage.getAmount();
-            if (!cur.isBlank() && curAmt > 0) {
-                storage.extract(cur, curAmt, tx);
-            }
-
-            // FluidVariant в Fabric сериализуется как минимум с ключом "fluid".
-            // В некоторых окружениях/старых данных мог встречаться "id" — поддержим оба варианта.
-            if (tag.contains("fluid") || tag.contains("id")) {
-                FluidVariant variant = FluidVariant.fromNbt(tag);
-                long amount = tag.getLong("Amount");
-                if (!variant.isBlank() && amount > 0) {
-                    storage.insert(variant, amount, tx);
-                }
-            }
-            tx.commit();
-        }
-        if (tag.contains("ConformedFluid")) {
-            Fluid f = net.minecraft.core.registries.BuiltInRegistries.FLUID.get(
-                    net.minecraft.resources.ResourceLocation.tryParse(tag.getString("ConformedFluid")));
-            conformedFluid = f != null ? f : Fluids.EMPTY;
-        } else {
-            conformedFluid = Fluids.EMPTY;
+    public void readFromNBT(CompoundTag tag, String key) {
+        if (tag.contains(key)) {
+            this.readNBT(tag.getCompound(key));
         }
     }
+
+    /**
+     * Architectury-стек. Кэшируется: аллокация только при первом обращении после
+     * изменения содержимого (fill/drain/setFluid/readNBT), а не на каждый вызов.
+     */
+    public dev.architectury.fluid.FluidStack getFluid() {
+        if (cachedFluidStack != null) return cachedFluidStack;
+        Fluid f = getStoredFluid();
+        if (f == null || f == Fluids.EMPTY) {
+            // Пустой стек — константа, кэшировать нечего.
+            return dev.architectury.fluid.FluidStack.empty();
+        }
+        dev.architectury.fluid.FluidStack stack = dev.architectury.fluid.FluidStack.create(f, getFluidAmountMb());
+        cachedFluidStack = stack;
+        return stack;
+    }
+
+    /**
+     * Этот класс и есть платформенный бэкенд (слои схлопнуты).
+     */
+    public IPlatformFluidHandler getBackend() {
+        return this;
+    }
 }
-*///?}

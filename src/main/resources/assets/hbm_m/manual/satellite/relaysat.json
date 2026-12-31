@@ -1,0 +1,15 @@
+{
+	"name": "RoR Relay Satellite",
+	"icon": [
+		"hbm:item.satellite",
+		1,
+		8
+	],
+	"trigger": [
+		[
+			"hbm:item.satellite",
+			1,
+			8
+		]
+	]
+}

@@ -5,7 +5,6 @@ import java.util.List;
 import com.hbm_m.main.MainRegistry;
 import com.hbm_m.network.ModPacketHandler;
 import com.hbm_m.network.packets.PowerArmorDashPacket;
-import com.hbm_m.platform.PlayerPersistentData;
 import com.hbm_m.sound.ModSounds;
 
 import dev.architectury.event.events.common.TickEvent;
@@ -30,15 +29,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import com.hbm_m.platform.MobHooks;
 
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 //? if forge {
 import com.hbm_m.powerarmor.resist.DamageResistanceHandler;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 //?}
 
@@ -46,13 +46,16 @@ import net.minecraftforge.fml.common.Mod;
  * Combined handler for Power Armor events.
  * Includes: Damage (DT/DR), Movement (Step/Dash), and Hard Landing logic.
  * 
- * УНИФИЦИРОВАННАЯ СИСТЕМА РЕЗИСТОВ:
- * - Используется ТОЛЬКО DamageResistanceHandler для всех расчетов
- * - Ванильная защита отключена через getDefense() = 0
- * - Все расчеты через централизованную систему DT+DR
+ * УНИФИЦИРОВАННАЯ СИСТЕМА РЕЗИСТОВ (паритет с 1.7.10):
+ * - Централизованная система DT+DR через DamageResistanceHandler (до ванильной брони)
+ * - Плоская ванильная формула брони 1.7.10 amount * (25 - armor) / 25 через DamageResistanceHandler.apply1710ArmorParity (без миксинов)
+ * - Все расчеты соответствуют поведению оригинального HBM-NTM 1.7.10
  */
 //? if forge {
 @Mod.EventBusSubscriber(modid = MainRegistry.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)//?}
+//? if neoforge {
+/*@net.neoforged.fml.common.EventBusSubscriber(modid = MainRegistry.MOD_ID)
+*///?}
 public final class PowerArmorHandlers {
 
     private static final String TAG_DASH_COOLDOWN = "hbm_power_armor_dash_cooldown";
@@ -98,43 +101,7 @@ public final class PowerArmorHandlers {
         }
         
         // ========== NORMAL DAMAGE HANDLING ==========
-        if (!ModArmorFSB.hasFSBArmor(player)) return;
-        ItemStack chestStack = player.getItemBySlot(EquipmentSlot.CHEST);
-        if (!(chestStack.getItem() instanceof ModPowerArmorItem)) return;
-        
-        // Рассчитываем урон через систему DT/DR
-        float calculatedDamage = DamageResistanceHandler.calculateDamage(
-            player,
-            event.getSource(),
-            event.getAmount(),
-            0F, // pierceDT (временно 0, система подготовлена для будущего использования)
-            0F  // pierceDR
-        );
-        
-        if (calculatedDamage < event.getAmount()) {
-            // Пишем в "персистентные" данные игрока, чтобы прочитать на LOWEST фазе.
-            CompoundTag data = PlayerPersistentData.get(player);
-            data.putFloat("hbm_power_armor_damage", calculatedDamage);
-        }
-    }
-    //?}
-
-    /**
-     * LOWEST priority - применяем наш урон ПОСЛЕ всей ванильной обработки
-     */
-    //? if forge {
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onLivingHurt(LivingHurtEvent event) {
-        if (!(event.getEntity() instanceof Player player)) return;
-        if (player.level().isClientSide) return;
-        if (player.getAbilities().instabuild || player.isSpectator()) return;
-        
-        CompoundTag data = PlayerPersistentData.get(player);
-        if (data.contains("hbm_power_armor_damage")) {
-            float calculated = data.getFloat("hbm_power_armor_damage");
-            event.setAmount(calculated);
-            data.remove("hbm_power_armor_damage");
-        }
+        // DT/DR is already applied uniformly by HbmForgeEvents.onEntityDamagedResistance (DamageResistanceHandler)
     }
     //?}
 
@@ -143,26 +110,58 @@ public final class PowerArmorHandlers {
     private static void onPlayerTickPre(Player player) {
         if (player.level().isClientSide()) return;
 
-        CompoundTag tag = PlayerPersistentData.get(player);
+        CompoundTag tag = MobHooks.getPersistentData(player);
         int cooldown = tag.getInt(TAG_DASH_COOLDOWN);
         if (cooldown > 0) {
             tag.putInt(TAG_DASH_COOLDOWN, cooldown - 1);
         }
 
-        if (!ModPowerArmorItem.hasFSBArmor(player)) {
-            if (player.maxUpStep() > 0.6F) {
-                player.setMaxUpStep(0.6F);
+        if (!ModArmorFSB.hasFSBArmor(player)) {
+            if (tag.getBoolean("hbm_step_boosted")) {
+                tag.putBoolean("hbm_step_boosted", false);
+                //? if < 1.21.1 {
+                if (player.maxUpStep() > 0.6F) {
+                    player.setMaxUpStep(0.6F);
+                }
+                //?} else {
+                /*var attr = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT);
+                if (attr != null && attr.getBaseValue() > 0.6) {
+                    attr.setBaseValue(0.6);
+                }
+                *///?}
             }
             return;
         }
 
         var chestplate = player.getItemBySlot(EquipmentSlot.CHEST);
-        if (!(chestplate.getItem() instanceof ModPowerArmorItem armorItem)) return;
+        if (!(chestplate.getItem() instanceof ModArmorFSB fsb)) return;
 
-        var specs = armorItem.getSpecs();
-        float stepHeight = specs.stepHeight;
+        float stepHeight = fsb.stepSize;
+        if (chestplate.getItem() instanceof ModPowerArmorItem armorItem && armorItem.getSpecs().stepHeight > stepHeight) {
+            stepHeight = armorItem.getSpecs().stepHeight;
+        }
         if (stepHeight > 0) {
+            tag.putBoolean("hbm_step_boosted", true);
+            //? if < 1.21.1 {
             player.setMaxUpStep(Math.max(0.6F, stepHeight));
+            //?} else {
+            /*var attr = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT);
+            if (attr != null) {
+                attr.setBaseValue(Math.max(0.6, stepHeight));
+            }
+            *///?}
+        } else if (tag.getBoolean("hbm_step_boosted")) {
+            tag.putBoolean("hbm_step_boosted", false);
+            //? if < 1.21.1 {
+            if (player.maxUpStep() > 0.6F) {
+                player.setMaxUpStep(0.6F);
+            }
+            //?} else {
+            /*var attr = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT);
+            if (attr != null && attr.getBaseValue() > 0.6) {
+                attr.setBaseValue(0.6);
+            }
+            *///?}
         }
     }
 
@@ -185,7 +184,7 @@ public final class PowerArmorHandlers {
         if (specs.dashCount <= 0) return;
         
         // Проверка кулдауна
-        CompoundTag tag = PlayerPersistentData.get(player);
+        CompoundTag tag = MobHooks.getPersistentData(player);
         int cooldown = tag.getInt(TAG_DASH_COOLDOWN);
         if (cooldown > 0) return;
         
@@ -201,7 +200,10 @@ public final class PowerArmorHandlers {
         double dashSpeed = 1.5 + (specs.dashCount * 0.5);
         Vec3 dashVelocity = lookDirection.scale(dashSpeed);
         player.setDeltaMovement(dashVelocity.x, Math.max(dashVelocity.y, 0.2), dashVelocity.z);
-        
+        // Movement is client-authoritative: without hurtMarked the server never sends
+        // ClientboundSetEntityMotionPacket to the owner and the impulse is overwritten.
+        player.hurtMarked = true;
+
         // Установка кулдауна
         tag.putInt(TAG_DASH_COOLDOWN, DASH_COOLDOWN_TICKS);
         
@@ -226,24 +228,17 @@ public final class PowerArmorHandlers {
     private static final String TAG_SMASH_FALLDIST = "hbm_smash_falldist";
     
     private static final TagKey<net.minecraft.world.level.block.Block> HBM_HARDLANDING_BREAKABLE =
-            //? if fabric && < 1.21.1 {
-            /*TagKey.create(Registries.BLOCK, new ResourceLocation(MainRegistry.MOD_ID, "hardlanding_breakable"));
-            *///?} else {
                         TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "hardlanding_breakable"));
-            //?}
 
 
     private static void handleHardLanding(ServerPlayer player) {
         if (player.isSpectator()) return;
-        if (!ModArmorFSB.hasFSBArmorIgnoreCharge(player)) return;
+        if (!ModArmorFSB.hasFSBArmor(player)) return;
         
         ItemStack chestStack = player.getItemBySlot(EquipmentSlot.CHEST);
-        if (!(chestStack.getItem() instanceof ModPowerArmorItem armorItem)) return;
+        if (!(chestStack.getItem() instanceof ModArmorFSB fsb) || !fsb.hardLanding) return;
         
-        PowerArmorSpecs specs = armorItem.getSpecs();
-        if (!specs.hasHardLanding) return;
-        
-        CompoundTag tag = PlayerPersistentData.get(player);
+        CompoundTag tag = MobHooks.getPersistentData(player);
         boolean onGround = player.onGround();
         boolean wasInAir = tag.getBoolean(TAG_WAS_IN_AIR);
         boolean smashingSoft = tag.getBoolean(TAG_SMASHING_SOFT);
@@ -288,11 +283,12 @@ public final class PowerArmorHandlers {
             BlockPos belowPos = player.blockPosition().below();
             BlockState belowState = level.getBlockState(belowPos);
             if (belowState.isAir() || !belowState.getFluidState().isEmpty()) return;
-            
-            var sound = fallDist > MACE_HEAVY_FALL
-                    ? ModSounds.MACE_SMASH_GROUND_HEAVY.get()
-                    : ModSounds.MACE_SMASH_GROUND.get();
-            level.playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, 1.0F, 1.0F);
+
+            var smashSound = fallDist >= HBM_AOE_MIN_FALL
+                    ? com.hbm_m.sound.ModSounds.MACE_SMASH_GROUND_HEAVY.get()
+                    : com.hbm_m.sound.ModSounds.MACE_SMASH_GROUND.get();
+            level.playSound(null, player.getX(), player.getY(), player.getZ(), smashSound,
+                    net.minecraft.sounds.SoundSource.PLAYERS, fallDist >= HBM_AOE_MIN_FALL ? 1.0F : 0.85F, 1.0F);
             
             Vec3 centerPos = belowPos.getCenter();
             int count = (int) Mth.clamp(50.0F * fallDist, 0.0F, 200.0F);
@@ -310,15 +306,13 @@ public final class PowerArmorHandlers {
                 );
             }
             
-            if (fallDist < HBM_AOE_MIN_FALL) return;
-            applyHardLandingAOE(level, player);
             return;
         }
         
         // === Обычный трекинг падения ===
         if (!onGround) {
             float prevMax = tag.getFloat(TAG_MAX_FALL);
-            float cur = player.fallDistance;
+            float cur = (float) player.fallDistance;
             if (cur > prevMax) tag.putFloat(TAG_MAX_FALL, cur);
             tag.putBoolean(TAG_WAS_IN_AIR, true);
             return;
@@ -350,12 +344,13 @@ public final class PowerArmorHandlers {
         // Обычная "жёсткая посадка" на твёрдый блок
         if (belowState.isAir() || !belowState.getFluidState().isEmpty()) return;
 
-        PlayerPersistentData.get(player).putBoolean("hbm_hard_landing_occured", true);
-        
-        var sound = fallDist > MACE_HEAVY_FALL
-                ? ModSounds.MACE_SMASH_GROUND_HEAVY.get()
-                : ModSounds.MACE_SMASH_GROUND.get();
-        level.playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, 1.0F, 1.0F);
+        var smashSound = fallDist >= HBM_AOE_MIN_FALL
+                ? com.hbm_m.sound.ModSounds.MACE_SMASH_GROUND_HEAVY.get()
+                : com.hbm_m.sound.ModSounds.MACE_SMASH_GROUND.get();
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), smashSound,
+                net.minecraft.sounds.SoundSource.PLAYERS, fallDist >= HBM_AOE_MIN_FALL ? 1.0F : 0.85F, 1.0F);
+
+        MobHooks.getPersistentData(player).putBoolean("hbm_hard_landing_occured", true);
         
         Vec3 centerPos = belowPos.getCenter();
         int count = (int) Mth.clamp(50.0F * fallDist, 0.0F, 200.0F);
@@ -374,59 +369,30 @@ public final class PowerArmorHandlers {
         }
         
         if (fallDist < HBM_AOE_MIN_FALL) return;
-        applyHardLandingAOE(level, player);
-        PlayerPersistentData.get(player).putBoolean("hbm_hard_landing_occured", true);
+        MobHooks.getPersistentData(player).putBoolean("hbm_hard_landing_occured", true);
     }
 
-    /**
-     * Hard Landing: полная защита от урона падения (перк сета с hasHardLanding).
-     * LivingFallEvent срабатывает после travel(), до causeFallDamage().
-     */
-    //? if forge {
-    @SubscribeEvent
-    public static void onLivingFall(LivingFallEvent event) {
+    // ============ NeoForge: the same three handlers ============
+    // On 1.21.1 LivingAttackEvent became LivingIncomingDamageEvent and LivingHurtEvent became
+    // LivingDamageEvent.Pre. Without this branch the whole DT/DR system, arrow deflection and fall
+    // immunity were dead: register() only hooks the ticks, and the forge handlers do not compile.
+    //? if neoforge {
+    /*@net.minecraftforge.eventbus.api.SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
+    public static void onIncomingDamage(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         if (player.level().isClientSide) return;
-        if (player.isSpectator()) return;
-        if (player.isFallFlying()) return;
-        if (!ModArmorFSB.hasFSBArmorIgnoreCharge(player)) return;
+        if (player.getAbilities().instabuild || player.isSpectator()) return;
 
-        ItemStack chestStack = player.getItemBySlot(EquipmentSlot.CHEST);
-        if (!(chestStack.getItem() instanceof ModPowerArmorItem armorItem)) return;
-        if (!armorItem.getSpecs().hasHardLanding) return;
-
-        event.setDistance(0.0F);
-        event.setDamageMultiplier(0.0F);
-        event.setCanceled(true);
-    }
-    //?}
-
-    private static void applyHardLandingAOE(ServerLevel level, Player player) {
-        AABB box = player.getBoundingBox().inflate(HBM_RADIUS, 0.0D, HBM_RADIUS);
-        List<Entity> entities = level.getEntities(player, box);
-        
-        for (Entity e : entities) {
-            if (e == player || e instanceof ItemEntity || !(e instanceof LivingEntity le)) continue;
-            
-            Vec3 delta = e.position().subtract(player.position());
-            double d = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
-            if (d >= HBM_RADIUS || d <= 1.0E-6) continue;
-            
-            double intensity = (HBM_RADIUS - d);
-            double nx = delta.x / d;
-            double nz = delta.z / d;
-            
-            e.setDeltaMovement(
-                    e.getDeltaMovement().x + nx * intensity * 2.0,
-                    e.getDeltaMovement().y + 0.1D * intensity,
-                    e.getDeltaMovement().z + nz * intensity * 2.0
-            );
-            e.hurtMarked = true;
-            
-            float damage = (float) (intensity * 10.0);
-            le.hurt(com.hbm_m.damagesource.ModDamageSources.hardlandingSmash(player), damage);
+        if (com.hbm_m.powerarmor.resist.DamageResistanceHandler.shouldDeflectProjectile(player, event.getSource())) {
+            event.setCanceled(true);
+            Entity projectile = event.getSource().getDirectEntity();
+            if (projectile instanceof net.minecraft.world.entity.projectile.Projectile proj) {
+                proj.setDeltaMovement(proj.getDeltaMovement().scale(-0.5));
+                proj.hurtMarked = true;
+            }
         }
     }
+    *///?}
 
     private static boolean isSoftBreakableForHardLanding(ServerLevel level, BlockPos pos, BlockState state) {
         if (state.isAir()) return false;

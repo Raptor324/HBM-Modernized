@@ -1,0 +1,16 @@
+{
+	"name": "Polymer",
+	"icon": [
+		"hbm:item.ingot_polymer",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_polymer"
+		],
+		[
+			"hbm:item.powder_polymer"
+		]
+	]
+}

@@ -1,0 +1,16 @@
+{
+	"name": "Deuterium Extractor",
+	"icon": [
+		"hbm:tile.machine_deuterium_extractor",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_deuterium_extractor"
+		],
+		[
+			"hbm:tile.machine_deuterium_tower"
+		]
+	]
+}

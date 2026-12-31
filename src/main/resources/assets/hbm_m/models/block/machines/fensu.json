@@ -5,7 +5,7 @@
 	"loader": "forge:composite",
 	"children": {
 		"fensu_model": {
-			"loader": "forge:obj",
+			"loader": "hbm_m:nmesh_obj",
 			"model": "hbm_m:models/block/machines/fensu.obj",
 			"flip_v": true,
 			"render_type": "minecraft:cutout",
@@ -96,23 +96,7 @@
 				0.176
 			]
 		},
-		"gui": {
-			"rotation": [
-				30,
-				225,
-				0
-			],
-			"translation": [
-				0.0,
-				-4.75,
-				0.0
-			],
-			"scale": [
-				0.192,
-				0.192,
-				0.192
-			]
-		},
+		"gui": {"rotation": [30.0, -45.0, 0.0], "translation": [0.0, -2.65, -0.375], "scale": [0.1563, 0.1563, 0.1563]},
 		"head": {
 			"rotation": [
 				0,

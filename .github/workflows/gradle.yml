@@ -15,16 +15,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up build toolchains
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: |
+            17
+            25
+            21
           distribution: 'temurin'
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: '8.7'
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
@@ -33,11 +34,8 @@ jobs:
         id: get_version
         run: echo "version=${GITHUB_REF_NAME#v}" >> $GITHUB_OUTPUT
 
-      - name: Set active stonecutter project
-        run: ./gradlew "Set active project to 1.20.1-forge" -q --console=plain --warning-mode=none
-
       - name: Generate Data with Gradle
-        run: ./gradlew :1.20.1-forge:runData -Pmod.version=${{ steps.get_version.outputs.version }} -q --console=plain --warning-mode=none
+        run: ./gradlew :1.20.1-forge:runData -PnoClientMods -Pmod.version=${{ steps.get_version.outputs.version }} -q --console=plain --warning-mode=none
 
       - name: Build Forge 1.20.1
         run: ./gradlew :1.20.1-forge:build -Pmod.version=${{ steps.get_version.outputs.version }} -q --console=plain --warning-mode=none

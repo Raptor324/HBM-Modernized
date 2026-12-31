@@ -116,7 +116,63 @@ public class MachineZirnoxDestroyedBlock extends BaseEntityBlock implements IMul
         super.onPlace(state, level, pos, oldState, isMoving);
         if (!state.is(oldState.getBlock()) && !level.isClientSide()) {
             getStructureHelper().placeStructure(level, pos, state.getValue(FACING), this);
+
+            // audit10: 1:1 ZirnoxDestroyed.onBlockAdded - in the original for every cell (core and dummies)
+            if (level instanceof net.minecraft.server.level.ServerLevel server) {
+                for (BlockPos p : allCells(pos, state)) {
+                    if (level.random.nextInt(4) == 0) {
+                        net.minecraft.nbt.CompoundTag data = new net.minecraft.nbt.CompoundTag();
+                        data.putString("type", "rbmkflame");
+                        data.putInt("maxAge", 90);
+                        com.hbm_m.particle.helper.IParticleCreator.sendPacket(server, p.getX() + 0.25 + level.random.nextDouble() * 0.5, p.getY() + 1.75, p.getZ() + 0.25 + level.random.nextDouble() * 0.5, 75, data);
+                        level.playSound(null, p.getX() + 0.5F, p.getY() + 0.5, p.getZ() + 0.5, net.minecraft.sounds.SoundEvents.FIRE_AMBIENT, net.minecraft.sounds.SoundSource.BLOCKS,
+                                1.0F + level.random.nextFloat(), level.random.nextFloat() * 0.7F + 0.3F);
+                    }
+                }
+                level.scheduleTick(pos, this, tickRate(level));
+            }
         }
+    }
+
+    /** Core and all part cells - in the original all cells of BlockDummyable tick individually. */
+    private java.util.List<BlockPos> allCells(BlockPos pos, BlockState state) {
+        java.util.List<BlockPos> cells = new java.util.ArrayList<>();
+        cells.add(pos);
+        cells.addAll(getStructureHelper().getAllPartPositions(pos, state.getValue(FACING)));
+        return cells;
+    }
+
+    /** Original {@code tickRate}: 100 + rand(20). */
+    private int tickRate(Level level) {
+        return 100 + level.random.nextInt(20);
+    }
+
+    /**
+     * audit10: 1:1 {@code ZirnoxDestroyed.updateTick} per cell: above air with 1/10 (rolled twice) meltdown gas,
+     * under foam with 1/25 the core fire is extinguished.
+     */
+    @Override
+    public void tick(BlockState state, net.minecraft.server.level.ServerLevel world, BlockPos pos, net.minecraft.util.RandomSource rand) {
+        for (BlockPos p : allCells(pos, state)) {
+            BlockPos up = p.above();
+            BlockState above = world.getBlockState(up);
+
+            if (above.isAir()) {
+                if (rand.nextInt(10) == 0)
+                    world.setBlock(up, ModBlocks.GAS_MELTDOWN.get().defaultBlockState(), 3);
+
+            } else if (above.is(ModBlocks.FOAM_LAYER.get()) || above.is(ModBlocks.BLOCK_FOAM.get())) {
+                if (rand.nextInt(25) == 0) {
+                    if (world.getBlockEntity(pos) instanceof MachineZirnoxDestroyedBlockEntity te)
+                        te.onFire = false;
+                }
+            }
+
+            if (rand.nextInt(10) == 0 && world.getBlockState(up).isAir())
+                world.setBlock(up, ModBlocks.GAS_MELTDOWN.get().defaultBlockState(), 3);
+        }
+
+        world.scheduleTick(pos, this, tickRate(world));
     }
 
     @Override
@@ -127,8 +183,19 @@ public class MachineZirnoxDestroyedBlock extends BaseEntityBlock implements IMul
         super.onRemove(state, level, pos, newState, isMoving);
     }
 
+    //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return hbmOnUse(state, level, pos, player, hand, hit);
+    }
+    //?} else {
+    /*@Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        return hbmOnUse(state, level, pos, player, InteractionHand.MAIN_HAND, hit);
+    }
+    *///?}
+
+    private InteractionResult hbmOnUse(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         return InteractionResult.PASS;
     }
 
@@ -136,7 +203,7 @@ public class MachineZirnoxDestroyedBlock extends BaseEntityBlock implements IMul
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         MultiblockStructureHelper helper = getStructureHelper();
         if (helper != null) {
-            return helper.generateShapeFromParts(state.getValue(FACING));
+            return helper.getControllerCellShape(state.getValue(FACING)); // w16b: core cell only; outline of the whole machine: MultiblockOutlineForge
         }
         return Shapes.block();
     }
@@ -169,4 +236,13 @@ public class MachineZirnoxDestroyedBlock extends BaseEntityBlock implements IMul
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);
     }
+
+    //? if >1.20.1 {
+    /*public static final com.mojang.serialization.MapCodec<MachineZirnoxDestroyedBlock> CODEC = simpleCodec(MachineZirnoxDestroyedBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.BaseEntityBlock> codec() {
+        return CODEC;
+    }
+    *///?}
 }

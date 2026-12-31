@@ -1,4 +1,5 @@
 package com.hbm_m.inventory.gui;
+import com.hbm_m.client.GuiCompat;
 
 
 import java.util.ArrayList;
@@ -31,23 +32,15 @@ import net.minecraft.world.level.material.Fluids;
  * GUI for selecting primary/secondary fluid in the fluid identifier.
  * LMB: set primary. RMB: set secondary.
  */
-//? if forge {
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-/*@OnlyIn(Dist.CLIENT)
-*///?}
-//? if fabric {
-/*import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-@Environment(EnvType.CLIENT)*///?}
+//? if forge {
+@OnlyIn(Dist.CLIENT)
+//?}
 public class GUIFluidIdentifier extends Screen {
 
     private static final ResourceLocation TEXTURE =
-            //? if fabric && < 1.21.1 {
-            /*new ResourceLocation(RefStrings.MODID, "textures/gui/gui_fluid.png");
-            *///?} else {
                         ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/gui_fluid.png");
-            //?}
 
 
     private static final int X_SIZE = 176;
@@ -108,7 +101,7 @@ public class GUIFluidIdentifier extends Screen {
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(guiGraphics);
+        GuiCompat.renderBackground(this, guiGraphics, mouseX, mouseY, partialTick);
         guiGraphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
         guiGraphics.blit(TEXTURE, guiLeft, guiTop, 0, 0, X_SIZE, Y_SIZE);
 
@@ -171,7 +164,7 @@ public class GUIFluidIdentifier extends Screen {
             }
         }
 
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
+        GuiCompat.renderWidgetsOnly(this, guiGraphics, mouseX, mouseY, partialTick);
     }
 
     @Override

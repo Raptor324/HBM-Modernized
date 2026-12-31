@@ -1,0 +1,16 @@
+{
+	"name": "Desh",
+	"icon": [
+		"hbm:item.ingot_desh",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_desh"
+		],
+		[
+			"hbm:item.powder_desh"
+		]
+	]
+}

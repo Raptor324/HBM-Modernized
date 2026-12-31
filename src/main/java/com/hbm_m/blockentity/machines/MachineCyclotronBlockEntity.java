@@ -1,5 +1,7 @@
 package com.hbm_m.blockentity.machines;
 
+import com.hbm_m.platform.PlatformHooks;
+
 import java.util.Map;
 
 import com.hbm_m.api.fluids.IFluidStandardTransceiverMK2;
@@ -9,21 +11,26 @@ import com.hbm_m.inventory.UpgradeManager;
 import com.hbm_m.inventory.fluid.ModFluids;
 import com.hbm_m.inventory.fluid.tank.FluidTank;
 import com.hbm_m.inventory.menu.MachineCyclotronMenu;
+import com.hbm_m.item.ModItems;
 import com.hbm_m.item.industrial.ItemMachineUpgrade;
 import com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType;
-import com.hbm_m.recipe.CyclotronRecipes;
+import com.hbm_m.platform.recipe.RecipeHooks;
+import com.hbm_m.recipe.CyclotronRecipe;
+import com.hbm_m.recipe.index.CachedRecipeResolver;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
+import com.hbm_m.platform.StackNbt;
 
-public class MachineCyclotronBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2 {
+public class MachineCyclotronBlockEntity extends BaseMachineBlockEntity implements IFluidStandardTransceiverMK2, com.hbm_m.interfaces.IConditionalInvAccess {
 
     public static final long MAX_POWER = 100_000_000L;
     public static final int BASE_CONSUMPTION = 1_000_000;
@@ -55,9 +62,18 @@ public class MachineCyclotronBlockEntity extends BaseMachineBlockEntity implemen
     private final UpgradeManager upgradeManager = new UpgradeManager();
 
     private int progress;
+    /** Legacy 5x5x5 layers already checked (not persisted: once per load). */
+    private boolean legacyCellsChecked;
+
+    /**
+     * Кэш скана рецептов, общий для всех трёх дорожек (CONTRACT 2 — value keying):
+     * подпись строится из фингерпринтов target+input стаков, одинаковые пары дорожек
+     * легитимно шарят закэшированный ответ.
+     */
+    private final CachedRecipeResolver<CyclotronRecipe> recipeResolver = new CachedRecipeResolver<>();
 
     public MachineCyclotronBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.CYCLOTRON_BE.get(), pos, state, INVENTORY_SIZE, MAX_POWER, 5_000_000L);
+        super(ModBlockEntities.CYCLOTRON_BE.get(), pos, state, INVENTORY_SIZE, MAX_POWER, MAX_POWER); // Original IEnergyReceiverMK2: Ladetempo = Speichergroesse
 
         this.tanks = new FluidTank[3];
         this.tanks[TANK_WATER] = new FluidTank(ModFluids.WATER.getSource(), 32_000);
@@ -70,6 +86,9 @@ public class MachineCyclotronBlockEntity extends BaseMachineBlockEntity implemen
             return;
         }
 
+        if (!blockEntity.legacyCellsChecked) {
+            blockEntity.legacyCellsChecked = com.hbm_m.block.machines.MachineCyclotronBlock.removeLegacyCells(level, pos);
+        }
         blockEntity.ensureNetworkInitialized();
         blockEntity.chargeFromBattery();
         blockEntity.upgradeManager.checkSlots(blockEntity.inventory, SLOT_UPGRADE_START, SLOT_UPGRADE_END_EXCLUSIVE - 1, VALID_UPGRADES);
@@ -116,10 +135,19 @@ public class MachineCyclotronBlockEntity extends BaseMachineBlockEntity implemen
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (slot >= SLOT_INPUT_START && slot < SLOT_INPUT_END_EXCLUSIVE) {
-            return CyclotronRecipes.isValidInput(stack);
+            // Рецепты data-driven — валидация по всем CyclotronRecipe через RecipeManager (RecipeHooks).
+            if (stack == null || stack.isEmpty() || level == null) return false;
+            for (CyclotronRecipe r : RecipeHooks.getAllRecipes(level, CyclotronRecipe.Type.INSTANCE)) {
+                if (r.getInput().test(stack)) return true;
+            }
+            return false;
         }
         if (slot >= SLOT_TARGET_START && slot < SLOT_TARGET_END_EXCLUSIVE) {
-            return CyclotronRecipes.isValidTarget(stack);
+            if (stack == null || stack.isEmpty() || level == null) return false;
+            for (CyclotronRecipe r : RecipeHooks.getAllRecipes(level, CyclotronRecipe.Type.INSTANCE)) {
+                if (r.getTarget().test(stack)) return true;
+            }
+            return false;
         }
         if (slot == SLOT_BATTERY) {
             return isCyclotronBatteryCandidate(stack);
@@ -164,12 +192,13 @@ public class MachineCyclotronBlockEntity extends BaseMachineBlockEntity implemen
         for (int lane = 0; lane < 3; lane++) {
             ItemStack input = inventory.getStackInSlot(SLOT_INPUT_START + lane);
             ItemStack target = inventory.getStackInSlot(SLOT_TARGET_START + lane);
-            CyclotronRecipes.Output result = CyclotronRecipes.getOutput(target, input);
-            if (result == null) {
+            // Рецепты data-driven — поиск по двум стекам через RecipeManager (RecipeHooks).
+            CyclotronRecipe recipe = findCyclotronRecipe(target, input);
+            if (recipe == null) {
                 continue;
             }
 
-            ItemStack out = result.output();
+            ItemStack out = recipe.getOutput();
             if (out.isEmpty()) {
                 continue;
             }
@@ -179,7 +208,7 @@ public class MachineCyclotronBlockEntity extends BaseMachineBlockEntity implemen
                 return true;
             }
 
-            if (!ItemStack.isSameItemSameTags(existing, out)) {
+            if (!StackNbt.sameItemSameTags(existing, out)) {
                 continue;
             }
 
@@ -200,12 +229,13 @@ public class MachineCyclotronBlockEntity extends BaseMachineBlockEntity implemen
 
             ItemStack input = inventory.getStackInSlot(inputSlot);
             ItemStack target = inventory.getStackInSlot(targetSlot);
-            CyclotronRecipes.Output result = CyclotronRecipes.getOutput(target, input);
-            if (result == null) {
+            // Рецепты data-driven — поиск по двум стекам через RecipeManager (RecipeHooks).
+            CyclotronRecipe recipe = findCyclotronRecipe(target, input);
+            if (recipe == null) {
                 continue;
             }
 
-            ItemStack out = result.output().copy();
+            ItemStack out = recipe.getOutput();
             if (out.isEmpty()) {
                 continue;
             }
@@ -214,7 +244,7 @@ public class MachineCyclotronBlockEntity extends BaseMachineBlockEntity implemen
             if (existing.isEmpty()) {
                 inventory.setStackInSlot(outputSlot, out);
             } else {
-                if (!ItemStack.isSameItemSameTags(existing, out)) {
+                if (!StackNbt.sameItemSameTags(existing, out)) {
                     continue;
                 }
                 int max = Math.min(existing.getMaxStackSize(), inventory.getSlotLimit(outputSlot));
@@ -227,12 +257,35 @@ public class MachineCyclotronBlockEntity extends BaseMachineBlockEntity implemen
 
             inventory.extractItem(inputSlot, 1, false);
             inventory.extractItem(targetSlot, 1, false);
-            tanks[TANK_AMAT].setFill(tanks[TANK_AMAT].getFill() + result.amatProduced());
+            tanks[TANK_AMAT].setFill(tanks[TANK_AMAT].getFill() + recipe.getAmatProduced());
         }
 
         if (tanks[TANK_AMAT].getFill() > tanks[TANK_AMAT].getMaxFill()) {
             tanks[TANK_AMAT].setFill(tanks[TANK_AMAT].getMaxFill());
         }
+    }
+
+    /**
+     * Линейный поиск {@link CyclotronRecipe} по паре target+input. Замена удалённому
+     * {@code CyclotronRecipes.getOutput(target, input)} — рецепты теперь data-driven (JSON),
+     * источник правды {@code RecipeManager}, доступ кросс-версионный через {@link RecipeHooks}.
+     */
+    private CyclotronRecipe findCyclotronRecipe(ItemStack target, ItemStack input) {
+        if (target == null || input == null || target.isEmpty() || input.isEmpty() || level == null) {
+            return null;
+        }
+        // Рецепты data-driven — поиск по двум стекам через RecipeManager (RecipeHooks),
+        // кэшированный на тик+подпись через CachedRecipeResolver.
+        return recipeResolver.resolve(level, CyclotronRecipe.Type.INSTANCE,
+                CachedRecipeResolver.sign(0L,
+                        StackNbt.fingerprint(target),
+                        StackNbt.fingerprint(input)),
+                (lvl, all) -> {
+                    for (CyclotronRecipe r : all) {
+                        if (r.matches(target, input)) return r;
+                    }
+                    return null;
+                });
     }
 
     private void chargeFromBattery() {
@@ -268,19 +321,51 @@ public class MachineCyclotronBlockEntity extends BaseMachineBlockEntity implemen
         return fromDir != null;
     }
 
+    // ═══ Шутливые «заглушки» (plugs) из оригинала: битовый флаг + шуточные предметы ═══
+
+    /** Битовый флаг установленных заглушек (порт {@code plugs} из TileEntityMachineCyclotron). */    private byte plugs;
+
+    public void setPlug(int index) {
+        this.plugs |= (byte) (1 << index);
+        this.setChanged();
+        if (this.level != null && !this.level.isClientSide) {
+            this.sendUpdateToClient();
+        }
+    }
+
+    public boolean getPlug(int index) {
+        return (this.plugs & (1 << index)) > 0;
+    }
+
+    /**
+     * Предмет-заглушка по индексу (1:1 с оригиналом): порошок белфайра, книга Вагонов,
+     * алмазная кувалда, монета Маскомэна. Устанавливаются ПКМ по блоку циклотрона.
+     */
+    public static Item getItemForPlug(int i) {
+        switch(i) {
+        case 0: return ModItems.POWDER_BALEFIRE.get();
+        case 1: return ModItems.BOOK_OF_.get();
+        case 2: return ModItems.DIAMOND_GAVEL.get();
+        case 3: return ModItems.COIN_MASKMAN.get();
+        }
+        return null;
+    }
+
     @Override
-    protected void saveAdditional(net.minecraft.nbt.CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void writeNbtData(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries);
         tag.putInt("progress", this.progress);
+        tag.putByte("plugs", this.plugs);
         for (int i = 0; i < tanks.length; i++) {
             tanks[i].writeToNBT(tag, "t" + i);
         }
     }
 
     @Override
-    public void load(net.minecraft.nbt.CompoundTag tag) {
-        super.load(tag);
+    protected void readNbtData(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
         this.progress = tag.getInt("progress");
+        this.plugs = tag.getByte("plugs");
         for (int i = 0; i < tanks.length; i++) {
             tanks[i].readFromNBT(tag, "t" + i);
         }
@@ -295,9 +380,41 @@ public class MachineCyclotronBlockEntity extends BaseMachineBlockEntity implemen
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
         BlockState state = getBlockState();
         if (!(state.getBlock() instanceof com.hbm_m.block.machines.MachineCyclotronBlock block)) {
-            return new net.minecraft.world.phys.AABB(worldPosition.offset(-2, 0, -2), worldPosition.offset(3, 4, 3));
+            BlockPos p1 = worldPosition.offset(-2, 0, -2);
+            BlockPos p2 = worldPosition.offset(3, 4, 3);
+            return new net.minecraft.world.phys.AABB(p1.getX(), p1.getY(), p1.getZ(), p2.getX(), p2.getY(), p2.getZ());
         }
         net.minecraft.core.Direction facing = state.getValue(com.hbm_m.block.machines.MachineCyclotronBlock.FACING);
         return block.getStructureHelper().getRenderBoundingBox(worldPosition, facing, 0.0);
+    }
+    // ─── Original IConditionalInvAccess: three port cells per ring side for the three lanes ─────────────────
+
+    /** Original: the three cells on each side expose input/target of lane 0/1/2 plus all outputs; otherwise outputs only. */
+    @Override
+    public net.minecraftforge.items.IItemHandler getConditionalItemHandler(net.minecraft.core.BlockPos part, @org.jetbrains.annotations.Nullable net.minecraft.core.Direction side) {
+        for (net.minecraft.core.Direction dir : new net.minecraft.core.Direction[] {
+                net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.SOUTH,
+                net.minecraft.core.Direction.WEST, net.minecraft.core.Direction.EAST }) {
+            net.minecraft.core.Direction rot = dir.getClockWise(); // ForgeDirection.getRotation(UP)
+            net.minecraft.core.BlockPos mid = worldPosition.relative(dir, 2);
+            net.minecraft.core.BlockPos a = mid.relative(rot), b = mid.relative(rot, -1);
+            if (part.getX() == a.getX() && part.getZ() == a.getZ()) return itemAccess(new int[] {0, 3, 6, 7, 8});
+            if (part.getX() == mid.getX() && part.getZ() == mid.getZ()) return itemAccess(new int[] {1, 4, 6, 7, 8});
+            if (part.getX() == b.getX() && part.getZ() == b.getZ()) return itemAccess(new int[] {2, 5, 6, 7, 8});
+        }
+        return itemAccess(new int[] {6, 7, 8});
+    }
+
+    @Override
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[0]; }
+            @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return false; }
+            @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return false; }
+        };
+    }
+
+    private net.minecraftforge.items.IItemHandler itemAccess(int[] slots) {
+        return com.hbm_m.blockentity.SidedItemAccess.fixed(() -> inventory, slots, (slot, stack) -> slot < SLOT_OUTPUT_START && isItemValidForSlot(slot, stack), (slot, stack) -> slot >= SLOT_OUTPUT_START && slot < SLOT_OUTPUT_END_EXCLUSIVE);
     }
 }

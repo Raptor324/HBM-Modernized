@@ -1,4 +1,5 @@
 package com.hbm_m.inventory.gui;
+import com.hbm_m.client.GuiCompat;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,11 +24,7 @@ import net.minecraft.world.entity.player.Inventory;
 public class GUIBatterySocket extends AbstractContainerScreen<BatterySocketMenu> {
 
     private static final ResourceLocation TEXTURE =
-            //? if fabric && < 1.21.1 {
-            /*new ResourceLocation(RefStrings.MODID, "textures/gui/storage/gui_battery_socket.png");
-            *///?} else {
                         ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "textures/gui/storage/gui_battery_socket.png");
-            //?}
 
 
     public GUIBatterySocket(BatterySocketMenu menu, Inventory inv, Component title) {
@@ -45,7 +42,7 @@ public class GUIBatterySocket extends AbstractContainerScreen<BatterySocketMenu>
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+        GuiCompat.renderBackground(this, graphics, mouseX, mouseY, partialTick);
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
     }
@@ -67,7 +64,12 @@ public class GUIBatterySocket extends AbstractContainerScreen<BatterySocketMenu>
         graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 4210752, false);
     }
 
+    private boolean hasBatteryInserted() {
+        return menu.slots.size() > 36 && menu.slots.get(36).hasItem();
+    }
+
     private void renderEnergyBar(GuiGraphics graphics, int x, int y) {
+        if (!hasBatteryInserted()) return;
         long energy = menu.getEnergy();
         long maxEnergy = menu.getMaxEnergy();
         if (maxEnergy <= 0) return;
@@ -109,7 +111,7 @@ public class GUIBatterySocket extends AbstractContainerScreen<BatterySocketMenu>
     @Override
     protected void renderTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
         super.renderTooltip(graphics, mouseX, mouseY);
-        if (isMouseOver(mouseX, mouseY, 62, 69 - 52, 34, 52)) {
+        if (hasBatteryInserted() && isMouseOver(mouseX, mouseY, 62, 69 - 52, 34, 52)) {
             List<Component> tooltip = new ArrayList<>();
             long energy = menu.getEnergy();
             long maxEnergy = menu.getMaxEnergy();
@@ -123,7 +125,9 @@ public class GUIBatterySocket extends AbstractContainerScreen<BatterySocketMenu>
             graphics.renderTooltip(font, tooltip, Optional.empty(), mouseX, mouseY);
         }
         if (isMouseOver(mouseX, mouseY, 125, 35, 16, 16)) {
-            int ord = menu.getPriorityOrdinal();
+            // Ординал 5-уровневого enum'а циклится 1..3 (LOW..HIGH); лейблы —
+            // старые 3-уровневые, ключи смещены на -1.
+            int ord = Math.max(1, Math.min(menu.getPriorityOrdinal(), 3)) - 1;
             String key = "gui.hbm_m.battery.priority." + ord;
             List<Component> tooltip = new ArrayList<>();
             tooltip.add(Component.translatable(key));
@@ -156,7 +160,7 @@ public class GUIBatterySocket extends AbstractContainerScreen<BatterySocketMenu>
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0) {
+        if (button == 0 && menu.blockEntity != null) { // тайл может отсутствовать в реплее Flashback
             if (isMouseOver(mouseX, mouseY, 106, 16, 18, 18)) {
                 playClick();
                 ModPacketHandler.sendToServer(ModPacketHandler.UPDATE_BATTERY,

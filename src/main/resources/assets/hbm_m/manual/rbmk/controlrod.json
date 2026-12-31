@@ -1,0 +1,16 @@
+{
+	"name": "RBMK Control Rods",
+	"icon": [
+		"hbm:tile.rbmk_control",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.rbmk_control"
+		],
+		[
+			"hbm:tile.rbmk_control_mod"
+		]
+	]
+}

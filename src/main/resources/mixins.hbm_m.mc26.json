@@ -1,0 +1,46 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.hbm_m.platform.legacy.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BlockBehaviourLegacyRemovalMixin",
+    "BlockStateBaseLegacyQueriesMixin",
+    "BlockBehaviourInvoker",
+    "BlockEntityLegacySaveDataMixin",
+    "BlockBehaviourLegacyHooksMixin",
+    "BlockLegacyHooksMixin",
+    "BlockStateBaseLegacyHooksMixin",
+    "EntityLegacySaveDataMixin",
+    "ItemLegacyHooksMixin",
+    "ItemStackLegacyHooksMixin",
+    "BlockPosLegacyHooksMixin",
+    "InventoryLegacyHooksMixin",
+    "IngredientLegacyHooksMixin",
+    "SingleItemRecipeLegacyHooksMixin",
+    "TagValueInputAccessor",
+    "LevelChunkLegacyRemovalMixin",
+    "ImpactPlacedFeatureMixin",
+    "NormalCraftingRecipeAccessor",
+    "ShapedRecipeAccessor",
+    "DeferredRegisterEntryIdMixin",
+    "BlockPropertiesAutoIdMixin",
+    "ItemPropertiesAutoIdMixin",
+    "HolderReferenceLazyComponentsMixin"
+  ],
+  "client": [
+    "client.EntityRendererNoCullingMixin",
+    "client.BakedQuadLegacyHooksMixin",
+    "client.SpecialModelWrapperContextMixin",
+    "client.KeyMappingLegacyHooksMixin",
+    "client.AbstractTextureLegacyHooksMixin",
+    "client.RenderTargetLegacyHooksMixin",
+    "client.TextureManagerLegacyHooksMixin",
+    "client.EditBoxLegacyHooksMixin",
+    "client.MinecraftThermalGlowMixin",
+    "client.LevelRendererThermalMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,15 @@
+{
+	"name": "Mass Storage Unit",
+	"icon": [
+		"hbm:tile.mass_storage",
+		2,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.mass_storage",
+			1,
+			32767
+		]
+	]
+}

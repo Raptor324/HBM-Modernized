@@ -1,0 +1,13 @@
+{
+	"name": "Rotary Furnace",
+	"icon": [
+		"hbm:tile.machine_rotary_furnace",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_rotary_furnace"
+		]
+	]
+}

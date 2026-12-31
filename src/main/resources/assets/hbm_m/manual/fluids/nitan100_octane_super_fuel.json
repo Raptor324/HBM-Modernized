@@ -1,0 +1,15 @@
+{
+	"name": "NITAN© 100 Octane Super Fuel",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		28
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			28
+		]
+	]
+}

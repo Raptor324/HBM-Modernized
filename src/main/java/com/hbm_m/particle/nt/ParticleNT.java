@@ -38,6 +38,24 @@ public abstract class ParticleNT {
     protected final RandomSource random;
     public int age;
     public int lifetime;
+    /**
+     * Тик движка (ParticleEngineNT.tickCounter), на который частица заспавнилась.
+     * Заполняется в ParticleEngineNT.add. Основа отката реплеера: при перемотке
+     * назад удаляются только частицы с spawnTick больше границы таймлайна.
+     */
+    public long spawnTick;
+    /** Absolute Flashback packet tick. Stamped effects advance only from the playhead. */
+    protected int replayStart = -1;
+
+    public void setReplayStart(int tick) {
+        replayStart = tick;
+    }
+
+    void advanceReplay(int tick) {
+        int target = tick - replayStart;
+        if (target < 0) remove();
+        while (age < target && !dead) tick();
+    }
     public float gravity;
     public float rCol = 1.0F, gCol = 1.0F, bCol = 1.0F, alpha = 1.0F;
     protected float roll, oRoll;
@@ -49,7 +67,12 @@ public abstract class ParticleNT {
         this.bb = INITIAL_AABB;
         this.noClip = false;
         this.level = level;
-        this.random = RandomSource.create();
+        // Seed по координатам и классу: один и тот же эффект в одной точке
+        // даёт идентичную траекторию при каждом прогоне (важно для перемотки
+        // в рекордерах — Flashback отыгрывает пакеты заново).
+        long seed = (long) (x * 911.0) ^ ((long) (y * 131.0) << 16) ^ ((long) (z * 107.0) << 32)
+                ^ (long) (this.getClass().getName().hashCode() * 2654435761L);
+        this.random = RandomSource.create(seed);
         setPos(x, y, z);
         this.xo = x;
         this.yo = y;
@@ -154,4 +177,38 @@ public abstract class ParticleNT {
     public void setBoundingBox(AABB bb) { this.bb = bb; }
 
     public void remove() { this.dead = true; }
+
+    /**
+     * Approximate horizontal/3D bounding radius in blocks for near/far DH bucket
+     * classification. Particles whose extent reaches past vanilla render distance
+     * (e.g. {@link NukeTorex} shockwave rings) override this so they depth-test
+     * against DH LOD terrain even when their center is inside loaded chunks.
+     */
+    public double getBoundingRadius() { return 0.0; }
+
+    /**
+     * Смещение относительно камеры с FALLBACK-ВИРТУАЛИЗАЦИЕЙ.
+     *
+     * Когда DH рендерит — возвращается истинное смещение: дальний контент
+     * рисуется в проходе EngineHandler с удлинённой проекцией (нет клипа).
+     * Когда DH НЕ рендерит (не установлен / выключен / завис) — контент за
+     * границей безопасной дистанции приближается к камере (старый виртуальный
+     * рендер) и остаётся видим в ванильной проекции с её коротким far plane.
+     */
+    protected Vec3 virtualizedOffset(double wx, double wy, double wz, Camera camera) {
+        return com.hbm_m.client.render.far.LongRangeSpace.virtualizedOffset(wx, wy, wz, camera);
+    }
+
+    /**
+     * Коэффициент сжатия виртуализации (1.0 = истинная позиция и размер).
+     *
+     * Виртуализация приближает контент к границе прорисовки; чтобы сохранилась
+     * перспективная иллюзия «объект действительно далеко», угловой размер
+     * должен продолжать уменьшаться с дистанцией → геометрию нужно домножать
+     * на тот же коэффициент max/dist, что и смещение (virtualizedOffset).
+     */
+    protected float virtualScale(double wx, double wy, double wz, Camera camera) {
+        return com.hbm_m.client.render.far.LongRangeSpace.virtualScale(wx, wy, wz, camera);
+    }
+
 }

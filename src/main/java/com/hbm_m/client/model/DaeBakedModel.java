@@ -1,5 +1,7 @@
 package com.hbm_m.client.model;
 
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
@@ -20,6 +22,9 @@ import java.util.List;
  * {@code hbm_m:dae} geometry loader. Used for the transition seal item and particle
  * icon; the in-world block is rendered by the block entity renderer instead.
  */
+
+@OnlyIn(Dist.CLIENT)
+
 public class DaeBakedModel implements BakedModel {
 
     private final List<BakedQuad> quads;
@@ -67,13 +72,11 @@ public class DaeBakedModel implements BakedModel {
         return transforms;
     }
 
-    //? if forge {
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand,
                                     ModelData modelData, @Nullable RenderType renderType) {
         return side == null ? quads : List.of();
     }
-    //?}
 
     @Override
     @Deprecated

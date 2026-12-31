@@ -8,7 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.TickTask;
+import com.hbm_m.explosion.ExplosionDelays;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -45,10 +45,21 @@ public class DudFugasBlock extends Block implements IDetonatable {
         super(props);
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
+    // On 1.21.1 the hook takes Item.TooltipContext; the old BlockGetter signature overrode
+    // nothing and the tooltip never appeared (see GigaDetBlock for the correct pair).
+    //? if < 1.21.1 {
+    @Override
     public void appendHoverText(ItemStack stack,
                                 @Nullable net.minecraft.world.level.BlockGetter level,
                                 List<Component> tooltip,
                                 TooltipFlag flag) {
+    //?} else {
+    /*@Override
+    public void appendHoverText(ItemStack stack,
+                                net.minecraft.world.item.Item.TooltipContext level,
+                                List<Component> tooltip,
+                                TooltipFlag flag) {
+    *///?}
         tooltip.add(Component.translatable("tooltip.hbm_m.dudfugas.line1")
                 .withStyle(ChatFormatting.DARK_RED));
         tooltip.add(Component.translatable("tooltip.hbm_m.dudfugas.line6")
@@ -98,11 +109,11 @@ public class DudFugasBlock extends Block implements IDetonatable {
             scheduleExplosionEffects(serverLevel, x, y, z);
 
             if (serverLevel.getServer() != null) {
-                serverLevel.getServer().tell(new TickTask(30, () -> {
+                ExplosionDelays.after(serverLevel, 30, () -> {
                     level.explode(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 40.0F, Level.ExplosionInteraction.TNT);
 
 
-                }));
+                });
             }
 
             return true;
@@ -121,12 +132,12 @@ public class DudFugasBlock extends Block implements IDetonatable {
         ExplosionParticleUtils.spawnAirBombSparks(level, x, y, z);
 
         //  Shockwave через 3 тика - точно те же кольца
-        level.getServer().tell(new net.minecraft.server.TickTask(3, () ->
-                ExplosionParticleUtils.spawnAirBombShockwave(level, x, y, z)));
+        ExplosionDelays.after(level, 3, () ->
+                ExplosionParticleUtils.spawnAirBombShockwave(level, x, y, z));
 
         //  Mushroom Cloud через 8 тиков - ТОЧНО те же параметры
-        level.getServer().tell(new net.minecraft.server.TickTask(8, () ->
-                ExplosionParticleUtils.spawnAirBombMushroomCloud(level, x, y, z)));
+        ExplosionDelays.after(level, 8, () ->
+                ExplosionParticleUtils.spawnAirBombMushroomCloud(level, x, y, z));
     }
 
 }

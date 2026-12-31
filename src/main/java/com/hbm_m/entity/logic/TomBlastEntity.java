@@ -19,6 +19,9 @@ import net.minecraft.world.level.Level;
  */
 public class TomBlastEntity extends EntityExplosionChunkloading {
 
+    /** Wall-time budget for crater columns per server tick (a tick is 50 ms). */
+    private static final long TICK_BUDGET_NANOS = 20_000_000L;
+
     public int destructionRange;
     public ExplosionTom expl;
     public int speed = 1;
@@ -28,8 +31,33 @@ public class TomBlastEntity extends EntityExplosionChunkloading {
         super(type, level);
     }
 
+    /**
+     * Same override as EntityNukeExplosionMK3 / EntitySoliniumExplosion / EntityBalefireExplosion.
+     * It was missing here, so a Tom crater ran on the base radius of 3 chunks while ExplosionTom
+     * writes blocks far past it without a loaded check.
+     */
+    @Override
+    protected int getChunkLoadRadius() {
+        if (this.destructionRange <= 0) {
+            return super.getChunkLoadRadius();
+        }
+        return Math.min(12, Math.max(super.getChunkLoadRadius(), (this.destructionRange + 15) >> 4) + 1);
+    }
+
+    //? if < 1.21.1 {
+
     @Override
     protected void defineSynchedData() {
+
+var defs = com.hbm_m.platform.EntityDataHooks.sink(this.entityData);
+    //?} else {
+    /*@Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+
+var defs = com.hbm_m.platform.EntityDataHooks.sink(builder);
+    *///?}
+
+    
     }
 
     @Override
@@ -48,10 +76,25 @@ public class TomBlastEntity extends EntityExplosionChunkloading {
         this.speed += 1;
 
         if (!level().isClientSide) {
+            // The original ramps speed up forever (+1 column per tick, ~1.1M columns at radius 600),
+            // which pins the server thread for seconds per tick late in the blast and generates
+            // chunks synchronously. Cap the work per tick by wall time so the server keeps ticking;
+            // the crater comes out the same, it just takes longer to finish.
+            long deadline = System.nanoTime() + TICK_BUDGET_NANOS;
             for (int i = 0; i < this.speed; i++) {
+                if (i > 0 && System.nanoTime() > deadline) {
+                    break;
+                }
                 if (this.expl.update()) {
                     clearChunkTicket();
                     this.discard();
+                    // Original EntityTomBlast: Einschlag eingetreten, Feuersturm beginnt
+                    if (level() instanceof net.minecraft.server.level.ServerLevel sl) {
+                        com.hbm_m.saveddata.TomSaveData data = com.hbm_m.saveddata.TomSaveData.forWorld(sl);
+                        data.impact = true;
+                        data.fire = 1F;
+                        data.markDirty();
+                    }
                     break;
                 }
             }

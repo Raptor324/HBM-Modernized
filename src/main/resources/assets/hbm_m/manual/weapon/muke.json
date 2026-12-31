@@ -1,0 +1,15 @@
+{
+	"name": "High Yield Mini Nuke",
+	"icon": [
+		"hbm:item.ammo_standard",
+		1,
+		75
+	],
+	"trigger": [
+		[
+			"hbm:item.ammo_standard",
+			1,
+			75
+		]
+	]
+}

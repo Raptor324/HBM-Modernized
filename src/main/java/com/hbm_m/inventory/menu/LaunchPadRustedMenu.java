@@ -44,9 +44,13 @@ public class LaunchPadRustedMenu extends AbstractContainerMenu {
         super(getMenuType(), id);
         this.blockEntity = blockEntity;
 
-        Container machineContainer = new HandlerContainer(blockEntity.getInventory());
+        // На клиенте тайл может отсутствовать (реплей Flashback) — подставляем пустую заглушку,
+        // чтобы конструктор дошёл до конца и пакет открытия меню не уронил клиент
+        Container machineContainer = new HandlerContainer(blockEntity != null
+                ? blockEntity.getInventory()
+                : new ModItemStackHandler.Dummy(MACHINE_SLOTS));
 
-        // Выходной слот (нельзя класть предметы)
+        // Слот ракеты: только вывод (1.7.10 ContainerLaunchPadRusted: SlotCraftingOutput).
         this.addSlot(new Slot(machineContainer, SLOT_OUTPUT, 26, 72) {
             @Override
             public boolean mayPlace(net.minecraft.world.item.ItemStack stack) {
@@ -54,9 +58,19 @@ public class LaunchPadRustedMenu extends AbstractContainerMenu {
             }
         });
         // Launch codes
-        this.addSlot(new Slot(machineContainer, SLOT_CODES, 116, 45));
+        this.addSlot(new Slot(machineContainer, SLOT_CODES, 116, 45) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return stack.is(com.hbm_m.item.ModItems.LAUNCH_CODE.get());
+            }
+        });
         // Launch key
-        this.addSlot(new Slot(machineContainer, SLOT_KEY, 134, 45));
+        this.addSlot(new Slot(machineContainer, SLOT_KEY, 134, 45) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return stack.is(com.hbm_m.item.ModItems.LAUNCH_KEY.get());
+            }
+        });
         // Designator (only IDesignatorItem)
         this.addSlot(new Slot(machineContainer, SLOT_DESIGNATOR, 26, 99) {
             @Override
@@ -86,7 +100,12 @@ public class LaunchPadRustedMenu extends AbstractContainerMenu {
         if (be instanceof LaunchPadRustedBlockEntity rusted) {
             return rusted;
         }
-        throw new IllegalStateException("No LaunchPadRustedBlockEntity found at " + pos + " for menu " + RefStrings.MODID + ":launch_pad_rusted_menu");
+        // На клиенте тайл может отсутствовать (реплей Flashback) — не крашим пакет, возвращаем null.
+        // На сервере отсутствие тайла — реальный баг, поэтому там падаем как раньше.
+        if (inv.player.level().isClientSide) {
+            return null;
+        }
+        throw new MenuBlockEntityMissingException("No LaunchPadRustedBlockEntity found at " + pos + " for menu " + RefStrings.MODID + ":launch_pad_rusted_menu");
     }
 
     private static MenuType<?> getMenuType() {
@@ -99,15 +118,16 @@ public class LaunchPadRustedMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        if (blockEntity == null || blockEntity.getLevel() != player.level()) {
-            return false;
+        return MenuReach.stillValid(player, blockEntity);
+    }
+
+    /** Tries each machine slot that actually accepts the stack, in order. */
+    private boolean moveIntoMachineSlots(net.minecraft.world.item.ItemStack stack) {
+        for (int i = 0; i < MACHINE_SLOTS; i++) {
+            if (!this.slots.get(i).mayPlace(stack)) continue;
+            if (this.moveItemStackTo(stack, i, i + 1, false)) return true;
         }
-        BlockPos pos = blockEntity.getBlockPos();
-        return player.distanceToSqr(
-                pos.getX() + 0.5D,
-                pos.getY() + 0.5D,
-                pos.getZ() + 0.5D
-        ) <= 64.0D;
+        return false;
     }
 
     @Override
@@ -123,7 +143,9 @@ public class LaunchPadRustedMenu extends AbstractContainerMenu {
                     return net.minecraft.world.item.ItemStack.EMPTY;
                 }
             } else {
-                if (!this.moveItemStackTo(stack, 0, MACHINE_SLOTS, false)) {
+                // Per-slot with mayPlace: vanilla moveItemStackTo skips mayPlace when it merges onto
+                // an existing stack, so a whole-range move could land in a take-only output.
+                if (!moveIntoMachineSlots(stack)) {
                     return net.minecraft.world.item.ItemStack.EMPTY;
                 }
             }

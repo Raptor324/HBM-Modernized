@@ -1,10 +1,12 @@
 package com.hbm_m.inventory.menu;
 
 import com.hbm_m.block.ModBlocks;
+import com.hbm_m.block.machines.anvils.AnvilTier;
 import com.hbm_m.blockentity.machines.AnvilBlockEntity;
 import com.hbm_m.platform.ModItemStackHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.Container;
@@ -20,9 +22,18 @@ public class AnvilMenu extends AbstractContainerMenu {
     private final Level level;
     private final ContainerLevelAccess access;
 
-    // Конструктор для клиента
+    // Конструктор для клиента (FFA-Writer schreibt Pos + Tier-Ordinal, siehe AnvilBlock#openAnvil)
     public AnvilMenu(int containerId, Inventory inv, FriendlyByteBuf extraData) {
-        this(containerId, inv, extraData.readBlockPos());
+        this(containerId, inv, extraData.readBlockPos(), AnvilTier.values()[extraData.readVarInt()]);
+    }
+
+    /**
+     * FFA-Konstruktor (AnvilBlock#openAnvil): der Block kennt nur Position und Stufe. Die
+     * verbindliche Stufe liefert die BlockEntity (AnvilBlockEntity#getTier liest sie aus dem
+     * Blockstate) - der Parameter dient dem Client-Handshake und der API-Kompatibilitaet.
+     */
+    public AnvilMenu(int containerId, Inventory inv, BlockPos pos, AnvilTier tier) {
+        this(containerId, inv, pos);
     }
 
     // Конструктор для клиента с BlockPos
@@ -43,6 +54,12 @@ public class AnvilMenu extends AbstractContainerMenu {
         this.level = inv.player.level();
         this.access = ContainerLevelAccess.create(level, blockEntity.getBlockPos());
 
+        // The result slot is a preview that is deliberately not saved to NBT, so rebuild it when the
+        // screen opens on a freshly loaded anvil.
+        if (!level.isClientSide()) {
+            blockEntity.updateCrafting();
+        }
+
         // Добавляем инвентарь игрока ПЕРЕД слотами наковальни
         addPlayerInventory(inv);
         addPlayerHotbar(inv);
@@ -61,6 +78,14 @@ public class AnvilMenu extends AbstractContainerMenu {
 
     public void tryCraft(Player player, boolean craftAll) {
         blockEntity.craft(player, craftAll);
+    }
+
+    /**
+     * FFA {@code AnvilCraftPacket}: Construction-Rezept aus dem Spielerinventar fertigen.
+     * mode >= 1 (Shift) heisst "so oft wie moeglich".
+     */
+    public void craftConstruction(ServerPlayer player, com.hbm_m.recipe.AnvilRecipe recipe, int mode) {
+        blockEntity.craftConstruction(player, recipe, mode);
     }
 
     @Override
@@ -109,13 +134,13 @@ public class AnvilMenu extends AbstractContainerMenu {
             return ItemStack.EMPTY;
         }
 
-        sourceSlot.onTake(player, sourceStack);
+        sourceSlot.onTake(player, index == 38 ? copyOfSourceStack : sourceStack);
         return copyOfSourceStack;
     }
 
     @Override
     public boolean stillValid(@NotNull Player player) {
-        return stillValid(access, player, blockEntity.getBlockState().getBlock());
+        return MenuReach.stillValid(player, blockEntity, blockEntity.getBlockState().getBlock());
     }
 
     @Override
@@ -217,7 +242,10 @@ public class AnvilMenu extends AbstractContainerMenu {
         @Override
         public void onTake(@NotNull Player player, @NotNull ItemStack stack) {
             super.onTake(player, stack);
-            
+
+            // FFA: Achivements fuer den Ausgang, wie im Original-Anvil onTake
+            com.hbm_m.advancement.AchievementHandler.fire(player, stack);
+
             if (!level.isClientSide) {
                 blockEntity.handleCombineOutputTaken(player, stack);
             }

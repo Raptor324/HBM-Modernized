@@ -1,0 +1,15 @@
+{
+	"name": "Heavy Oil",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		12
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			12
+		]
+	]
+}

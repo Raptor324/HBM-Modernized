@@ -1,0 +1,16 @@
+{
+	"name": "Boiler",
+	"icon": [
+		"hbm:tile.machine_boiler",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_boiler"
+		],
+		[
+			"hbm:tile.machine_industrial_boiler"
+		]
+	]
+}

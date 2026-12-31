@@ -1,5 +1,7 @@
 package com.hbm_m.radiation;
 
+import com.hbm_m.advancement.ModAdvancements;
+
 import com.hbm_m.config.ModClothConfig;
 import com.hbm_m.damagesource.ModDamageSources;
 import com.hbm_m.explosion.command.HbmExplosionCommands;
@@ -10,7 +12,6 @@ import com.hbm_m.lib.RefStrings;
 import com.hbm_m.main.MainRegistry;
 import com.hbm_m.network.ModPacketHandler;
 import com.hbm_m.network.RadiationDataPacket;
-import com.hbm_m.platform.PlayerPersistentData;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import dev.architectury.event.events.common.CommandRegistrationEvent;
 import dev.architectury.event.events.common.PlayerEvent;
@@ -33,19 +34,23 @@ import net.minecraft.world.item.ItemStack;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.UUID;
+import com.hbm_m.platform.MobHooks;
 
 
 
 public class PlayerHandler {
     
     // Хранит текущий уровень радиации для каждого игрока
-    private static final HashMap<UUID, Float> playerRads = new HashMap<>();
+    // ConcurrentHashMap: written by the server thread, read by the client render thread
+    // (ParticleEffectClient through HbmLivingProps.getRadiation). In singleplayer that is one
+    // process, and a plain HashMap can spin forever inside getNode when a read races a put.
+    private static final java.util.Map<UUID, Float> playerRads = new java.util.concurrent.ConcurrentHashMap<>();
     
     // Ключ для хранения радиации в данных игрока
     private static final String NBT_KEY_PLAYER_RADIATION = "hbm_m_player_radiation";
 
     // Счетчик тиков для периодического обновления (per-player через UUID)
-    private static final HashMap<UUID, Integer> tickCounters = new HashMap<>();
+    private static final java.util.Map<UUID, Integer> tickCounters = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * Регистрация всех обработчиков событий.
@@ -56,7 +61,7 @@ public class PlayerHandler {
         PlayerEvent.PLAYER_QUIT.register(PlayerHandler::onPlayerQuit);
         PlayerEvent.PLAYER_RESPAWN.register(PlayerHandler::onPlayerRespawn);
         TickEvent.PLAYER_POST.register(PlayerHandler::onPlayerTick);
-        CommandRegistrationEvent.EVENT.register(PlayerHandler::onRegisterCommands);
+        CommandRegistrationEvent.EVENT.register((dispatcher, buildContext, selection) -> onRegisterCommands(dispatcher, buildContext, selection));
     }
 
     /**
@@ -129,7 +134,7 @@ public class PlayerHandler {
      */
     private static void onPlayerJoin(ServerPlayer serverPlayer) {
         float rads = 0.0F;
-        CompoundTag persistentData = PlayerPersistentData.get(serverPlayer);
+        CompoundTag persistentData = MobHooks.getPersistentData(serverPlayer);
         if (persistentData.contains(NBT_KEY_PLAYER_RADIATION)) {
             CompoundTag data = persistentData.getCompound(NBT_KEY_PLAYER_RADIATION);
             rads = Math.round(data.getFloat("radiationLevel") * 10.0f) / 10.0f;
@@ -145,7 +150,7 @@ public class PlayerHandler {
      */
     private static void onPlayerQuit(ServerPlayer serverPlayer) {
         float rounded = Math.round(getPlayerRads(serverPlayer) * 10.0f) / 10.0f;
-        CompoundTag persistentData = PlayerPersistentData.get(serverPlayer);
+        CompoundTag persistentData = MobHooks.getPersistentData(serverPlayer);
         CompoundTag data = new CompoundTag();
         data.putFloat("radiationLevel", rounded);
         persistentData.put(NBT_KEY_PLAYER_RADIATION, data);
@@ -162,7 +167,11 @@ public class PlayerHandler {
      * Игрок возродился — сбрасываем радиацию
      * (параметр keepInventory: если true — не сбрасываем, чтобы не злоупотребляли)
      */
+    //? if < 1.21.1 {
     private static void onPlayerRespawn(ServerPlayer serverPlayer, boolean conqueredEnd) {
+    //?} else {
+    /*private static void onPlayerRespawn(ServerPlayer serverPlayer, boolean conqueredEnd, net.minecraft.world.entity.Entity.RemovalReason reason) {
+    *///?}
         // Сброс при смерти, но не при телепортации через End
         if (!conqueredEnd) {
             setPlayerRads(serverPlayer, 0F);
@@ -195,7 +204,8 @@ public class PlayerHandler {
         if (!player.isCreative() && !player.isSpectator()) {
             // Накопление дозы: чанк (EntityEffectHandler) + инвентарь (PlayerHazardHandler) через contaminate → radEnv/radBuf.
             decrementPlayerRads(player, ModClothConfig.get().radDecay);
-            applyRadiationEffects(player);
+            // Issue #248: Effekte, Erfolge und toedliche Dosis kommen jetzt wie im Original aus
+            // EntityEffectHandler.handleRadiationEffect (kurze, zufaellige Schuebe statt Dauereffekte).
         }
 
         // Отправляем пакет ВСЕМ игрокам (клиент сам решит, показывать ли эффект в креативе)
@@ -247,105 +257,13 @@ public class PlayerHandler {
     private static float getRadiationFromItemStack(ItemStack stack) {
         if (stack.isEmpty()) return 0.0F;
         float perItemRadiation = HazardSystem.getHazardLevelFromStack(stack, HazardRegistry.RADIATION);
-        return perItemRadiation * stack.getCount();
+        // Induced activation from sitting in a neutron flux counts on top of the item's own
+        // radioactivity (CE: HazardSystem.getRadsFromStack). getNeutronRads already accounts for
+        // the stack size, so it is added outside the multiply.
+        return perItemRadiation * stack.getCount()
+                + com.hbm_m.util.ContaminationUtil.getNeutronRads(stack);
     }
     
-    /**
-     * Применяет эффекты в зависимости от уровня радиации
-     */
-    private static void applyRadiationEffects(Player player) {
-        float rads = getPlayerRads(player);
-
-        // Проверяем достижения
-        if (player instanceof ServerPlayer serverPlayer) {
-            var server = serverPlayer.getServer();
-            if (server != null) {
-                ServerAdvancementManager advancementManager = server.getAdvancements();
-
-                // Достижение "Ура, Радиация!" (200 РАД)
-                //? if fabric && < 1.21.1 {
-                /*Advancement rad200Advancement = advancementManager.getAdvancement(new ResourceLocation(RefStrings.MODID, "radiation_200"));
-                *///?} else {
-                Advancement rad200Advancement = advancementManager.getAdvancement(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "radiation_200"));
-                 //?}
-
-                if (rad200Advancement != null) {
-                    AdvancementProgress progress = serverPlayer.getAdvancements().getOrStartProgress(rad200Advancement);
-                    if (!progress.isDone() && rads >= 200.0F) {
-                        if (ModClothConfig.get().enableDebugLogging) {
-                            MainRegistry.LOGGER.debug(
-                                    "SERVER: Checking radiation_200 advancement for player {}. Current rads: {}, isDone: {}",
-                                    serverPlayer.getName().getString(), rads, false);
-                        }
-                        for (String criterion : progress.getRemainingCriteria()) {
-                            serverPlayer.getAdvancements().award(rad200Advancement, criterion);
-                            if (ModClothConfig.get().enableDebugLogging) {
-                                MainRegistry.LOGGER.info(
-                                        "SERVER: Awarded radiation_200 advancement to player {} for criterion {}",
-                                        serverPlayer.getName().getString(), criterion);
-                            }
-                        }
-                    }
-                }
-
-                // Испытание "Ай, Радиация!" (1000 РАД)
-                //? if fabric && < 1.21.1 {
-                /*Advancement rad1000Advancement = advancementManager.getAdvancement(new ResourceLocation(RefStrings.MODID, "radiation_1000"));
-                *///?} else {
-                Advancement rad1000Advancement = advancementManager.getAdvancement(ResourceLocation.fromNamespaceAndPath(RefStrings.MODID, "radiation_1000"));
-                 //?}
-
-                if (rad1000Advancement != null) {
-                    AdvancementProgress progress = serverPlayer.getAdvancements().getOrStartProgress(rad1000Advancement);
-                    if (!progress.isDone() && rads >= ModClothConfig.get().maxPlayerRad) {
-                        if (ModClothConfig.get().enableDebugLogging) {
-                            MainRegistry.LOGGER.debug(
-                                    "SERVER: Checking radiation_1000 advancement for player {}. Current rads: {}, isDone: {}",
-                                    serverPlayer.getName().getString(), rads, false);
-                        }
-                        for (String criterion : progress.getRemainingCriteria()) {
-                            serverPlayer.getAdvancements().award(rad1000Advancement, criterion);
-                            if (ModClothConfig.get().enableDebugLogging) {
-                                MainRegistry.LOGGER.info(
-                                        "SERVER: Awarded radiation_1000 advancement to player {} for criterion {}",
-                                        serverPlayer.getName().getString(), criterion);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Летальный порог (конфиг maxPlayerRad; у мобов в EntityEffectHandler — 1000 RAD как в 1.7.10)
-        if (rads >= ModClothConfig.get().maxPlayerRad) {
-            MainRegistry.LOGGER.debug(
-                    "SERVER: Player {} radiation ({}) reached maxPlayerRad ({}). Killing player and resetting radiation.",
-                    player.getName().getString(), rads, ModClothConfig.get().maxPlayerRad);
-            player.hurt(ModDamageSources.radiation(player.level()), Float.MAX_VALUE);
-            setPlayerRads(player, 0F);
-            return;
-        }
-
-        if (rads > ModClothConfig.get().radDamageThreshold) {
-            player.hurt(player.damageSources().magic(), ModClothConfig.get().radDamage);
-        }
-        if (rads > ModClothConfig.get().radBlindness) {
-            player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 220, 0));
-        }
-        if (rads > ModClothConfig.get().radConfusion) {
-            // Тошнота (CONFUSION): усиленный порог, как confusion 5*30 у мобов при eRad >= 400
-            player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 150, 0));
-        }
-        if (rads > ModClothConfig.get().radWater) {
-            player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 220, 2));
-        }
-        if (rads > ModClothConfig.get().radSickness) {
-            // radSickness = порог тошноты (CONFUSION в MC); hunger/poison — доп. симптомы
-            player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 100, 0));
-            player.addEffect(new MobEffectInstance(MobEffects.HUNGER, 220, 0));
-            player.addEffect(new MobEffectInstance(MobEffects.POISON, 220, 0));
-        }
-    }
     
     /**
      * Регистрация команд радиации
@@ -361,6 +279,7 @@ public class PlayerHandler {
             Commands.literal(RefStrings.MODID)
                 .then(HbmExplosionCommands.buildExplosionBranch())
                 .then(Commands.literal("rad")
+                    .requires(src -> src.hasPermission(2))
                     .then(Commands.argument("targets", EntityArgument.entities())
                         .then(Commands.literal("clear")
                             .executes(ctx -> {

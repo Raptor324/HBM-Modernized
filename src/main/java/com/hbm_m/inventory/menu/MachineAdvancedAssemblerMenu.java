@@ -15,15 +15,12 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
-import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-//? if fabric {
-/*import team.reborn.energy.api.EnergyStorage;
-*///?}
+import com.hbm_m.platform.ModItemStackHandler;
 
 @SuppressWarnings("UnstableApiUsage")
 public class MachineAdvancedAssemblerMenu extends AbstractContainerMenu implements ILongEnergyMenu {
@@ -46,23 +43,29 @@ public class MachineAdvancedAssemblerMenu extends AbstractContainerMenu implemen
         this.data = pData;
         this.player = pPlayerInventory.player; // Сохраняем игрока
 
-        // Добавляем слоты машины (без Forge-only SlotItemHandler)
-        var handler = this.blockEntity.getInventory();
-        var container = new ModItemStackHandlerContainer(handler, this.blockEntity::setChanged);
+        // Добавляем слоты машины (без Forge-only SlotItemHandler).
+        // На клиенте тайл может отсутствовать (реплей Flashback) — подставляем пустую заглушку,
+        // чтобы конструктор дошёл до конца и пакет открытия меню не уронил клиент
+        var handler = this.blockEntity != null ? this.blockEntity.getInventory() : new ModItemStackHandler.Dummy(17);
+        var container = new ModItemStackHandlerContainer(handler, this.blockEntity != null ? this.blockEntity::setChanged : null);
 
         this.addSlot(new Slot(container, 0, 152, 81) { // Energy
             @Override public boolean mayPlace(ItemStack stack) {
-                if (ItemEnergyAccess.getHbmProvider(stack).isPresent() || ItemEnergyAccess.getHbmReceiver(stack).isPresent()) return true;
-                //? if fabric {
-                /*return EnergyStorage.ITEM.find(stack, null) != null;
-                *///?} else {
-                return false;
-                //?}
+                return ItemEnergyAccess.isEnergyItem(stack);
             }
         });
         this.addSlot(new Slot(container, 1, 35, 126)); // Blueprint
-        this.addSlot(new Slot(container, 2, 152, 108)); // Upgrade
-        this.addSlot(new Slot(container, 3, 152, 126)); // Upgrade
+        // Slots 2-3: Upgrades (1:1 ContainerMachineAssemblyMachine)
+        this.addSlot(new Slot(container, 2, 152, 108) {
+            @Override public boolean mayPlace(ItemStack stack) {
+                return stack.getItem() instanceof com.hbm_m.item.industrial.ItemMachineUpgrade;
+            }
+        });
+        this.addSlot(new Slot(container, 3, 152, 126) {
+            @Override public boolean mayPlace(ItemStack stack) {
+                return stack.getItem() instanceof com.hbm_m.item.industrial.ItemMachineUpgrade;
+            }
+        });
         for (int i = 0; i < 4; ++i) for (int j = 0; j < 3; ++j) { // Input
             this.addSlot(new Slot(container, 4 + (i * 3) + j, 8 + j * 18, 18 + i * 18));
         }
@@ -85,7 +88,12 @@ public class MachineAdvancedAssemblerMenu extends AbstractContainerMenu implemen
         if (be instanceof MachineAdvancedAssemblerBlockEntity) {
             return (MachineAdvancedAssemblerBlockEntity) be;
         }
-        throw new IllegalStateException("BlockEntity не найден или имеет неверный тип!");
+        // На клиенте тайл может отсутствовать (реплей Flashback) — не крашим пакет, возвращаем null.
+        // На сервере отсутствие тайла — реальный баг, поэтому там падаем как раньше.
+        if (playerInventory.player.level().isClientSide) {
+            return null;
+        }
+        throw new MenuBlockEntityMissingException("BlockEntity не найден или имеет неверный тип!");
     }
 
     @Override
@@ -96,12 +104,13 @@ public class MachineAdvancedAssemblerMenu extends AbstractContainerMenu implemen
 
     @Override
     public long getEnergyStatic() {
-        return blockEntity.getEnergyStored();
+        // тайл может отсутствовать на клиенте (реплей Flashback)
+        return blockEntity != null ? blockEntity.getEnergyStored() : 0L;
     }
 
     @Override
     public long getMaxEnergyStatic() {
-        return blockEntity.getMaxEnergyStored();
+        return blockEntity != null ? blockEntity.getMaxEnergyStored() : 0L;
     }
 
     // --- Логика для GUI (с правильными индексами) ---
@@ -153,23 +162,60 @@ public class MachineAdvancedAssemblerMenu extends AbstractContainerMenu implemen
         }
     }
 
+    /**
+     * The energy delta comes straight off the block entity. This used to unpack it from container
+     * data slots 6 and 7, but this menu only ever carries two data entries
+     * ({@code checkContainerDataCount(pData, 2)}), so any call threw an
+     * {@link ArrayIndexOutOfBoundsException} - it survived only because nothing called it. The
+     * slot-based delta was left over from an earlier sync design; energy now travels via
+     * {@code PacketSyncEnergy}, and the running delta is tracked in {@code BaseMachineBlockEntity}.
+     */
     public long getEnergyDeltaLong() {
-        int high = this.data.get(6); // Индекс 7: delta high
-        int low = this.data.get(7);  // Индекс 6: delta low
-        return LongDataPacker.unpack(high, low);
+        return blockEntity != null ? blockEntity.getEnergyDelta() : 0L;
     }
 
     @Override
     public boolean stillValid(@NotNull Player pPlayer) {
-        return stillValid(ContainerLevelAccess.create(level, blockEntity.getBlockPos()),
-                pPlayer, ModBlocks.ADVANCED_ASSEMBLY_MACHINE.get());
+        if (blockEntity == null) {
+            return false; // тайл может отсутствовать на клиенте (реплей Flashback)
+        }
+        return MenuReach.stillValid(pPlayer, blockEntity, ModBlocks.ADVANCED_ASSEMBLY_MACHINE.get());
     }
 
-    // Логика Shift-клика (без изменений)
+    /** 1:1 {@code ContainerMachineAssemblyMachine.transferStackInSlot}. */
     @NotNull
     @Override
     public ItemStack quickMoveStack(@NotNull Player playerIn, int pIndex) {
-        return ItemStack.EMPTY;
+        ItemStack slotOriginal = ItemStack.EMPTY;
+        Slot slot = this.slots.get(pIndex);
+        if (slot == null || !slot.hasItem()) return slotOriginal;
+
+        ItemStack slotStack = slot.getItem();
+        slotOriginal = slotStack.copy();
+        final int teSlots = 17;
+
+        if (pIndex <= teSlots - 1) {
+            if (!this.moveItemStackTo(slotStack, teSlots, this.slots.size(), true)) return ItemStack.EMPTY;
+        } else {
+            if (ItemEnergyAccess.getHbmProvider(slotOriginal).isPresent() || ItemEnergyAccess.getHbmReceiver(slotOriginal).isPresent()
+                    || slotOriginal.getItem() instanceof com.hbm_m.item.fekal_electric.ItemCreativeBattery) {
+                if (!this.moveItemStackTo(slotStack, 0, 1, false)) return ItemStack.EMPTY;
+            } else if (slotOriginal.getItem() instanceof com.hbm_m.item.industrial.ItemBlueprints) {
+                if (!this.moveItemStackTo(slotStack, 1, 2, false)) return ItemStack.EMPTY;
+            } else if (slotOriginal.getItem() instanceof com.hbm_m.item.industrial.ItemMachineUpgrade) {
+                if (!this.moveItemStackTo(slotStack, 2, 4, false)) return ItemStack.EMPTY;
+            } else {
+                if (!this.moveItemStackTo(slotStack, 4, 16, false)) return ItemStack.EMPTY;
+            }
+        }
+
+        if (slotStack.isEmpty()) {
+            slot.set(ItemStack.EMPTY);
+        } else {
+            slot.setChanged();
+        }
+        slot.onTake(playerIn, slotStack);
+        return slotOriginal;
     }
 
     private void addPlayerInventory(Inventory playerInventory) {

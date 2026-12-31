@@ -1,0 +1,19 @@
+{
+	"name": "Cobalt",
+	"icon": [
+		"hbm:item.ingot_cobalt",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_cobalt"
+		],
+		[
+			"hbm:item.nugget_cobalt"
+		],
+		[
+			"hbm:item.billet_cobalt"
+		]
+	]
+}

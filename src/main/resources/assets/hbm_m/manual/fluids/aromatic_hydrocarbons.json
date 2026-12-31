@@ -1,0 +1,15 @@
+{
+	"name": "Aromatic Hydrocarbons",
+	"icon": [
+		"hbm:item.fluid_icon",
+		1,
+		67
+	],
+	"trigger": [
+		[
+			"hbm:item.fluid_icon",
+			1,
+			67
+		]
+	]
+}

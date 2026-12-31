@@ -1,0 +1,20 @@
+{
+	"name": "Shaped Charges",
+	"icon": [
+		"hbm:item.ammo_standard",
+		1,
+		59
+	],
+	"trigger": [
+		[
+			"hbm:item.ammo_standard",
+			1,
+			54
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			59
+		]
+	]
+}

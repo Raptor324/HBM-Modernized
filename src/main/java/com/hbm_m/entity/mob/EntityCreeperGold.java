@@ -6,7 +6,9 @@ import com.hbm_m.explosion.vanillant.standard.BlockMutatorBulkie;
 import com.hbm_m.explosion.vanillant.standard.BlockProcessorStandard;
 import com.hbm_m.explosion.vanillant.standard.EntityProcessorStandard;
 import com.hbm_m.explosion.vanillant.standard.ExplosionEffectStandard;
-import com.hbm_m.item.ModItems;
+import com.hbm_m.item.material.MaterialShape;
+import com.hbm_m.item.material.ModMaterialItems;
+import com.hbm_m.item.material.ModMaterials;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
@@ -63,16 +65,31 @@ public class EntityCreeperGold extends Creeper {
         vnt.setBlockProcessor(new BlockProcessorStandard()
                 .withBlockEffect(new BlockMutatorBulkie(Blocks.GOLD_ORE)));
         vnt.setEntityProcessor(new EntityProcessorStandard().withRangeMod(0.5F));
+        vnt.setPlayerProcessor(new com.hbm_m.explosion.vanillant.standard.PlayerProcessorStandard());
         vnt.setSFX(new ExplosionEffectStandard());
         vnt.explode();
     }
 
+    //? if < 1.21.1 {
     @Override
     protected void dropCustomDeathLoot(net.minecraft.world.damagesource.DamageSource source, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
         int amount = recentlyHit ? 5 + this.random.nextInt(6 + looting * 2) : 3;
         for (int i = 0; i < amount; ++i) {
-            this.spawnAtLocation(new ItemStack(ModItems.CRYSTAL_GOLD.get()));
+            this.spawnAtLocation(ModMaterialItems.stack(ModMaterials.GOLD, MaterialShape.CRYSTAL, 1));
         }
+        CreeperDrops.dropRecord(this, source);
     }
+    //?} else {
+    /*@Override
+    protected void dropCustomDeathLoot(net.minecraft.server.level.ServerLevel serverLevel, net.minecraft.world.damagesource.DamageSource source, boolean recentlyHit) {
+        super.dropCustomDeathLoot(serverLevel, source, recentlyHit);
+        int looting = 0;
+        int amount = recentlyHit ? 5 + this.random.nextInt(6 + looting * 2) : 3;
+        for (int i = 0; i < amount; ++i) {
+            this.spawnAtLocation(ModMaterialItems.stack(ModMaterials.GOLD, MaterialShape.CRYSTAL, 1));
+        }
+        CreeperDrops.dropRecord(this, source);
+    }
+    *///?}
 }

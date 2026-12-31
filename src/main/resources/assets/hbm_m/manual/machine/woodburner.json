@@ -1,0 +1,13 @@
+{
+	"name": "Wood-Burning Generator",
+	"icon": [
+		"hbm:tile.machine_wood_burner",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_wood_burner"
+		]
+	]
+}

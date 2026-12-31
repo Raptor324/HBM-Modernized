@@ -1,0 +1,13 @@
+{
+	"name": "RBMK Structural Column",
+	"icon": [
+		"hbm:tile.rbmk_blank",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.rbmk_blank"
+		]
+	]
+}

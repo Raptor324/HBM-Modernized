@@ -8,8 +8,11 @@ import org.jetbrains.annotations.Nullable;
 import com.hbm_m.api.fluids.ConnectionPriority;
 import com.hbm_m.api.fluids.IFluidStandardTransceiverMK2;
 import com.hbm_m.block.ModBlocks;
+import com.hbm_m.block.machines.BarrelTankBlock;
 import com.hbm_m.block.machines.FluidDuctBlock;
 import com.hbm_m.block.machines.MachineFluidTankBlock;
+import com.hbm_m.blockentity.BaseHbmBlockEntity;
+import com.hbm_m.blockentity.IPersistentNBT;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.interfaces.IMultiblockSidedIO;
 import com.hbm_m.inventory.fluid.ModFluids;
@@ -19,15 +22,19 @@ import com.hbm_m.inventory.fluid.trait.FT_Flammable;
 import com.hbm_m.inventory.fluid.FluidType;
 import com.hbm_m.inventory.fluid.trait.FluidTraitSimple.FT_Amat;
 import com.hbm_m.inventory.fluid.trait.FluidTraitSimple.FT_Gaseous;
+import com.hbm_m.inventory.fluid.trait.FluidTraitSimple.FT_Gaseous_ART;
 import com.hbm_m.inventory.menu.MachineFluidTankMenu;
 import com.hbm_m.item.liquids.FluidIdentifierItem;
 import com.hbm_m.item.liquids.InfiniteFluidItem;
 import com.hbm_m.main.MainRegistry;
 import com.hbm_m.multiblock.MultiblockStructureHelper;
 import com.hbm_m.platform.ModItemStackHandler;
+import com.hbm_m.platform.PlatformHooks;
+import com.hbm_m.platform.FluidHooks;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -46,37 +53,31 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.Level.ExplosionInteraction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
+import com.hbm_m.platform.MobHooks;
 //? if forge {
-import net.minecraftforge.client.model.data.ModelData;
-import net.minecraftforge.client.model.data.ModelProperty;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
+//?}
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
-//?}
 
 @SuppressWarnings("UnstableApiUsage")
-public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProvider, IMultiblockSidedIO, IFluidStandardTransceiverMK2
-    //? if fabric {
-    /*, net.fabricmc.fabric.api.rendering.data.v1.RenderAttachmentBlockEntity
-    *///?}
-{
-
-    //? if fabric {
-    /*/^*
-     * Единый экземпляр для Fabric Transfer API (регистрация {@link com.hbm_m.main.FabricEntrypoint}).
-     * Логика fill/drain как у Forge {@code NetworkFluidHandlerWrapper}.
-     ^/
-    @SuppressWarnings("UnstableApiUsage")
-    private final TankFabricNetworkStorage tankFabricNetworkStorage = new TankFabricNetworkStorage(this);
-    *///?}
+public class MachineFluidTankBlockEntity extends BaseHbmBlockEntity
+        implements MenuProvider, IMultiblockSidedIO, IFluidStandardTransceiverMK2, IPersistentNBT,
+                com.hbm_m.api.redstoneoverradio.IRORValueProvider,
+                com.hbm_m.api.redstoneoverradio.IRORInteractive,
+                com.hbm_m.api.tile.IOverpressurable,
+                com.hbm_m.api.tile.IRepairable {
 
     public static final int SLOT_ID_IN = 0;
+    /** Серверный пересчёт соединений труб вокруг мультиблока, отложенный из {@link #onLoad()} до первого тика. */
+    private boolean ductRefreshPending;
     public static final int SLOT_ID_OUT = 1;
     public static final int SLOT_LOAD_IN = 2;
     public static final int SLOT_LOAD_OUT = 3;
@@ -86,19 +87,32 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
     public static final int MODES = 4;
     private static final int TANK_CAPACITY = 256000;
 
+    /** Port of {@code BlockEntityBarrel.ROR} (NEXT): value/function registry for ROR torches. */
+    private static final String[] ROR = new String[] {
+            com.hbm_m.api.redstoneoverradio.IRORInfo.PREFIX_VALUE + "type",
+            com.hbm_m.api.redstoneoverradio.IRORInfo.PREFIX_VALUE + "fill",
+            com.hbm_m.api.redstoneoverradio.IRORInfo.PREFIX_VALUE + "fillpercent",
+            com.hbm_m.api.redstoneoverradio.IRORInfo.PREFIX_FUNCTION + "setmode"
+                    + com.hbm_m.api.redstoneoverradio.IRORInteractive.NAME_SEPARATOR + "mode (0-3)",
+            com.hbm_m.api.redstoneoverradio.IRORInfo.PREFIX_FUNCTION + "setmode"
+                    + com.hbm_m.api.redstoneoverradio.IRORInteractive.NAME_SEPARATOR + "mode"
+                    + com.hbm_m.api.redstoneoverradio.IRORInteractive.PARAM_SEPARATOR + "fallback (0-3)",
+    };
+
     /**
      * Режим ввода/вывода.
-     * Важно: значение 0 запрещает drain через capability (см. {@link NetworkFluidHandlerWrapper}),
-     * что ломает переток "бак → сеть" при дефолтном состоянии.
+     * Паритет 1.7.10: дефолт 0 ("приём только"), как в оригинальном TileEntityBarrel/TileEntityMachineFluidTank.
      */
-    private short mode = 1;
+    private short mode = 0;
     public boolean hasExploded = false;
+    /** Guards against one blast calling into every block of the tank in turn. */
+    public Object lastExplosion = null;
     public boolean onFire = false;
     private byte lastRedstone = 0;
     private int age = 0;
-
-    @Nullable
-    private Fluid filterFluid = null;
+    /** Last (type, fill) pushed to clients — NEXT syncs mode+tank every tick (networkPackNT(50)); MK2 movement bypasses the inventory-processing sync, so we re-send on change here. */
+    private Fluid lastSyncedType;
+    private int lastSyncedFill;
 
     private final FluidTank fluidTank;
     private final ModItemStackHandler itemHandler;
@@ -106,6 +120,7 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
 
     //? if forge {
     private final LazyOptional<IItemHandler> lazyItemHandler;
+    private final LazyOptional<IItemHandler> lazyAutomationItemHandler;
     private final LazyOptional<IFluidHandler> lazyFluidHandler;
     //?}
 
@@ -113,10 +128,6 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
     private java.util.Set<Direction> allowedFluidSides = java.util.EnumSet.noneOf(Direction.class);
     /** Набор из tuple fluidSideMap символа контроллера при постройке мультиблока. */
     private boolean fluidSidesFromMultiblockStructure = false;
-
-    //? if forge {
-    public static final ModelProperty<ResourceLocation> FLUID_TEXTURE_PROPERTY = new ModelProperty<>();
-    //?}
 
     public MachineFluidTankBlockEntity(BlockPos pos, BlockState state) {
         this(ModBlockEntities.FLUID_TANK_BE.get(), pos, state, TANK_CAPACITY);
@@ -136,9 +147,11 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
             protected void onContentsChanged(int slot) {
                 setChanged();
             }
+            // Паритет NEXT BlockEntityBarrel.canPlaceItem: в слот 0 — только идентификатор
+            // жидкости; в 2 и 4 — контейнер жидкости; выходы 1/3/5 закрыты всегда.
             @Override
             public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-                return slot != SLOT_ID_OUT && slot != SLOT_LOAD_OUT && slot != SLOT_UNLOAD_OUT;
+                return canPlaceItem(slot, stack);
             }
         };
 
@@ -152,9 +165,6 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
                     case 3: return hasExploded ? 1 : 0;
                     case 4: return onFire ? 1 : 0;
                     case 5: return fluidTank.getPressure();
-                    case 6:
-                        if (filterFluid == null || filterFluid == Fluids.EMPTY) return -1;
-                        return BuiltInRegistries.FLUID.getId(filterFluid);
                     default: return 0;
                 }
             }
@@ -167,35 +177,39 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
                 }
             }
             @Override
-            public int getCount() { return 7; }
+            public int getCount() { return 6; }
         };
 
         //? if forge {
         this.lazyItemHandler = LazyOptional.of(() -> itemHandler);
+        this.lazyAutomationItemHandler = LazyOptional.of(this::getAutomationItemHandler);
         this.lazyFluidHandler = LazyOptional.of(() -> new NetworkFluidHandlerWrapper(this));
         //?}
     }
 
-    //? if forge {
     @Override
     public void onLoad() {
         super.onLoad();
-        // На Forge ModelData кешируется отдельно от NBT; при загрузке чанка гарантируем первичную инициализацию.
-        if (level != null && level.isClientSide) {
-            requestModelDataUpdate();
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL_IMMEDIATE);
-        }
         // Важно: при загрузке чанка load(NBT) может отработать до установки level у BE,
         // поэтому refreshAdjacentFluidDuctConnections() там иногда пропускается.
         // Дёргаем повторно здесь, чтобы визуальные соединения труб всегда пересчитались после перезахода.
-        refreshAdjacentFluidDuctConnections();
+        if (level == null) return;
+        if (level.isClientSide) {
+            refreshAdjacentFluidDuctConnections();
+            return;
+        }
+        // Сервер: onLoad приходит и при ленивом продвижении BE во время СОХРАНЕНИЯ чанка
+        // (ChunkSerializer.write -> promotePendingBlockEntity), когда чанк уже выгружается.
+        // getBlockState/updateNeighborsAt там синхронно возвращали его и соседей в память
+        // (managedBlock на серверном потоке). Пересчёт отложен до первого тика машины.
+        ductRefreshPending = true;
     }
-    //?}
 
     // =====================================================================================
     // IFluidStandardTransceiverMK2 — нативное участие в MK2-сети.
-    // Mode: 0=drain only (отдача в сеть), 1=fill+drain буфер, 2=fill only (приём из сети), 3=lock.
-    // Совпадает с gui.hbm_m.fluid_tank.mode.*: 0 Output only, 2 Input only (подписи раньше были перепутаны).
+    // Mode (1:1 с 1.7.10 TileEntityMachineFluidTank): 0=fill only (приём из сети),
+    // 1=fill+drain буфер, 2=drain only (отдача в сеть), 3=lock.
+    // Совпадает с gui.hbm_m.fluid_tank.mode.*: 0 Input only, 2 Output only.
     // Приоритет: режим 1 (буфер) → LOW, чтобы обычные приёмники забирали жидкость первыми
     // (как 1.7.10 TileEntityMachineFluidTank#getFluidPriority).
     // =====================================================================================
@@ -206,38 +220,46 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
     @Override
     public FluidTank[] getAllTanks() { return new FluidTank[]{ fluidTank }; }
 
-    /** В сеть сливаем, если режим разрешает drain (0/1) и взорванный — нет. */
+    /** В сеть сливаем, если режим разрешает drain (1/2) и взорванный — нет. */
     @Override
     public FluidTank[] getSendingTanks() {
-        if (hasExploded || mode == 2 || mode == 3) return EMPTY_TANKS;
+        if (hasExploded || mode == 0 || mode == 3) return EMPTY_TANKS;
         return new FluidTank[]{ fluidTank };
     }
 
-    /** Из сети принимаем, если режим разрешает fill (1/2) и взорванный — нет. */
+    /** Из сети принимаем, если режим разрешает fill (0/1) и взорванный — нет. */
     @Override
     public FluidTank[] getReceivingTanks() {
-        if (hasExploded || mode == 0 || mode == 3) return EMPTY_TANKS;
+        if (hasExploded || mode == 2 || mode == 3) return EMPTY_TANKS;
         return new FluidTank[]{ fluidTank };
     }
 
     @Override
     public long getProviderSpeed(Fluid fluid, int pressure) {
-        if (hasExploded || mode == 2 || mode == 3) return 0L;
-        // Скорость зависит от заполненности: пустой бак почти не отдаёт → меньше "пинг-понга".
-        // Дополнительно ограничиваем "не более половины текущего fill за тик", чтобы два одинаковых буфера
-        // не могли полностью поменяться местами за один тик (классический full↔empty пингпонг).
-        long dyn = fluidTank.getDynamicNetworkSpeedMb(BASE_NETWORK_SPEED_MB_PER_TICK, true);
-        long halfFill = Math.max(1L, (long) fluidTank.getFill() / 2L);
-        return Math.min(dyn, halfFill);
+        if (hasExploded || mode == 0 || mode == 3) return 0L;
+        if (isBarrelFamily()) return BASE_NETWORK_SPEED_MB_PER_TICK;
+        // Паритет NEXT BlockEntityMachineFluidTank.getProviderSpeed: max(500, fill/100) mB/t.
+        return Math.max(500L, fluidTank.getFill() / 100L);
     }
 
     @Override
     public long getReceiverSpeed(Fluid fluid, int pressure) {
-        if (hasExploded || mode == 0 || mode == 3) return 0L;
-        // Скорость зависит от свободного места: полный бак почти не принимает.
-        long dyn = fluidTank.getDynamicNetworkSpeedMb(BASE_NETWORK_SPEED_MB_PER_TICK, false);
-        long halfSpace = Math.max(1L, (long) Math.max(0, fluidTank.getMaxFill() - fluidTank.getFill()) / 2L);
-        return Math.min(dyn, halfSpace);
+        if (hasExploded || mode == 2 || mode == 3) return 0L;
+        if (isBarrelFamily()) return BASE_NETWORK_SPEED_MB_PER_TICK;
+        // Паритет NEXT BlockEntityMachineFluidTank.getReceiverSpeed: max(500, (max-fill)/100) mB/t.
+        return Math.max(500L, (fluidTank.getMaxFill() - fluidTank.getFill()) / 100L);
+    }
+
+    /**
+     * Разделение ролей этого базового класса. В NEXT это два класса: BlockEntityMachineFluidTank
+     * (универсальный бак 5x3x3: визуальный amat-взрыв без разрушений, ремонтопригодный wreck,
+     * ограниченная скорость сети) и BlockEntityBarrel (собственно бочки, а также bigass tank и
+     * Orbus — в NEXT оба наследуют BlockEntityBarrel: разрушение с терра-взрывом, вся ёмкость за
+     * проход сети). В Modernized обе роли играет этот класс; семейство бочек определяется
+     * блоком {@link BarrelTankBlock} (все они на нём сидят).
+     */
+    private boolean isBarrelFamily() {
+        return getBlockState().getBlock() instanceof BarrelTankBlock;
     }
 
     @Override
@@ -256,11 +278,7 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
     public boolean canConnect(Fluid fluid, Direction fromDir) {
         if (fromDir == null || hasExploded) return false;
         // Если стороны заданы (через мультиблок-структуру или вручную) — фильтруем.
-        if (fluidSidesFromMultiblockStructure) {
-            if (!allowedFluidSides.contains(fromDir)) return false;
-        } else if (!allowedFluidSides.isEmpty() && !allowedFluidSides.contains(fromDir)) {
-            return false;
-        }
+        if (!isFluidSideAllowed(fromDir)) return false;
         // Принимаем подключение либо по совпадению типа, либо если бак ещё пуст и тип не зафиксирован.
         Fluid current = fluidTank.getTankType();
         if (current == null || current == Fluids.EMPTY || current == ModFluids.NONE.getSource()) {
@@ -275,7 +293,7 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
      */
     @Override
     public boolean isInfiniteNetworkSource(Fluid fluid) {
-        if (hasExploded || mode == 2 || mode == 3) return false;
+        if (hasExploded || mode == 0 || mode == 3) return false;
         if (!com.hbm_m.api.fluids.VanillaFluidEquivalence.sameSubstance(fluid, fluidTank.getTankType())) return false;
         return hasInstantInfiniteBarrel();
     }
@@ -283,7 +301,7 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
     /** Бесконечный сток-утилизатор по тем же критериям. */
     @Override
     public boolean isInfiniteNetworkSink(Fluid fluid) {
-        if (hasExploded || mode == 0 || mode == 3) return false;
+        if (hasExploded || mode == 2 || mode == 3) return false;
         if (!com.hbm_m.api.fluids.VanillaFluidEquivalence.sameSubstance(fluid, fluidTank.getTankType())) return false;
         return hasInstantInfiniteBarrel();
     }
@@ -302,30 +320,43 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
     public static void tick(Level level, BlockPos pos, BlockState state, MachineFluidTankBlockEntity entity) {
         if (level.isClientSide) return;
 
+        if (entity.ductRefreshPending) {
+            entity.ductRefreshPending = false;
+            entity.refreshAdjacentFluidDuctConnections();
+        }
+
+        entity.updateTilt();
+
         // 1.7.10-стиль: подписываемся на трубы у разрешённых сторон.
         // FluidDuctBlockEntity#tick сам по себе нас не подключит, потому что мы IFluidConnectorMK2
         // (это сделано умышленно — нативный MK2-путь даёт давление/приоритет/per-(fluid,pressure)).
         Fluid mk2Type = entity.fluidTank.getTankType();
-        if (mk2Type != null && mk2Type != Fluids.EMPTY && mk2Type != ModFluids.NONE.getSource()) {
+        // Neighbor-scan (6 направлений: getBlockEntity + trySubscribe/tryProvide).
+        // trySubscribe — раз в 5 тиков (probeDue, фаза размазана по позиции; покрывает все
+        // наследники barrel/steel/tcalloy/BAT9000/Orbus/BAT) — регистрация идемпотентна.
+        // tryProvide — каждый тик: его вторая ветка — прямой пуш в соседний приёмник, гейт
+        // делил бы пропускную способность выдачи. Fill-проверка не даёт сканировать соседей,
+        // пока бак пуст или режим — только приём.
+        boolean mk2Ready = mk2Type != null && mk2Type != Fluids.EMPTY && mk2Type != ModFluids.NONE.getSource();
+        boolean subscribeDue = mk2Ready && entity.probeDue(5);
+        boolean provideNow = mk2Ready && !entity.hasExploded && entity.mode != 0 && entity.mode != 3
+                && entity.fluidTank.getFill() > 0;
+        if (subscribeDue || provideNow) {
             for (Direction dir : Direction.values()) {
-                if (entity.fluidSidesFromMultiblockStructure) {
-                    if (!entity.allowedFluidSides.contains(dir)) continue;
-                } else if (!entity.allowedFluidSides.isEmpty() && !entity.allowedFluidSides.contains(dir)) {
-                    continue;
-                }
+                if (!entity.isFluidSideAllowed(dir)) continue;
                 BlockPos pipePos = pos.relative(dir);
                 BlockEntity pipeBe = level.getBlockEntity(pipePos);
                 // Подписываемся только в HBM-трубы/коннекторы; на чужие машины (или Forge IFluidHandler-машины)
                 // продолжит работать классический путь через Forge capability.
                 if (!(pipeBe instanceof com.hbm_m.api.fluids.IFluidConnectorMK2)) continue;
 
-                // mode != 0/3 → принимаем
-                if (!entity.hasExploded && entity.mode != 0 && entity.mode != 3) {
-                    entity.trySubscribe(mk2Type, level, pipePos, dir);
+                // mode != 2/3 → принимаем
+                if (subscribeDue && !entity.hasExploded && entity.mode != 2 && entity.mode != 3) {
+                    entity.trySubscribe(mk2Type, pipeBe, level, pipePos, dir);
                 }
-                // mode != 2/3 и есть содержимое → отдаём
-                if (!entity.hasExploded && entity.mode != 2 && entity.mode != 3 && entity.fluidTank.getFill() > 0) {
-                    entity.tryProvide(entity.fluidTank, level, pipePos, dir);
+                // mode != 0/3 и есть содержимое → отдаём
+                if (provideNow) {
+                    entity.tryProvide(entity.fluidTank.getTankType(), entity.fluidTank.getPressure(), pipeBe, level, pipePos, dir);
                 }
             }
         }
@@ -335,21 +366,59 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
             if (entity.age >= 20) {
                 entity.age = 0;
                 entity.setChanged();
+                // Паритет NEXT networkPackNT(50): движение жидкости через MK2-сеть не проходит
+                // через inventory-processing, поэтому клиент (NFPA-ромбы/ниппели рендера, GUI)
+                // не видел изменений. Шлём апдейт при изменении типа/уровня, не чаще раза в секунду.
+                Fluid syncType = entity.fluidTank.getTankType();
+                int syncFill = entity.fluidTank.getFill();
+                if (entity.lastSyncedType != syncType || entity.lastSyncedFill != syncFill) {
+                    entity.lastSyncedType = syncType;
+                    entity.lastSyncedFill = syncFill;
+                    level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS | Block.UPDATE_IMMEDIATE);
+                }
+            }
+
+            // Original TileEntityBarrel: "For when Tom's firestorm hits a barrel full of water"
+            // (FFA merge loss restore): полная водяная бочка под открытым небом во время
+            // файрсторма взрывается.
+            if (entity.fluidTank.getTankType() == ModFluids.WATER.getSource() && level instanceof ServerLevel sl
+                    && com.hbm_m.saveddata.TomSaveData.forWorld(sl).fire > 1e-5) {
+                int light = level.getBrightness(net.minecraft.world.level.LightLayer.SKY, pos);
+                if (light > 7) {
+                    level.explode(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 5F, true, Level.ExplosionInteraction.BLOCK);
+                }
             }
 
             if (entity.fluidTank.getFill() > 0) {
                 Fluid type = entity.fluidTank.getTankType();
                 FluidType ftype = FluidType.forFluid(type);
-                if (ftype.isAntimatter()) {
-                    entity.explode();
-                    entity.fluidTank.fill(0);
-                    level.explode(null, pos.getX() + 0.5, pos.getY() + 1.5, pos.getZ() + 0.5, 5F, Level.ExplosionInteraction.BLOCK);
-                }
-                if (ftype.isCorrosive()) {
-                    FT_Corrosive corrosive = ftype.getTrait(FT_Corrosive.class);
-                    if (corrosive != null && corrosive.isHighlyCorrosive()) {
+                if (ftype.isAntimatter() && !entity.canStoreAntimatter()) {
+                    if (entity.isBarrelFamily()) {
+                        // Паритет NEXT BlockEntityBarrel.checkFluidInteraction: ветка FT_Amat стоит
+                        // ПЕРЕД ветками по материалам бочки (в т.ч. пластик) и НЕ заходит в
+                        // переопределяемый обработчик — любая не-antimatter бочка уничтожается
+                        // без дропа, затем взрыв power 5 с огнём; BE после этого удалён — выходим.
+                        entity.fluidTank.fill(0);
+                        level.destroyBlock(pos, false);
+                        level.explode(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 5F, true, Level.ExplosionInteraction.BLOCK);
+                    } else {
+                        // Паритет NEXT BlockEntityMachineFluidTank.tickServer: ТОЛЬКО визуальный
+                        // amat-взрыв (без разрушения блоков), бак переходит в ремонтопригодный
+                        // wreck и опустошается — блок выживает.
+                        entity.spawnAntimatterBlast();
                         entity.explode();
+                        entity.fluidTank.setFill(0);
                     }
+                    return;
+                } else if (ftype.isCorrosive()) {
+                    FT_Corrosive corrosive = ftype.getTrait(FT_Corrosive.class);
+                    boolean highly = corrosive != null && corrosive.isHighlyCorrosive();
+                    boolean incompatible = highly ? !entity.canStoreHighlyCorrosive() : !entity.canStoreCorrosive();
+                    if (incompatible) {
+                        if (entity.handleIncompatibleFluid(ftype)) return;
+                    }
+                } else if (ftype.isHot() && !entity.canStoreHot()) {
+                    if (entity.handleIncompatibleFluid(ftype)) return;
                 }
             }
 
@@ -398,34 +467,13 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
         }
     }
 
-    //? if forge {
     @Override
-    public void onDataPacket(net.minecraft.network.Connection net, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket pkt) {
-        // Важно: super.onDataPacket вызывает load(tag). Нам нужно сравнить старое/новое и
-        // при смене текстуры попросить Forge обновить ModelData и пересобрать меш чанка.
-        final boolean clientForge = level != null && level.isClientSide;
-        final ResourceLocation prevTankTextureForge = clientForge ? getTankTextureLocation() : null;
-
-        super.onDataPacket(net, pkt);
-
-        if (clientForge && prevTankTextureForge != null && !prevTankTextureForge.equals(getTankTextureLocation())) {
-            requestModelDataUpdate();
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_IMMEDIATE);
-        }
-    }
-    //?}
-
-    public void handleUpdateTag(CompoundTag tag) {
-        load(tag);
+    protected void applyClientUpdate(@NotNull CompoundTag tag, @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider registries) {
+        // Применяем NBT (аналог старого handleUpdateTag → load/readNbtData)
+        super.applyClientUpdate(tag, registries);
         if (level != null && level.isClientSide) {
-            //? if forge {
-            requestModelDataUpdate();
-            //?}
-            // На Forge для корректной перерисовки нужен UPDATE_CLIENTS (иначе baked model может не обновиться).
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_IMMEDIATE);
-            //? if fabric {
-            /*scheduleChunkRebuild();
-            *///?}
+            refreshAdjacentFluidDuctConnections();
         }
     }
 
@@ -446,6 +494,8 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
             Direction facing = st.getValue(MachineFluidTankBlock.FACING);
             MultiblockStructureHelper helper = tankBlock.getStructureHelper();
             for (BlockPos p : helper.getAllPartPositions(worldPosition, facing)) {
+                // Часть мультиблока за границей незагруженного чанка: без загрузки чанка.
+                if (!com.hbm_m.platform.LevelHooks.isChunkLoadedNow(level, p)) continue;
                 Block at = level.getBlockState(p).getBlock();
                 level.updateNeighborsAt(p, at);
             }
@@ -491,248 +541,252 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
         }
     }
 
-    //? if fabric {
-    /*@net.fabricmc.api.Environment(net.fabricmc.api.EnvType.CLIENT)
-    private void scheduleChunkRebuild() {
-        if (level != null && level.isClientSide) {
-            com.hbm_m.client.render.DoorChunkInvalidationHelper.scheduleChunkInvalidation(worldPosition);
-        }
-    }
-
-    /^*
-     * Сторона {@code null}: делегирование с коннекторов мультиблока / внутренний доступ без фильтра по грани.
-     * Для {@code side != null}: если задан tuple fluidSideMap контроллера — только перечисленные грани; иначе пустой разрешённый набор = все грани (совместимость).
-     ^/
-    @SuppressWarnings("UnstableApiUsage")
-    @org.jetbrains.annotations.Nullable
-    public net.fabricmc.fabric.api.transfer.v1.storage.Storage<net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant> getFluidStorage(
-            @org.jetbrains.annotations.Nullable Direction side) {
-        if (side != null) {
-            if (fluidSidesFromMultiblockStructure) {
-                if (!allowedFluidSides.contains(side)) {
-                    return null;
-                }
-            } else if (!allowedFluidSides.isEmpty() && !allowedFluidSides.contains(side)) {
-                return null;
-            }
-        }
-        return tankFabricNetworkStorage;
-    }
-
-    @SuppressWarnings("UnstableApiUsage")
-    private static final class TankFabricNetworkStorage
-            extends net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant<TankFabricNetworkStorage.Snapshot>
-            implements net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage<net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant> {
-
-        private static final long DROPLETS_PER_MB = 81L;
-        private final MachineFluidTankBlockEntity entity;
-        /^* Остаток дроплетов (&lt; 81), накапливается между insert до полной мБ — уменьшает потери округления на Fabric. ^/
-        private long insertRemainderDroplets;
-
-        private TankFabricNetworkStorage(MachineFluidTankBlockEntity entity) {
-            this.entity = entity;
-        }
-
-        private FluidTank tank() {
-            return entity.fluidTank;
-        }
-
-        @Override
-        public long insert(net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant resource, long maxAmount,
-                net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext transaction) {
-            if (entity.hasExploded || entity.mode == 0 || entity.mode == 3) return 0;
-            if (resource.isBlank() || maxAmount <= 0) return 0;
-            if (tank().getPressure() != 0) return 0;
-            if (tank().getFill() <= 0 && !FluidTank.isFluidTypeExplicitlySet(tank().getTankType())) {
-                return 0;
-            }
-
-            long spaceMb = tank().getMaxFill() - tank().getFill();
-            if (spaceMb <= 0) return 0;
-
-            if (tank().getFill() > 0 && !com.hbm_m.api.fluids.VanillaFluidEquivalence.sameSubstance(tank().getTankType(), resource.getFluid())) {
-                return 0;
-            }
-
-            long spaceDroplets = spaceMb * DROPLETS_PER_MB;
-            long rBefore = insertRemainderDroplets;
-            long incoming = maxAmount + rBefore;
-            long takeDroplets = Math.min(incoming, spaceDroplets);
-            long mbAdd = takeDroplets / DROPLETS_PER_MB;
-            long consumedFromOffer = Math.min(maxAmount, Math.max(0L, takeDroplets - rBefore));
-            if (mbAdd <= 0) {
-                updateSnapshots(transaction);
-                insertRemainderDroplets = (incoming - takeDroplets) + (takeDroplets % DROPLETS_PER_MB);
-                entity.setChanged();
-                return consumedFromOffer;
-            }
-
-            updateSnapshots(transaction);
-            insertRemainderDroplets = (incoming - takeDroplets) + (takeDroplets % DROPLETS_PER_MB);
-            if (tank().getTankType() == Fluids.EMPTY || tank().getFill() == 0) {
-                tank().setTankType(resource.getFluid());
-            }
-            tank().fill(tank().getFill() + (int) mbAdd);
-            entity.setChanged();
-            entity.refreshAdjacentFluidDuctConnections();
-            return consumedFromOffer;
-        }
-
-        @Override
-        public long extract(net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant resource, long maxAmount,
-                net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext transaction) {
-            if (entity.hasExploded || entity.mode == 2 || entity.mode == 3) return 0;
-            if (resource.isBlank() || maxAmount <= 0) return 0;
-            if (tank().getFill() <= 0) return 0;
-            if (!com.hbm_m.api.fluids.VanillaFluidEquivalence.sameSubstance(tank().getTankType(), resource.getFluid())) {
-                return 0;
-            }
-
-            long toDrainMb = Math.min(tank().getFill(), maxAmount / DROPLETS_PER_MB);
-            if (toDrainMb <= 0) return 0;
-
-            updateSnapshots(transaction);
-            tank().fill(tank().getFill() - (int) toDrainMb);
-            entity.setChanged();
-            entity.refreshAdjacentFluidDuctConnections();
-            return toDrainMb * DROPLETS_PER_MB;
-        }
-
-        @Override
-        public boolean isResourceBlank() {
-            return tank().getFill() <= 0 || tank().getTankType() == Fluids.EMPTY;
-        }
-
-        @Override
-        public net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant getResource() {
-            return isResourceBlank()
-                    ? net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant.blank()
-                    : net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant.of(tank().getTankType());
-        }
-
-        @Override
-        public long getAmount() {
-            return (long) tank().getFill() * DROPLETS_PER_MB;
-        }
-
-        @Override
-        public long getCapacity() {
-            return (long) tank().getMaxFill() * DROPLETS_PER_MB;
-        }
-
-        @Override
-        protected Snapshot createSnapshot() {
-            return new Snapshot(tank().getTankType(), tank().getFill(), insertRemainderDroplets);
-        }
-
-        @Override
-        protected void readSnapshot(Snapshot snapshot) {
-            tank().setTankType(snapshot.type);
-            tank().fill(snapshot.amountMb);
-            insertRemainderDroplets = snapshot.insertRemainderDroplets;
-        }
-
-        @Override
-        protected void onFinalCommit() {}
-
-        private record Snapshot(Fluid type, int amountMb, long insertRemainderDroplets) {}
-    }
-    *///?}
-
     public ResourceLocation getTankTextureLocation() {
-        Fluid fluid = fluidTank.getTankType();
-        if (fluid == null || fluid == Fluids.EMPTY || fluid == ModFluids.NONE.getSource()) {
-            fluid = getFilterFluid();
-        }
-    
-        if (fluid == null || fluid == Fluids.EMPTY || fluid == ModFluids.NONE.getSource()) {
-            //? if fabric && < 1.21.1 {
-            /*return new ResourceLocation(MainRegistry.MOD_ID, "block/tank/tank_none");
-            *///?} else {
-                        return ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "block/tank/tank_none");
-            //?}
+        return tankTextureForFluid(fluidTank.getTankType());
+    }
 
+    /**
+     * Resolves the block-atlas tank texture for a fluid in its own namespace
+     * ({@code <namespace>:block/tank/tank_<name>}), falling back to {@code hbm_m} for vanilla/empty fluids.
+     */
+    public static ResourceLocation tankTextureForFluid(@Nullable Fluid fluid) {
+        if (fluid == null || fluid == Fluids.EMPTY || fluid == ModFluids.NONE.getSource()) {
+            return ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "block/tank/tank_none");
         }
-    
+
         ResourceLocation typeId = BuiltInRegistries.FLUID.getKey(fluid);
         String fluidName = typeId != null ? typeId.getPath() : "none";
-        
-        //? if fabric && < 1.21.1 {
-        /*return new ResourceLocation(MainRegistry.MOD_ID, "block/tank/tank_" + fluidName);
-        *///?} else {
-                return ResourceLocation.fromNamespaceAndPath(MainRegistry.MOD_ID, "block/tank/tank_" + fluidName);
-        //?}
+        String namespace = (typeId != null && !"minecraft".equals(typeId.getNamespace()))
+                ? typeId.getNamespace()
+                : MainRegistry.MOD_ID;
 
+        return ResourceLocation.fromNamespaceAndPath(namespace, "block/tank/tank_" + fluidName);
     }
 
-    //? if forge {
+    /** true for the barrels (barrel_*), false for the large tanks. */
+    public boolean isBarrel() {
+        return this instanceof BarrelIronBlockEntity || this instanceof BarrelSteelBlockEntity || this instanceof BarrelPlasticBlockEntity
+                || this instanceof BarrelCorrodedBlockEntity || this instanceof BarrelTcalloyBlockEntity || this instanceof BarrelAntimatterBlockEntity;
+    }
+
+    /**
+     * E3 (fork, only with addon): barrels are {@code IOverpressurable} (Space {@code TileEntityBarrel}). Without addon
+     * (Master), neither barrels nor large tanks participate - RBMK overpressure removes and explodes them as before.
+     */
     @Override
-    public @NotNull ModelData getModelData() {
-        return ModelData.builder()
-                .with(FLUID_TEXTURE_PROPERTY, getTankTextureLocation())
-                .build();
+    public boolean handlesOverpressure() {
+        return isBarrel() && com.hbm_m.api.space.SpaceApi.forkActive();
     }
-    //?}
 
-    //? if fabric {
-    /*@Override
-    public @org.jetbrains.annotations.Nullable Object getRenderAttachmentData() {
-        return getTankTextureLocation();
+    /** Space {@code TileEntityBarrel.explode}: {@code hasExploded} is never set there -> only {@code setChanged}. */
+    @Override
+    public void explode(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos) {
+        this.setChanged();
     }
-    *///?}
 
     public void explode() {
         if (this.hasExploded) return;
         this.hasExploded = true;
         this.onFire = FluidType.forFluid(fluidTank.getTankType()).hasTrait(FT_Flammable.class);
         this.setChanged();
+        syncExplodedState();
+    }
+    /**
+     * Pushes {@code hasExploded} into the blockstate so the wrecked model is used. The state is
+     * the single source of truth for rendering; the field stays authoritative for behaviour.
+     */
+    private void syncExplodedState() {
+        if (level == null || level.isClientSide) return;
+        net.minecraft.world.level.block.state.BlockState state = getBlockState();
+        if (!state.hasProperty(com.hbm_m.block.machines.MachineFluidTankBlock.EXPLODED)) return;
+        if (state.getValue(com.hbm_m.block.machines.MachineFluidTankBlock.EXPLODED) == this.hasExploded) return;
+        level.setBlock(worldPosition, state.setValue(com.hbm_m.block.machines.MachineFluidTankBlock.EXPLODED, this.hasExploded), 3);
     }
 
+    // ═══════════════════════════ IRepairable (порт 1.7.10) ═══════════════════════════
+    // Оригинал: TileEntityMachineFluidTank реализует IRepairable; ремонт запускает
+    // блок по клику газовой горелкой (onScrew/TORCH), материалы списываются с игрока.
+
+    /** 1.7.10 {@code IRepairable.isDamaged()}. */
+    @Override
+    public boolean isDamaged() {
+        return this.hasExploded;
+    }
+
+    /** 1.7.10 {@code IRepairable.getRepairMaterials()}: 6 стальных пластин. */
+    @Override
+    public java.util.List<com.hbm_m.api.tile.IRepairable.RepairStack> getRepairMaterials() {
+        return java.util.List.of(new com.hbm_m.api.tile.IRepairable.RepairStack(
+                net.minecraft.world.item.crafting.Ingredient.of(com.hbm_m.item.material.ModMaterialItems.item(
+                        com.hbm_m.item.material.ModMaterials.STEEL, com.hbm_m.item.material.MaterialShape.PLATE)), 6));
+    }
+
+    /** Original {@code repair}: only repairs damage; an ongoing fire keeps burning. */
+    @Override
     public void repair() {
         this.hasExploded = false;
-        this.onFire = false;
         this.setChanged();
+        syncExplodedState();
     }
 
-    private int calculateLeakAmount() {
+    /** 1:1 {@code tryExtinguish}: water on burning fluid causes the tank to explode (FFA merge loss restore). */
+    @Override
+    public void tryExtinguish(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos,
+                              com.hbm_m.api.tile.IRepairable.EnumExtinguishType type) {
+        if (!this.hasExploded || !this.onFire) return;
+
+        if (type == com.hbm_m.api.tile.IRepairable.EnumExtinguishType.WATER) {
+            // extinguishing oil with water is a terrible idea!
+            if (FluidType.forFluid(fluidTank.getTankType()).hasTrait(com.hbm_m.inventory.fluid.trait.FluidTraitSimple.FT_Liquid.class)) {
+                world.explode(null, worldPosition.getX() + 0.5, worldPosition.getY() + 1.5, worldPosition.getZ() + 0.5, 5F, true, net.minecraft.world.level.Level.ExplosionInteraction.BLOCK);
+            } else {
+                this.onFire = false;
+                this.setChanged();
+                return;
+            }
+        }
+
+        if (type == com.hbm_m.api.tile.IRepairable.EnumExtinguishType.FOAM || type == com.hbm_m.api.tile.IRepairable.EnumExtinguishType.CO2) {
+            this.onFire = false;
+            this.setChanged();
+        }
+    }
+
+    // ═══════════════════════════ IPersistentNBT (порт 1.7.10) ═══════════════════════════
+    // Дроп несёт жидкость (тип + количество), режим и состояние взрыва под ключом
+    // "persistent"; пустой целый бак дропается чистым предметом без NBT — как в оригинале.
+
+    @Override
+    public void writeNBT(CompoundTag nbt) {
+        // Original: only TileEntityMachineFluidTank remembers the explosion; an empty barrel (including the corroded one) stays stackable.
+        boolean keepsExplosion = hasExploded && getBlockState().getBlock() instanceof com.hbm_m.block.machines.MachineFluidTankBlock;
+        if (fluidTank.getFill() == 0 && !keepsExplosion) return;
+        CompoundTag data = new CompoundTag();
+        this.fluidTank.writeToNBT(data, "tank");
+        data.putShort("mode", mode);
+        data.putBoolean("hasExploded", hasExploded);
+        data.putBoolean("onFire", onFire);
+        // Вместо _max из подтега tank оригинала: наш FluidTank не пишет ёмкость,
+        // а тултип предмета восстанавливает "x/y mB" без блок-сущности.
+        data.putInt("tank_max", fluidTank.getMaxFill());
+        nbt.put(IPersistentNBT.NBT_PERSISTENT_KEY, data);
+    }
+
+    @Override
+    public void readNBT(CompoundTag nbt) {
+        CompoundTag data = nbt.getCompound(IPersistentNBT.NBT_PERSISTENT_KEY);
+        this.fluidTank.readFromNBT(data, "tank");
+        this.mode = data.contains("mode") ? data.getShort("mode") : 0;
+        this.hasExploded = data.getBoolean("hasExploded");
+        this.onFire = data.getBoolean("onFire");
+        setChanged();
+    }
+
+    // ═══════════════════════════ Material fluid-storage capability (barrel tiers) ════════════════
+    // Defaults match this base tank's pre-existing behavior: tolerates regular corrosive fluids and
+    // hot fluids fine, but not highly corrosive or antimatter. Subclasses (barrel material variants)
+    // override to widen/narrow this per the original mod's per-material tooltip ("Can/cannot store
+    // hot/corrosive/highly corrosive fluids/antimatter").
+
+    protected boolean canStoreHot() { return true; }
+    protected boolean canStoreCorrosive() { return true; }
+    protected boolean canStoreHighlyCorrosive() { return false; }
+    protected boolean canStoreAntimatter() { return false; }
+
+    /**
+     * Called when the currently-stored fluid exceeds this tank's material capability (see above).
+     * Default behavior matches the pre-existing generic tank damage: mark {@link #hasExploded} and
+     * start slowly leaking in place. Subclasses may instead replace the block/BlockEntity entirely
+     * (e.g. Iron Barrel turning into a Corroded Barrel) - return {@code true} in that case so the
+     * caller (the static {@link #tick}) stops touching this now-stale BlockEntity instance.
+     */
+    protected boolean handleIncompatibleFluid(FluidType ftype) {
+        explode();
+        return false;
+    }
+
+    protected int calculateLeakAmount() {
         Fluid type = fluidTank.getTankType();
         FluidType ftype = FluidType.forFluid(type);
         int max = fluidTank.getMaxFill();
         int current = fluidTank.getFill();
         
         if (ftype.isAntimatter()) {
-            return current; 
-        } else if (ftype.hasTrait(FT_Gaseous.class)) {
-            return Math.min(current, max / 100); 
+            return current;
+        } else if (ftype.hasTrait(FT_Gaseous.class) || ftype.hasTrait(FT_Gaseous_ART.class)) {
+            // Паритет NEXT BlockEntityMachineFluidTank.gaseous(): газообразность = FT_Gaseous
+            // ИЛИ FT_Gaseous_ART (водород/кислород несут только ART) — иначе утечка в 100 раз
+            // медленнее оригинала. Прецедент в репо: MachineFlareStackBlockEntity.
+            return Math.min(current, max / 100);
         } else {
-            return Math.min(current, max / 10000); 
+            return Math.min(current, max / 10000);
         }
     }
 
-    private void updateLeak(int amount) {
+    protected void updateLeak(int amount) {
         if (!hasExploded || amount <= 0) return;
 
         fluidTank.fill(Math.max(0, fluidTank.getFill() - amount));
         Fluid type = fluidTank.getTankType();
         FluidType ftype = FluidType.forFluid(type);
-
         if (ftype.isAntimatter()) {
-            level.explode(null, worldPosition.getX() + 0.5, worldPosition.getY() + 1.5, worldPosition.getZ() + 0.5, 5F, ExplosionInteraction.BLOCK);
+            if (isBarrelFamily()) {
+                // Паритет NEXT BlockEntityBarrel: amat уничтожает бочку (F5 — ветка коррозии
+                // для barrel_corroded до amat-ветки в Modernized не доходит: hasExploded=true).
+                level.destroyBlock(worldPosition, false);
+                level.explode(null, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, 5F, true, ExplosionInteraction.BLOCK);
+            } else {
+                // Паритет NEXT BlockEntityMachineFluidTank.updateLeak: antimatterBlast() —
+                // только визуал, блок-руина ремонтируется дальше.
+                spawnAntimatterBlast();
+            }
         } else if (ftype.hasTrait(FT_Flammable.class) && onFire) {
-            AABB fireBox = new AABB(worldPosition).inflate(2.5, 5.0, 2.5);
-            List<LivingEntity> affected = level.getEntitiesOfClass(LivingEntity.class, fireBox);
-            for (LivingEntity e : affected) {
-                e.setSecondsOnFire(5);
+            // Entity-query (поджог сущностей в радиусе утечки) раз в 10 тиков; частицы — каждый тик.
+            if (probeDue(10)) {
+                AABB fireBox = new AABB(worldPosition).inflate(2.5, 5.0, 2.5);
+                List<LivingEntity> affected = level.getEntitiesOfClass(LivingEntity.class, fireBox);
+                for (LivingEntity e : affected) {
+                    MobHooks.setSecondsOnFire(e, 5);
+                }
             }
             if (level instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.FLAME, worldPosition.getX() + level.random.nextDouble(), worldPosition.getY() + 0.5 + level.random.nextDouble(), worldPosition.getZ() + level.random.nextDouble(), 3, 0.1, 0.1, 0.1, 0.05);
             }
-        } else if (ftype.hasTrait(FT_Gaseous.class)) {
+            // 1.7.10: every 5 ticks FluidTrait.onRelease BURN with 5x leak rate
+            if (level.getGameTime() % 5 == 0) {
+                com.hbm_m.inventory.fluid.trait.FluidTrait.onRelease(level, worldPosition, type, fluidTank,
+                        com.hbm_m.inventory.fluid.trait.FluidTrait.FluidReleaseType.BURN, amount * 5);
+            }
+        } else if (ftype.hasTrait(FT_Gaseous.class) || ftype.hasTrait(FT_Gaseous_ART.class)) {
+            // Та же газообразность, что в calculateLeakAmount (FT_Gaseous + FT_Gaseous_ART).
             if (level.getGameTime() % 5 == 0 && level instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, worldPosition.getX() + 0.5, worldPosition.getY() + 1, worldPosition.getZ() + 0.5, 5, 0.2, 0.5, 0.2, 0.05);
             }
+            if (level.getGameTime() % 5 == 0) {
+                com.hbm_m.inventory.fluid.trait.FluidTrait.onRelease(level, worldPosition, type, fluidTank,
+                        com.hbm_m.inventory.fluid.trait.FluidTrait.FluidReleaseType.SPILL, amount * 5);
+            }
         }
     }
+
+    /**
+     * Паритет NEXT BlockEntityMachineFluidTank.antimatterBlast: ExplosionVNT с
+     * setBlockAllocator(null).setBlockProcessor(null) поверх makeAmat — БЕЗ разрушения
+     * блоков, только обработка сущностей (rangeMod 2, как в оригинале; самого
+     * CustomDamageHandlerAmat в Modernized нет — см. отчёт, микроколебание по типу урона).
+     */
+    private void spawnAntimatterBlast() {
+        if (level == null || level.isClientSide) return;
+        new com.hbm_m.explosion.vanillant.ExplosionVNT(level,
+                worldPosition.getX() + 0.5, worldPosition.getY() + 1.5, worldPosition.getZ() + 0.5, 5F)
+                .setBlockAllocator(null)
+                .setBlockProcessor(null)
+                .setEntityProcessor(new com.hbm_m.explosion.vanillant.standard.EntityProcessorStandard().withRangeMod(2F))
+                .explode();
+    }
+
+    /** Hook for {@code checkTilt} before the actual tick (original: BigAssTank before super.updateEntity). */
+    protected void updateTilt() { }
 
     public byte getComparatorPower() {
         if (fluidTank.getFill() == 0) return 0;
@@ -745,9 +799,116 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
         setChanged();
     }
 
+    // ═══════════════ Redstone over Radio (порт BlockEntityBarrel: values + setmode) ═══════════════
+
+    @Override
+    public String[] getFunctionInfo() {
+        return ROR;
+    }
+
+    @Override
+    public String provideRORValue(String name) {
+        String p = com.hbm_m.api.redstoneoverradio.IRORInfo.PREFIX_VALUE;
+        if ((p + "type").equals(name)) {
+            // NEXT: NTMFluids.legacyName(tank.getTankType()) — внутреннее имя жидкости HBM,
+            // пустой бак -> "NONE" (NTMFluids.java:405-407).
+            Fluid tankFluid = fluidTank.getTankType();
+            if (tankFluid == null || tankFluid == Fluids.EMPTY || tankFluid == ModFluids.NONE.getSource()) {
+                return "NONE";
+            }
+            String hbmName = com.hbm_m.api.fluids.HbmFluidRegistry.getFluidName(tankFluid);
+            return hbmName != null ? hbmName : BuiltInRegistries.FLUID.getKey(tankFluid).getPath();
+        }
+        if ((p + "fill").equals(name)) return "" + fluidTank.getFill();
+        if ((p + "fillpercent").equals(name)) return "" + (fluidTank.getFill() * 100 / fluidTank.getMaxFill());
+        return null;
+    }
+
+    @Override
+    public String runRORFunction(String name, String[] params) {
+        if ((com.hbm_m.api.redstoneoverradio.IRORInfo.PREFIX_FUNCTION + "setmode").equals(name) && params.length > 0) {
+            int next = RorModes.select(mode, params);
+            if (next != mode) {
+                mode = (short) next;
+                setChanged();
+            }
+        }
+        return null;
+    }
+
     public short getMode() { return mode; }
+    public void setMode(short mode) {
+        this.mode = (short) Math.floorMod(mode, MODES);
+        setChanged();
+    }
     public FluidTank getFluidTank() { return fluidTank; }
     public com.hbm_m.platform.ModItemStackHandler getItemHandler() { return itemHandler; }
+
+    // ═══════════════ Gate слотов 0/2/4 (паритет NEXT BlockEntityBarrel.canPlaceItem) ═══════════════
+    // Общий для GUI (mayPlace меню — в NEXT слоты plain и гейтятся container.canPlaceItem)
+    // и автоматизации (isItemValid handler'а выше).
+
+    /**
+     * Слот 0 — только идентификатор; слоты 2/4 — любой контейнер жидкости
+     * ({@link com.hbm_m.api.fluids.FluidItemAccess#isFluidContainer}). Остальные слоты закрыты.
+     */
+    public boolean canPlaceItem(int slot, @NotNull ItemStack stack) {
+        // Взрывной бак/руина (взорванный tank, проржавевшая бочка) предметы НЕ принимает:
+        // у corroded dropInventoryOnRemove()=false — вложенное до поломки молча удалилось бы
+        // (путь потери предметов, которого в NEXT нет — там barrel_corroded без BE).
+        // Извлечение не ограничено.
+        if (hasExploded) return false;
+        return switch (slot) {
+            case SLOT_ID_IN -> stack.getItem() instanceof com.hbm_m.interfaces.IItemFluidIdentifier;
+            // Like in the original (ContainerBarrel), also on an empty/untyped tank; FluidItemAccess
+            // additionally recognizes HBM containers (FluidContainerRegistry) without a platform capability.
+            case SLOT_LOAD_IN, SLOT_UNLOAD_IN -> com.hbm_m.api.fluids.FluidItemAccess.isFluidContainer(stack);
+            default -> false;
+        };
+    }
+
+    // ═══════════════ Автоматизация (паритет NEXT getSlotsForFace/canTakeItemThroughFace) ═══════════════
+    // Автоматика видит только слоты {2,3,4,5}: вставка в 2/4 (грузовые), извлечение только из 3/5.
+    // Слоты 0/1 (идентификатор) автоматике недоступны. side == null → полный handler:
+    // через него идёт дроп инвентаря при разрушении (BaseHbmBlockEntity.dropInventory).
+
+    /** Automation-exposed slot indices, in exposure order (NEXT ACCESSIBLE_SLOTS). */
+    private static final int[] AUTOMATION_SLOTS = { SLOT_LOAD_IN, SLOT_LOAD_OUT, SLOT_UNLOAD_IN, SLOT_UNLOAD_OUT };
+
+    private ModItemStackHandler automationHandler;
+
+    private ModItemStackHandler getAutomationItemHandler() {
+        if (automationHandler == null) {
+            automationHandler = new ModItemStackHandler(AUTOMATION_SLOTS.length) {
+                @Override public int getSlots() { return AUTOMATION_SLOTS.length; }
+                @Override public ItemStack getStackInSlot(int slot) { return itemHandler.getStackInSlot(realSlot(slot)); }
+                @Override public void setStackInSlot(int slot, @NotNull ItemStack stack) { itemHandler.setStackInSlot(realSlot(slot), stack); }
+                @Override public ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
+                    int real = realSlot(slot);
+                    if (real == SLOT_LOAD_OUT || real == SLOT_UNLOAD_OUT) return stack;
+                    return itemHandler.insertItem(real, stack, simulate);
+                }
+                @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
+                    int real = realSlot(slot);
+                    if (real == SLOT_LOAD_IN || real == SLOT_UNLOAD_IN) return ItemStack.EMPTY;
+                    return itemHandler.extractItem(real, amount, simulate);
+                }
+                @Override public int getSlotLimit(int slot) { return itemHandler.getSlotLimit(realSlot(slot)); }
+                @Override public boolean isItemValid(int slot, @NotNull ItemStack stack) { return itemHandler.isItemValid(realSlot(slot), stack); }
+                private int realSlot(int exposed) { return AUTOMATION_SLOTS[Math.max(0, Math.min(AUTOMATION_SLOTS.length - 1, exposed))]; }
+            };
+        }
+        return automationHandler;
+    }
+
+    @Override
+    public @Nullable Object getItemHandler(@Nullable net.minecraft.core.Direction side) {
+        // Иначе на NeoForge ItemHandler.BLOCK-провайдер возвращает null: не дропается инвентарь
+        // при ломании, не работают воронки/предметные трубы.
+        // Sided-запрос (воронки/трубы) получает фильтрованный handler, null (дроп) — полный.
+        return side == null ? itemHandler : getAutomationItemHandler();
+    }
+
     
     private ItemStack[] getSlotsArray() {
         ItemStack[] arr = new ItemStack[6];
@@ -764,31 +925,14 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        //? if fabric {
-        /*// На Fabric клиентский пакет синхронизации часто приходит через load(), а не через
-        // onDataPacket (Forge). Без инвалидации чанка Sodium держит старые квады baked-модели.
-        final boolean clientFabric = level != null && level.isClientSide;
-        final ResourceLocation prevTankTexture = clientFabric ? getTankTextureLocation() : null;
-        *///?}
-        //? if forge {
-        final boolean clientForge = level != null && level.isClientSide;
-        final ResourceLocation prevTankTextureForge = clientForge ? getTankTextureLocation() : null;
-        //?}
-
-        super.load(tag);
-        itemHandler.deserializeNBT(tag.getCompound("Inventory"));
+    protected void readNbtData(@NotNull CompoundTag tag, @Nullable HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
+        itemHandler.deserialize(tag.getCompound("Inventory"), registries);
         fluidTank.readFromNBT(tag, "tank");
         // Старые миры могли не иметь этого поля — по умолчанию нужен режим, который умеет и fill и drain.
-        mode = tag.contains("mode") ? tag.getShort("mode") : 1;
+        mode = tag.contains("mode") ? tag.getShort("mode") : 0;
         hasExploded = tag.getBoolean("exploded");
         onFire = tag.getBoolean("onFire");
-
-        if (tag.contains("filterFluid")) {
-            filterFluid = BuiltInRegistries.FLUID.get(ResourceLocation.tryParse(tag.getString("filterFluid")));
-        } else {
-            filterFluid = null;
-        }
 
         if (tag.contains("AllowedFluidSides")) {
             int mask = tag.getInt("AllowedFluidSides");
@@ -802,39 +946,20 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
         if (tag.contains("FluidSidesFromMbStructure")) {
             fluidSidesFromMultiblockStructure = tag.getBoolean("FluidSidesFromMbStructure");
         }
-
-        //? if fabric {
-        /*if (clientFabric && !getTankTextureLocation().equals(prevTankTexture)) {
-            scheduleChunkRebuild();
-        }
-        *///?}
-
-        //? if forge {
-        if (clientForge && prevTankTextureForge != null && !prevTankTextureForge.equals(getTankTextureLocation())) {
-            requestModelDataUpdate();
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_IMMEDIATE);
-        }
-        //?}
+        
         if (level != null) {
             refreshAdjacentFluidDuctConnections();
         }
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        tag.put("Inventory", itemHandler.serializeNBT());
+    protected void writeNbtData(@NotNull CompoundTag tag, @Nullable HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries);
+        tag.put("Inventory", itemHandler.serialize( registries));
         fluidTank.writeToNBT(tag, "tank");
         tag.putShort("mode", mode);
         tag.putBoolean("exploded", hasExploded);
         tag.putBoolean("onFire", onFire);
-
-        if (filterFluid != null && filterFluid != Fluids.EMPTY) {
-            ResourceLocation key = BuiltInRegistries.FLUID.getKey(filterFluid);
-            if (key != null) {
-                tag.putString("filterFluid", key.toString());
-            }
-        }
 
         if (fluidSidesFromMultiblockStructure) {
             tag.putBoolean("FluidSidesFromMbStructure", true);
@@ -854,17 +979,11 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
     @Override
     public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            return lazyItemHandler.cast();
+            return (side == null ? lazyItemHandler : lazyAutomationItemHandler).cast();
         }
             if (cap == ForgeCapabilities.FLUID_HANDLER) {
-                if (side != null) {
-                    if (fluidSidesFromMultiblockStructure) {
-                        if (!allowedFluidSides.contains(side)) {
-                            return LazyOptional.empty();
-                        }
-                    } else if (!allowedFluidSides.isEmpty() && !allowedFluidSides.contains(side)) {
-                        return LazyOptional.empty();
-                    }
+                if (!isFluidSideAllowed(side)) {
+                    return LazyOptional.empty();
                 }
                 return lazyFluidHandler.cast();
             }
@@ -872,9 +991,30 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
     }
     //?}
 
+    /**
+     * Разрешена ли сторона для жидкостных подключений (порты 'F' мультиблока).
+     * Единая проверка для Forge {@code getCapability} и NeoForge {@code getFluidHandler} —
+     * на neo раньше фильтр не применялся вовсе.
+     */
+    public boolean isFluidSideAllowed(@Nullable Direction side) {
+        if (side == null) return true;
+        if (fluidSidesFromMultiblockStructure) {
+            return allowedFluidSides.contains(side);
+        }
+        return allowedFluidSides.isEmpty() || allowedFluidSides.contains(side);
+    }
+
+    /** NeoForge-путь капабилити: до базовой обёртки MK2 — фильтр сторон, как на Forge. */
+    @Override
+    public @Nullable Object getFluidHandler(@Nullable Direction side) {
+        if (!isFluidSideAllowed(side)) return null;
+        return super.getFluidHandler(side);
+    }
+
+
     @Override
     public void setAllowedFluidSidesFromMultiblockStructure(java.util.Set<Direction> sides) {
-        this.allowedFluidSides = java.util.EnumSet.copyOf(sides);
+        this.allowedFluidSides = safeCopyDirectionSet(sides);
         this.fluidSidesFromMultiblockStructure = true;
         setChanged();
         if (level != null && !level.isClientSide) {
@@ -884,12 +1024,25 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
 
     @Override
     public void setAllowedFluidSides(java.util.Set<Direction> sides) {
-        this.allowedFluidSides = java.util.EnumSet.copyOf(sides);
+        this.allowedFluidSides = safeCopyDirectionSet(sides);
         this.fluidSidesFromMultiblockStructure = false;
         setChanged();
         if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
+    }
+
+    /**
+     * Безопасная defensive-копия Set<Direction> в EnumSet. EnumSet.copyOf(Collection)
+     * бросает IllegalArgumentException на пустой коллекции; здесь всегда возвращаем
+     * валидный EnumSet (пустой ли, нет) и принимаем null как пустое множество.
+     */
+    private static java.util.EnumSet<Direction> safeCopyDirectionSet(java.util.Set<Direction> sides) {
+        java.util.EnumSet<Direction> out = java.util.EnumSet.noneOf(Direction.class);
+        if (sides != null && !sides.isEmpty()) {
+            out.addAll(sides);
+        }
+        return out;
     }
 
     @Override
@@ -902,6 +1055,7 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
         super.setRemoved();
         //? if forge {
         lazyItemHandler.invalidate();
+        lazyAutomationItemHandler.invalidate();
         lazyFluidHandler.invalidate();
         //?}
     }
@@ -917,53 +1071,46 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
         return new MachineFluidTankMenu(id, inventory, this, this.data);
     }
 
+
+    // Shift+ПКМ идентификатором по цистерне - 1:1 с оригиналом (MachineFluidTank.onBlockActivated):
+    // tank.setTankType(type), ранний выход при том же типе, слив при смене.
+
     /**
-     * Shift+ПКМ идентификатором по цистерне: задаёт тип бака (включая NONE), сливает содержимое, обновляет фильтр для GUI.
+     * Паритет NEXT BlockFluidBarrel.Functional.useItemOn (:122-123): пустой/нерезолвимый
+     * идентификатор -> setTankTypeByIdentifier(null) — тип бака СБРАСЫВАЕТСЯ (бак опустошается),
+     * а не игнорируется. assignTypeAndZeroFluid(NONE) даёт несетовый тип (isFluidTypeExplicitlySet
+     * = false) — эквивалент null у NEXT.
      */
-    public void setFilterFromIdentifier(ItemStack stack) {
+    public void setTankTypeFromIdentifier(ItemStack stack) {
         if (stack.isEmpty()) {
             return;
         }
         Fluid resolved;
         if (stack.getItem() instanceof FluidIdentifierItem) {
+            // resolvePrimaryForTank возвращает NONE для незаданного первичного — сброс типа.
             resolved = FluidIdentifierItem.resolvePrimaryForTank(stack);
             if (resolved == null) {
-                return;
+                resolved = ModFluids.NONE.getSource();
             }
         } else if (stack.getItem() instanceof com.hbm_m.interfaces.IItemFluidIdentifier idItem) {
             Fluid t = idItem.getType(level, worldPosition, stack);
-            if (t == null || t == Fluids.EMPTY) {
-                return;
-            }
-            resolved = t;
+            // NEXT: target == Fluids.EMPTY ? null : target — пустой идентификатор сбрасывает тип.
+            resolved = (t == null || t == Fluids.EMPTY) ? ModFluids.NONE.getSource() : t;
         } else {
             return;
         }
 
-        // Если тип уже совпадает — ничего не делаем (не сливаем бак).
+        // Если тип уже совпадает — ничего не делаем (не сливаем бак), как setTankType в 1.7.10.
         if (com.hbm_m.api.fluids.VanillaFluidEquivalence.sameSubstance(resolved, fluidTank.getTankType())) {
             return;
         }
 
         fluidTank.assignTypeAndZeroFluid(resolved);
-        filterFluid = resolved == ModFluids.NONE.getSource() ? null : resolved;
         setChanged();
         if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_IMMEDIATE);
             refreshAdjacentFluidDuctConnections();
         }
-    }
-
-    @Nullable
-    public Fluid getFilterFluid() {
-        return filterFluid;
-    }
-
-    @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = new CompoundTag();
-        saveAdditional(tag);
-        return tag;
     }
 
     @Nullable
@@ -979,7 +1126,7 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
 
         public NetworkFluidHandlerWrapper(MachineFluidTankBlockEntity entity) {
             this.entity = entity;
-            this.internal = entity.fluidTank.getCapability().orElse(null);
+            this.internal = (IFluidHandler) FluidHooks.getRawFluidHandler(entity.fluidTank.getCapability());
         }
 
         @Override
@@ -998,21 +1145,21 @@ public class MachineFluidTankBlockEntity extends BlockEntity implements MenuProv
 
         @Override
         public int fill(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
-            if (entity.hasExploded || entity.mode == 0 || entity.mode == 3) return 0;
+            if (entity.hasExploded || entity.mode == 2 || entity.mode == 3) return 0;
             return internal.fill(resource, action);
         }
 
         @NotNull
         @Override
         public net.minecraftforge.fluids.FluidStack drain(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
-            if (entity.hasExploded || entity.mode == 2 || entity.mode == 3) return net.minecraftforge.fluids.FluidStack.EMPTY;
+            if (entity.hasExploded || entity.mode == 0 || entity.mode == 3) return net.minecraftforge.fluids.FluidStack.EMPTY;
             return internal.drain(resource, action);
         }
 
         @NotNull
         @Override
         public net.minecraftforge.fluids.FluidStack drain(int maxDrain, FluidAction action) {
-            if (entity.hasExploded || entity.mode == 2 || entity.mode == 3) return net.minecraftforge.fluids.FluidStack.EMPTY;
+            if (entity.hasExploded || entity.mode == 0 || entity.mode == 3) return net.minecraftforge.fluids.FluidStack.EMPTY;
             return internal.drain(maxDrain, action);
         }
     }

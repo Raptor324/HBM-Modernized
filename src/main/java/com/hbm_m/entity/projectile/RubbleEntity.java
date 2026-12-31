@@ -2,8 +2,6 @@ package com.hbm_m.entity.projectile;
 
 import com.hbm_m.damagesource.ModDamageSources;
 import com.hbm_m.entity.ModEntities;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
@@ -15,26 +13,24 @@ import com.hbm_m.sound.ModSounds;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.Vec3;
 
 /**
- * Обломки блоков, засасываемые чёрной дырой (порт {@code com.hbm.entity.projectile.EntityRubble}).
+ * Block rubble sucked in by a black hole (port of {@code com.hbm.entity.projectile.EntityRubble}).
+ * 1:1 {@code extends EntityThrowableNT}: gravity 0.03, no air drag (getAirDrag 1),
+ * 0.8 in water; hits for 15 rubble damage and disintegrates on impact starting from the third tick.
  */
-public class RubbleEntity extends Entity {
+public class RubbleEntity extends EntityThrowableNT {
 
     private static final EntityDataAccessor<BlockState> BLOCK_STATE =
             SynchedEntityData.defineId(RubbleEntity.class, EntityDataSerializers.BLOCK_STATE);
 
-    private static final double GRAVITY = 0.03D;
-
     public RubbleEntity(EntityType<? extends RubbleEntity> type, Level level) {
         super(type, level);
-        this.blocksBuilding = true;
     }
 
     public static RubbleEntity create(Level level, double x, double y, double z, BlockState state) {
@@ -44,10 +40,17 @@ public class RubbleEntity extends Entity {
         return rubble;
     }
 
+    //? if < 1.21.1 {
     @Override
-    protected void defineSynchedData() {
+    protected void defineExtraData() {
         this.entityData.define(BLOCK_STATE, Blocks.STONE.defaultBlockState());
     }
+    //?} else {
+    /*@Override
+    protected void defineExtraData(SynchedEntityData.Builder builder) {
+        builder.define(BLOCK_STATE, Blocks.STONE.defaultBlockState());
+    }
+    *///?}
 
     public BlockState getBlockState() {
         return this.entityData.get(BLOCK_STATE);
@@ -58,51 +61,33 @@ public class RubbleEntity extends Entity {
     }
 
     @Override
-    public void tick() {
-        super.tick();
-
-        Vec3 motion = this.getDeltaMovement();
-        this.setDeltaMovement(motion.x, motion.y - GRAVITY, motion.z);
-
-        HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
-        if (hit.getType() != HitResult.Type.MISS) {
-            this.onImpact(hit);
-            return;
-        }
-
-        motion = this.getDeltaMovement();
-        this.setPos(this.getX() + motion.x, this.getY() + motion.y, this.getZ() + motion.z);
-    }
-
-    private boolean canHitEntity(Entity entity) {
-        return entity.isAlive() && entity != this;
-    }
-
-    private void onImpact(HitResult hit) {
-        if (hit.getType() == HitResult.Type.ENTITY && hit instanceof net.minecraft.world.phys.EntityHitResult entityHit) {
+    protected void onImpact(HitResult mop) {
+        if (mop instanceof EntityHitResult entityHit) {
             Entity target = entityHit.getEntity();
-            if (target.isAlive()) {
-                target.hurt(ModDamageSources.rubble(this.level()), 15F);
-            }
+            target.hurt(ModDamageSources.rubble(this.level()), 15F);
         }
 
         if (this.tickCount > 2) {
-            BlockState state = this.getBlockState();
-            this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
-                    ModSounds.DEBRIS.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
+            this.discard();
 
             if (this.level() instanceof ServerLevel serverLevel) {
-                BlockParticleOption particle = new BlockParticleOption(ParticleTypes.BLOCK, state);
-                serverLevel.sendParticles(particle, this.getX(), this.getY(), this.getZ(),
-                        12, 0.2D, 0.2D, 0.2D, 0.05D);
+                this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
+                        ModSounds.DEBRIS.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
+                // 1:1 Original: ParticleBurstPacket (full block break particles), radius 50
+                com.hbm_m.network.ParticleBurstPacket.sendAround(serverLevel, this.getX(), this.getY(), this.getZ(), 50,
+                        (int) Math.floor(this.getX()), (int) this.getY(), (int) Math.floor(this.getZ()), this.getBlockState());
             }
-
-            this.discard();
         }
     }
 
     @Override
+    protected float getAirDrag() {
+        return 1F;
+    }
+
+    @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
         if (tag.contains("BlockState", CompoundTag.TAG_COMPOUND)) {
             this.setBlockState(NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), tag.getCompound("BlockState")));
         }
@@ -110,11 +95,7 @@ public class RubbleEntity extends Entity {
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
         tag.put("BlockState", NbtUtils.writeBlockState(this.getBlockState()));
-    }
-
-    @Override
-    public boolean isPickable() {
-        return false;
     }
 }

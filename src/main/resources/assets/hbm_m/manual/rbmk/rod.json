@@ -1,0 +1,16 @@
+{
+	"name": "RBMK Fuel Channel",
+	"icon": [
+		"hbm:tile.rbmk_rod",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.rbmk_rod"
+		],
+		[
+			"hbm:tile.rbmk_rod_mod"
+		]
+	]
+}

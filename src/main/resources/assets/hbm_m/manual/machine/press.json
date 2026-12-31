@@ -1,0 +1,19 @@
+{
+	"name": "Press",
+	"icon": [
+		"hbm:tile.machine_press",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_press"
+		],
+		[
+			"hbm:tile.machine_epress"
+		],
+		[
+			"hbm:tile.machine_conveyor_press"
+		]
+	]
+}

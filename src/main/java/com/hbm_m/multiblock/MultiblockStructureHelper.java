@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -38,6 +39,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import com.hbm_m.platform.BlockHooks;
 
 public class MultiblockStructureHelper {
     
@@ -46,11 +48,102 @@ public class MultiblockStructureHelper {
 
     private static final ThreadLocal<Boolean> IS_REPAIRING = ThreadLocal.withInitial(() -> false);
 
+    /**
+     * Set while a part deletes itself after failing to find its controller. The part's own
+     * onRemove then skips the radius search: that lookup has just failed sixty times, and paying
+     * a 49-block cube per phantom is what makes a whole abandoned footprint expensive.
+     */
+    private static final ThreadLocal<Boolean> IS_ORPHAN_CLEANUP = ThreadLocal.withInitial(() -> false);
+
+    /**
+     * Радиус fallback-поиска контроллера для осиротевшей части (только когда у части
+     * НЕТ {@code localOffsetFromController} — legacy NBT). Должен покрывать большие
+     * структуры (двери 20x20): половина диагонали такой двери ~14 блоков, берём с запасом.
+     * Основной путь — детерминированный, без всякого поиска
+     * ({@link #relinkOrphanedPartDeterministic}).
+     */
+    private static final int RELINK_SEARCH_RADIUS = 24;
+
     public static boolean isDestroying() {
         return IS_DESTROYING.get();
     }
     public static boolean isRepairing() {
         return IS_REPAIRING.get();
+    }
+
+    /** @see #IS_ORPHAN_CLEANUP */
+    public static boolean isOrphanCleanup() {
+        return IS_ORPHAN_CLEANUP.get();
+    }
+
+    /** Runs the orphan's own removal with {@link #IS_ORPHAN_CLEANUP} raised. */
+    public static void runOrphanCleanup(Runnable removal) {
+        IS_ORPHAN_CLEANUP.set(true);
+        try {
+            removal.run();
+        } finally {
+            IS_ORPHAN_CLEANUP.set(false);
+        }
+    }
+
+    /**
+     * Original {@code BlockDummyable.safeRem = true; ...; safeRem = false}: Teile entfernen, ohne dass der Rest der
+     * Struktur samt Kern mit abgerissen wird (z.B. der geplatzte Boiler).
+     */
+    public static void runSafeRemove(Runnable action) {
+        boolean prev = IS_DESTROYING.get();
+        IS_DESTROYING.set(true);
+        try {
+            action.run();
+        } finally {
+            IS_DESTROYING.set(prev);
+        }
+    }
+
+    /**
+     * Окно (в тиках) подавления взаимодействия со свежеустановленной структурой.
+     *
+     * <p>Ваниль повторяет пакет {@code UseItemOn} каждые 4 тика, пока зажата ПКМ. Из-за
+     * placement-offset структура занимает точку прицела сразу после установки, поэтому
+     * повторный пакет того же клика попадает уже в станок и открывает GUI «мгновенно
+     * после установки». Сюда пишется время установки каждого контроллера
+     * (см. {@link #placeStructure}); гард в {@code MultiblockClickGuardForge/NeoForge}
+     * глушит такие клики в течение окна.
+     */
+    private static final int PLACEMENT_CLICK_SUPPRESS_TICKS = 10;
+    private static final Map<net.minecraft.resources.ResourceKey<Level>, Map<BlockPos, Long>> RECENT_PLACEMENTS = new HashMap<>();
+
+    public static void markRecentlyPlaced(Level level, BlockPos controllerPos) {
+        if (level.isClientSide) return;
+        long now = level.getGameTime();
+        Map<BlockPos, Long> byDim = RECENT_PLACEMENTS.computeIfAbsent(level.dimension(), k -> new HashMap<>());
+        byDim.values().removeIf(t -> now - t > PLACEMENT_CLICK_SUPPRESS_TICKS);
+        byDim.put(controllerPos.immutable(), now);
+    }
+
+    /**
+     * Истинно, если клик по {@code clickedPos} (сам контроллер или любая его часть)
+     * приходится на структуру, установленную в пределах {@link #PLACEMENT_CLICK_SUPPRESS_TICKS}.
+     */
+    public static boolean isRecentlyPlacedInteraction(Level level, BlockPos clickedPos) {
+        if (RECENT_PLACEMENTS.isEmpty()) return false;
+        BlockPos controllerPos = clickedPos;
+        BlockEntity be = level.getBlockEntity(clickedPos);
+        if (be instanceof IMultiblockPart part) {
+            BlockPos stored = part.getControllerPos();
+            if (stored == null) return false;
+            controllerPos = stored;
+        }
+        if (!(level.getBlockState(controllerPos).getBlock() instanceof IMultiblockController)) return false;
+        Map<BlockPos, Long> byDim = RECENT_PLACEMENTS.get(level.dimension());
+        if (byDim == null) return false;
+        Long placedAt = byDim.get(controllerPos);
+        if (placedAt == null) return false;
+        if (level.getGameTime() - placedAt > PLACEMENT_CLICK_SUPPRESS_TICKS) {
+            byDim.remove(controllerPos);
+            return false;
+        }
+        return true;
     }
 
     private final Map<BlockPos, Supplier<BlockState>> structureMap;
@@ -90,6 +183,13 @@ public class MultiblockStructureHelper {
     private int placementOffset;
 
     private final Set<BlockPos> partOffsets;
+    /**
+     * Позиции, для которых {@link #resolvePartRole} уже делегировала в {@code controller.getPartRole()}.
+     * Контроллеры с делегирующим {@code getPartRole} ({@code NukeBaseBlock}, {@code DummyableMachineBlock}, ...)
+     * при запросе позиции вне структуры возвращаются в {@code resolvePartRole} с теми же аргументами —
+     * без этой защиты это бесконечная взаимная рекурсия (StackOverflowError).
+     */
+    private final Set<BlockPos> resolvingRoles = new HashSet<>();
     // private final int maxY;
 
     // 1. Конструктор для старого способа (минимальный)
@@ -256,7 +356,7 @@ public class MultiblockStructureHelper {
                                     && energySideMap != null && energySideMap.containsKey(symbol)) {
                                 energyDirs.put(pos, energyTupleToLocalSet(symbol, energySideMap.get(symbol)));
                             }
-                            if ((role == PartRole.FLUID_CONNECTOR || role == PartRole.UNIVERSAL_CONNECTOR)
+                            if (role.canConnectFluid()
                                     && fluidSideMap != null && fluidSideMap.containsKey(symbol)) {
                                 fluidDirs.put(pos, fluidTupleToLocalSet(symbol, fluidSideMap.get(symbol)));
                             }
@@ -350,6 +450,16 @@ public class MultiblockStructureHelper {
         return this;
     }
 
+    public MultiblockStructureHelper withEnergyLocalDirections(Map<BlockPos, Set<Direction>> map) {
+        if (map != null) this.energyLocalDirections.putAll(map);
+        return this;
+    }
+
+    public MultiblockStructureHelper withFluidLocalDirections(Map<BlockPos, Set<Direction>> map) {
+        if (map != null) this.fluidLocalDirections.putAll(map);
+        return this;
+    }
+
     private static BlockPos getMinPos(BlockPos p1, BlockPos p2) {
         return new BlockPos(Math.min(p1.getX(), p2.getX()), Math.min(p1.getY(), p2.getY()), Math.min(p1.getZ(), p2.getZ()));
     }
@@ -365,6 +475,12 @@ public class MultiblockStructureHelper {
      */
     public boolean attemptAutoRepair(Level level, BlockPos currentCtrlPos, BlockState state, IMultiblockController controller) {
         if (level.isClientSide) return false;
+
+        // Идёт перенос блоков движком сборки (Create/Sable): структура сейчас
+        // "в пути", починка/перепривязка по промежуточным состояниям даст ложные
+        // срабатывания (фантомы-дубликаты). Откладываем до закрытия окна -
+        // части сами перепривяжутся через retry-механизм relink.
+        if (ContraptionAssemblyGuard.isMoving()) return false;
 
         // 1. ОТКЛАДЫВАЕМ ПОЧИНКУ, если поблизости нет игроков.
         // Это разгружает сервер во время старта/загрузки мира и гарантирует, что чанки вокруг будут активны.
@@ -471,6 +587,46 @@ public class MultiblockStructureHelper {
             }
         }
 
+        // 5а. КОНФЛИКТ С ЧУЖИМ ЖИВЫМ МУЛЬТИБЛОКОМ: в ожидаемом футпринте лежат части,
+        // принадлежащие ДРУГОМУ ЖИВОМУ контроллеру (дубликат после сбоя сборки/разборки).
+        // Раньше два таких контроллера бесконечно восстанавливали блоки друг друга
+        // («зомби-станок», который невозможно сломать). Теперь проигравший уходит сам:
+        // ломаем себя с дропом и отпускаем свои фантомы (onRemove-каскад подчистит их).
+        java.util.Set<BlockPos> foreignOwned = new java.util.HashSet<>();
+        for (BlockPos pos : expectedCurrentPositions) {
+            BlockEntity be = level.getBlockEntity(pos);
+            if (!(be instanceof IMultiblockPart other) || pos.equals(currentCtrlPos)) continue;
+            BlockPos otherCtrl = other.getControllerPos();
+            if (otherCtrl == null || otherCtrl.equals(currentCtrlPos)) continue;
+            // Чужая часть считается «живой» только если её контроллер реально существует:
+            // осиротевшие части с битой ссылкой обрабатывает reclaimOrphanedParts ниже.
+            if (level.getBlockState(otherCtrl).getBlock() instanceof IMultiblockController) {
+                foreignOwned.add(pos);
+            }
+        }
+        if (!foreignOwned.isEmpty()) {
+            MainRegistry.LOGGER.error(
+                "[HBM] attemptAutoRepair: контроллер {} конфликтует с другим живым мультиблоком ({} его частей в нашем футпринте, напр. {}). Самоуничтожение вместо войны починки.",
+                currentCtrlPos.toShortString(), foreignOwned.size(),
+                foreignOwned.iterator().next().toShortString());
+            IS_REPAIRING.set(true);
+            try {
+                net.minecraft.world.level.block.Block.dropResources(level.getBlockState(currentCtrlPos), level, currentCtrlPos, level.getBlockEntity(currentCtrlPos));
+                level.removeBlock(currentCtrlPos, false);
+            } finally {
+                IS_REPAIRING.set(false);
+            }
+            return false;
+        }
+
+        // 5б. ПЕРЕПРИВЯЗКА ОСИРОТЕВШИХ ЧАСТЕЙ (восстановление после Create/Sable disassembly):
+        // Create при disassembly восстанавливает BlockEntity из сохранённого NBT, переписывая
+        // только собственные x/y/z, но НЕ трогая "ControllerPos" части. Поэтому часть может
+        // указывать на старую (теперь пустую) позицию контроллера. Здесь мы перепривязываем
+        // такие части к текущему контроллеру, чтобы штатная починка ниже прошла без физической
+        // перестройки блоков и без потери NBT части.
+        reclaimOrphanedParts(level, currentCtrlPos, facing, controller, expectedPosToGrid, existingPhantoms);
+
         // 6. БЫСТРАЯ ПРОВЕРКА: ИДЕАЛЬНА ЛИ СТРУКТУРА?
         boolean isPerfect = existingPhantoms.size() == expectedCurrentPositions.size() && existingPhantoms.containsAll(expectedCurrentPositions);
         
@@ -498,8 +654,6 @@ public class MultiblockStructureHelper {
         if (noNewPartsNeeded) {
             IS_REPAIRING.set(true);
             try {
-                var energyManager = com.hbm_m.api.energy.EnergyNetworkManager.get((net.minecraft.server.level.ServerLevel) level);
-
                 // а) Удаляем лишние старые фантомы, если структура стала меньше в размерах
                 for (BlockPos oldPos : existingPhantoms) {
                     if (!expectedCurrentPositions.contains(oldPos) && !oldPos.equals(currentCtrlPos)) {
@@ -507,7 +661,7 @@ public class MultiblockStructureHelper {
                         if (be instanceof IMultiblockPart part) {
                             PartRole role = part.getPartRole();
                             if (role.canReceiveEnergy() || role.canSendEnergy()) {
-                                energyManager.removeNode(oldPos);
+                                com.hbm_m.api.energy.EnergySubscriptions.unsubscribeAll(be);
                             }
                         }
                         // Используем флаг 3, так как мы гарантировали загруженность соседей
@@ -550,16 +704,16 @@ public class MultiblockStructureHelper {
                                         worldEnergy.add(rotateLocalDirectionToWorld(localDir, facing));
                                     }
                                 } else {
-                                    Collections.addAll(worldEnergy, Direction.values());
+                                    for (Direction d : Direction.values()) {
+                                        if (d != Direction.DOWN) worldEnergy.add(d);
+                                    }
                                 }
                                 part.setAllowedEnergySides(worldEnergy);
-                                energyManager.addNode(pos);
                             } else {
                                 part.setAllowedEnergySides(Collections.emptySet());
-                                energyManager.removeNode(pos);
                             }
 
-                            if (expectedRole == PartRole.FLUID_CONNECTOR || expectedRole == PartRole.UNIVERSAL_CONNECTOR) {
+                            if (expectedRole.canConnectFluid()) {
                                 Set<Direction> localFluid = fluidLocalDirections.get(gridPos);
                                 EnumSet<Direction> worldFluid = EnumSet.noneOf(Direction.class);
                                 if (localFluid != null && !localFluid.isEmpty()) {
@@ -567,7 +721,9 @@ public class MultiblockStructureHelper {
                                         worldFluid.add(rotateLocalDirectionToWorld(localDir, facing));
                                     }
                                 } else {
-                                    Collections.addAll(worldFluid, Direction.values());
+                                    for (Direction d : Direction.values()) {
+                                        if (d != Direction.DOWN) worldFluid.add(d);
+                                    }
                                 }
                                 part.setAllowedFluidSides(worldFluid);
                             } else {
@@ -626,15 +782,13 @@ public class MultiblockStructureHelper {
         // 9. ВЫПОЛНЯЕМ ПОЛНУЮ ПОЧИНКУ (ФИЗИЧЕСКАЯ ПЕРЕСТРОЙКА БЛОКОВ)
         IS_REPAIRING.set(true);
         try {
-            var energyManager = com.hbm_m.api.energy.EnergyNetworkManager.get((net.minecraft.server.level.ServerLevel) level);
-
             for (BlockPos oldPos : existingPhantoms) {
                 if (!oldPos.equals(currentCtrlPos) && !oldPos.equals(newCtrlPos)) {
                     BlockEntity be = level.getBlockEntity(oldPos);
                     if (be instanceof IMultiblockPart part) {
                         PartRole role = part.getPartRole();
                         if (role.canReceiveEnergy() || role.canSendEnergy()) {
-                            energyManager.removeNode(oldPos);
+                            com.hbm_m.api.energy.EnergySubscriptions.unsubscribeAll(be);
                         }
                     }
                     level.removeBlock(oldPos, false);
@@ -646,7 +800,8 @@ public class MultiblockStructureHelper {
                 net.minecraft.nbt.CompoundTag nbt = null;
                 
                 if (oldBE != null) {
-                    nbt = oldBE.saveWithFullMetadata();
+                    // Хук кросс-версионный; x/y/z проставляются ниже вручную.
+                    nbt = com.hbm_m.platform.BlockHooks.saveWithoutMetadata(oldBE, level.registryAccess());
                     level.removeBlockEntity(currentCtrlPos);
                 }
                 
@@ -659,7 +814,7 @@ public class MultiblockStructureHelper {
                     nbt.putInt("z", newCtrlPos.getZ());
                     BlockEntity newBE = level.getBlockEntity(newCtrlPos);
                     if (newBE != null) {
-                        newBE.load(nbt);
+                        com.hbm_m.platform.BlockHooks.loadCustomOnly(newBE, nbt, level.registryAccess());
                     }
                 }
                 level.updateNeighborsAt(currentCtrlPos, state.getBlock());
@@ -669,6 +824,364 @@ public class MultiblockStructureHelper {
             }
             
             return true;
+        } finally {
+            IS_REPAIRING.set(false);
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════════
+    //  Восстановление после Create / Sable disassembly (перепривязка осиротевших частей)
+    // ═══════════════════════════════════════════════════════════════════════════════
+
+    /**
+     * Самолечение осиротевшей части: если сохранённый {@code ControllerPos} не указывает на
+     * живой контроллер (Create/Sable disassembly восстановил BE из старого NBT, не переписав
+     * {@code ControllerPos}), часть сама ищет ближайший подходящий контроллер и перепривязывается.
+     *
+     * <p>Безопасна для вызова из server-tick части: сканирование ограничено
+     * {@link #RELINK_SEARCH_RADIUS}, выполняется один раз (gating через {@code pendingRelinkCheck}
+     * в {@code UniversalMachinePartBlockEntity}) и только когда ссылка невалидна. Не импортирует
+     * loader-API — только vanilla {@link Level}/{@link BlockPos}/{@link BlockEntity}/{@link BlockState}
+     * и собственные интерфейсы HBM.
+     *
+     * @param level   уровень (на клиенте — no-op)
+     * @param partPos позиция осиротевшей части
+     */
+    public static void relinkOrphanedPart(Level level, BlockPos partPos) {
+        if (level.isClientSide) return;
+        BlockEntity be = level.getBlockEntity(partPos);
+        if (!(be instanceof IMultiblockPart part)) return;
+
+        // 1. Если текущая ссылка валидна — ничего не делаем (часть не осиротевшая).
+        BlockPos stored = part.getControllerPos();
+        if (stored != null) {
+            BlockState storedState = level.getBlockState(stored);
+            if (storedState.getBlock() instanceof IMultiblockController) {
+                return;
+            }
+        }
+
+        // 2. Ищем ВСЕ контроллеры, в чью схему попадает partPos.
+        //    Раньше брали первого попавшегося — при двух одинаковых станках рядом
+        //    часть могла привязаться к ЧУЖОМУ контроллеру просто потому, что он
+        //    ближе в порядке обхода. Теперь собираем всех кандидатов и решаем.
+        BlockPos partPosImmutable = partPos.immutable();
+        BlockPos min = partPosImmutable.offset(-RELINK_SEARCH_RADIUS, -RELINK_SEARCH_RADIUS, -RELINK_SEARCH_RADIUS);
+        BlockPos max = partPosImmutable.offset(RELINK_SEARCH_RADIUS, RELINK_SEARCH_RADIUS, RELINK_SEARCH_RADIUS);
+
+        BlockPos bestCandidate = null;
+        Direction bestFacing = null;
+        IMultiblockController bestController = null;
+        MultiblockStructureHelper bestHelper = null;
+        BlockPos bestGridPos = null;
+        int candidateCount = 0;
+
+        // Level.getBlockState loads the chunk it lands in, and this scan is 49^3 positions retried
+        // per orphaned part. Resolve the loaded columns once and skip the rest, the way
+        // attemptAutoRepair already guards its own writes.
+        int minChunkX = min.getX() >> 4;
+        int maxChunkX = max.getX() >> 4;
+        int minChunkZ = min.getZ() >> 4;
+        int maxChunkZ = max.getZ() >> 4;
+        boolean[][] loadedColumns = new boolean[maxChunkX - minChunkX + 1][maxChunkZ - minChunkZ + 1];
+        for (int cx = minChunkX; cx <= maxChunkX; cx++) {
+            for (int cz = minChunkZ; cz <= maxChunkZ; cz++) {
+                loadedColumns[cx - minChunkX][cz - minChunkZ] = level.hasChunk(cx, cz);
+            }
+        }
+
+        for (BlockPos candidate : BlockPos.betweenClosed(min, max)) {
+            if (!loadedColumns[(candidate.getX() >> 4) - minChunkX][(candidate.getZ() >> 4) - minChunkZ]) continue;
+            BlockState candState = level.getBlockState(candidate);
+            if (!(candState.getBlock() instanceof IMultiblockController controller)) continue;
+            if (!candState.hasProperty(HorizontalDirectionalBlock.FACING)) continue;
+            Direction facing = candState.getValue(HorizontalDirectionalBlock.FACING);
+            MultiblockStructureHelper helper = controller.getStructureHelper();
+            if (helper == null) continue;
+
+            // 3. Принадлежит ли partPos схеме этого контроллера?
+            //    Обратное вращение: gridPos = rotateBack(partPos - candidate, facing) + controllerOffset
+            BlockPos worldOffset = partPosImmutable.subtract(candidate);
+            BlockPos localOffset = rotateBack(worldOffset, facing);
+            BlockPos gridPos = localOffset.offset(helper.getControllerOffset());
+            if (!helper.getPartOffsets().contains(gridPos)) continue;
+
+            candidateCount++;
+            if (candidateCount == 1 || bestCandidate == null) {
+                bestCandidate = candidate.immutable();
+                bestFacing = facing;
+                bestController = controller;
+                bestHelper = helper;
+                bestGridPos = gridPos;
+            }
+        }
+
+        // 4. Решение:
+        //    - ровно один кандидат → однозначная перепривязка;
+        //    - несколько кандидатов → структура-схемы перекрываются, привязаться
+        //      «просто к ближайшему» опасно: часть может уйти к чужому станку.
+        //      Отказываемся от перепривязки (часть останется осиротевшей и будет
+        //      ломаться в один клик — getDestroyProgress), чтобы не портить чужую машину.
+        if (candidateCount == 1 && bestHelper != null) {
+            bestHelper.doRelinkOrphanedPart(level, partPosImmutable, bestCandidate, bestFacing, bestController, bestGridPos);
+        } else if (candidateCount > 1 && !level.isClientSide) {
+            MainRegistry.LOGGER.warn(
+                "[HBM] relinkOrphanedPart: {} кандидатов-контроллеров для части {} — привязка отклонена (неоднозначно)",
+                candidateCount, partPosImmutable.toShortString());
+        }
+    }
+
+    /**
+     * Детерминированное самолечение осиротевшей части: если у части сохранён
+     * {@link IMultiblockPart#getLocalOffsetFromController() localOffsetFromController},
+     * вычисляем позицию контроллера по формуле
+     * {@code controllerPos = partPos - rotate(localOffset, facing)}
+     * без радиус-поиска. Это работает для любого размера мультиблока и не путается
+     * между двумя соседними одинаковыми машинами.
+     *
+     * <p>Если вычисленная позиция не содержит валидный контроллер (контрапшен с
+     * наклоном/креном, или структура повёрнута нестандартно), откатываемся на
+     * {@link #relinkOrphanedPart} (радиус-поиск).
+     *
+     * <p>Безопасна для вызова из server-tick части: выполняется один раз (gating
+     * через {@code pendingRelinkCheck} в {@code UniversalMachinePartBlockEntity}).
+     *
+     * @param level уровень (на клиенте — no-op)
+     * @param partPos позиция осиротевшей части
+     * @param part сама часть (для чтения localOffsetFromController)
+     */
+    public static void relinkOrphanedPartDeterministic(Level level, BlockPos partPos, IMultiblockPart part) {
+        relinkOrphanedPartDeterministic(level, partPos, part, true);
+    }
+
+    /**
+     * The radius fallback is a 49-block cube of lookups. The orphan sweep passes false: that
+     * lookup has just failed sixty times for this part, and a whole abandoned footprint would pay
+     * the scan once per phantom.
+     */
+    public static void relinkOrphanedPartDeterministic(Level level, BlockPos partPos, IMultiblockPart part,
+                                                       boolean allowRadiusFallback) {
+        relinkOrphanedPartDeterministic(level, partPos, part, allowRadiusFallback, null);
+    }
+
+    /**
+     * @param knownPartState the part's own state when the caller already holds it. onRemove runs
+     *        after the chunk section was overwritten, so reading the world there returns air and
+     *        the facing would silently default to NORTH - which resolves the controller correctly
+     *        for exactly one of the four rotations.
+     */
+    public static void relinkOrphanedPartDeterministic(Level level, BlockPos partPos, IMultiblockPart part,
+                                                       boolean allowRadiusFallback, BlockState knownPartState) {
+        if (level.isClientSide) return;
+        if (!(part instanceof BlockEntity be)) {
+            if (allowRadiusFallback) relinkOrphanedPart(level, partPos);
+            return;
+        }
+        BlockPos localOffset = part.getLocalOffsetFromController();
+        if (localOffset == null) {
+            // Старый NBT (без localOffset) — fallback к радиус-поиску.
+            if (allowRadiusFallback) relinkOrphanedPart(level, partPos);
+            return;
+        }
+
+        // partPosImmutable уже подразумевается — мы работаем с BlockPos из BE.
+        BlockPos partPosImmutable = partPos.immutable();
+
+        // 1) Берём facing из blockstate части (FACING = FACING структуры, обновляется
+        //    при relink, но для только-что-загруженной части из contraption — это
+        //    текущий FACING фантомного блока, который Create тоже поворачивал
+        //    тем же Y-поворотом, что и позицию).
+        BlockState partState = knownPartState != null ? knownPartState : level.getBlockState(partPosImmutable);
+        Direction facing = Direction.NORTH;
+        if (partState.hasProperty(HorizontalDirectionalBlock.FACING)) {
+            facing = partState.getValue(HorizontalDirectionalBlock.FACING);
+        }
+
+        // 2) Вычисляем предполагаемую позицию контроллера: worldPos - rotate(localOffset, facing).
+        BlockPos rotatedOffset = rotate(localOffset, facing);
+        BlockPos expectedController = partPosImmutable.subtract(rotatedOffset);
+
+        // 3) Проверяем, что там действительно живой контроллер с подходящим helper'ом.
+        BlockState ctrlState = level.getBlockState(expectedController);
+        if (!(ctrlState.getBlock() instanceof IMultiblockController controller)) {
+            // Контрапшен с pitch/roll (Aeronautics) — fallback к радиус-поиску.
+            if (allowRadiusFallback) relinkOrphanedPart(level, partPos);
+            return;
+        }
+        MultiblockStructureHelper helper = controller.getStructureHelper();
+        if (helper == null) {
+            if (allowRadiusFallback) relinkOrphanedPart(level, partPos);
+            return;
+        }
+
+        // 4) Проверяем, что partPos действительно принадлежит схеме этого контроллера.
+        //    Это страховка от ложного срабатывания (например, если два разных мультиблока
+        //    используют один и тот же localOffset случайно).
+        BlockPos worldOffset = partPosImmutable.subtract(expectedController);
+        BlockPos backLocal = rotateBack(worldOffset, facing);
+        BlockPos gridPos = backLocal.offset(helper.getControllerOffset());
+        if (!helper.getPartOffsets().contains(gridPos)) {
+            if (allowRadiusFallback) relinkOrphanedPart(level, partPos);
+            return;
+        }
+
+        // 5) Всё ОК — перепривязываем.
+        helper.doRelinkOrphanedPart(level, partPosImmutable, expectedController, facing, controller, gridPos);
+    }
+
+    /**
+     * Сканирует футпринт структуры контроллера и перепривязывает части, у которых
+     * {@code ControllerPos} стал невалидным (осиротели после Create/Sable disassembly).
+     * Части, чья ссылка указывает на другой ЖИВОЙ контроллер, не трогаются (не крадём чужие).
+     *
+     * <p>Вызывается из {@link #attemptAutoRepair} перед «быстрой проверкой», чтобы осиротевшие
+     * части попали в {@code existingPhantoms} и штатная починка прошла без физической перестройки.
+     *
+     * @return количество перепривязанных частей
+     */
+    private int reclaimOrphanedParts(Level level, BlockPos currentCtrlPos, Direction facing,
+                                     IMultiblockController controller,
+                                     Map<BlockPos, BlockPos> expectedPosToGrid,
+                                     Set<BlockPos> existingPhantoms) {
+        if (level.isClientSide) return 0;
+        if (!(level instanceof net.minecraft.server.level.ServerLevel)) return 0;
+
+        int reclaimed = 0;
+        for (Map.Entry<BlockPos, BlockPos> e : expectedPosToGrid.entrySet()) {
+            BlockPos expectedPos = e.getKey();
+            if (existingPhantoms.contains(expectedPos)) continue; // уже привязана к нам
+
+            BlockState partState = level.getBlockState(expectedPos);
+            if (!(partState.getBlock() instanceof UniversalMachinePartBlock)) continue;
+
+            BlockEntity be = level.getBlockEntity(expectedPos);
+            if (!(be instanceof IMultiblockPart part)) continue;
+
+            // Часть осиротела, если ControllerPos null ИЛИ указывает на позицию, где больше нет контроллера.
+            BlockPos stored = part.getControllerPos();
+            boolean stale = (stored == null);
+            if (!stale) {
+                BlockState storedState = level.getBlockState(stored);
+                stale = !(storedState.getBlock() instanceof IMultiblockController);
+            }
+            if (!stale) continue; // принадлежит другому живому контроллеру — не крадём
+
+            BlockPos gridPos = e.getValue();
+            doRelinkOrphanedPart(level, expectedPos, currentCtrlPos, facing, controller, gridPos);
+            existingPhantoms.add(expectedPos);
+            reclaimed++;
+        }
+        return reclaimed;
+    }
+
+    /**
+     * Перепривязка одной осиротевшей части мультиблока к (новому) контроллеру.
+     * Логика роли/сторон — копия per-part блока из {@link #placeStructure}, применяемая
+     * к уже существующему BE на месте (без {@code setBlock}), чтобы сохранить NBT части.
+     *
+     * <p>Мутации обёрнуты в ThreadLocal {@link #IS_REPAIRING}, чтобы
+     * {@code UniversalMachinePartBlock#onRemove} (если сработает от neighbor-update при
+     * смене роли) не запустил каскадное {@code destroyStructure} — как в {@link #attemptAutoRepair}.
+     *
+     * @param level         уровень (на клиенте / не ServerLevel — no-op)
+     * @param partPos       позиция части (immutable)
+     * @param controllerPos позиция нового контроллера (immutable)
+     * @param facing        направление структуры
+     * @param controller    сам контроллер
+     * @param gridPos       позиция части в сетке хелпера (из {@link #getPartOffsets()})
+     */
+    private void doRelinkOrphanedPart(Level level, BlockPos partPos, BlockPos controllerPos,
+                                      Direction facing, IMultiblockController controller, BlockPos gridPos) {
+        if (level.isClientSide) return;
+        if (!(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) return;
+        BlockEntity be = level.getBlockEntity(partPos);
+        if (!(be instanceof IMultiblockPart part)) return;
+
+        IS_REPAIRING.set(true);
+        try {
+            // 1. Привязываем часть к текущему контроллеру (setControllerPos сам сделает setChanged + sendBlockUpdated).
+            part.setControllerPos(controllerPos);
+
+            // 1b. Сохраняем локальный оффсет от контроллера (вращение-инвариантный).
+            //     gridPos — позиция в сетке хелпера; controllerOffset — позиция контроллера в сетке.
+            //     Relative offset = gridPos - controllerOffset (в локальных коорд., до поворота facing).
+            //     Этот оффсет переживает contraption disassembly: Create вращает и worldPos,
+            //     и FACING одним и тем же Y-поворотом, поэтому формула
+            //     controllerPos = partWorldPos - rotate(localOffset, facing) остаётся верной.
+            part.setLocalOffsetFromController(gridPos.subtract(this.controllerOffset));
+
+            // 2. Пересчитываем роль — копия placeStructure (включая переопределение ролей дверей из DoorDecl).
+            PartRole role = resolvePartRole(gridPos, controller);
+            if (controller instanceof com.hbm_m.block.decorations.DoorBlock doorBlock) {
+                String declId = doorBlock.getDoorDeclId();
+                com.hbm_m.block.entity.doors.DoorDecl decl =
+                        com.hbm_m.block.entity.doors.DoorDeclRegistry.getById(declId);
+                if (decl != null && decl.getStructureDefinition() != null) {
+                    PartRole definedRole = decl.getStructureDefinition().getRoles().get(gridPos);
+                    if (definedRole != null) {
+                        role = definedRole;
+                    }
+                }
+            }
+            part.setPartRole(role);
+
+            // 3. Стороны лестницы (LADDER) — из ladderLocalDirections или все горизонтальные.
+            if (role == PartRole.LADDER) {
+                Set<Direction> localSides = ladderLocalDirections.get(gridPos);
+                EnumSet<Direction> worldSides = EnumSet.noneOf(Direction.class);
+                if (localSides != null && !localSides.isEmpty()) {
+                    for (Direction localDir : localSides) {
+                        worldSides.add(rotateLocalDirectionToWorld(localDir, facing));
+                    }
+                } else {
+                    worldSides.add(Direction.NORTH);
+                    worldSides.add(Direction.SOUTH);
+                    worldSides.add(Direction.EAST);
+                    worldSides.add(Direction.WEST);
+                }
+                part.setAllowedClimbSides(worldSides);
+            } else {
+                part.setAllowedClimbSides(Collections.emptySet());
+            }
+
+            // 4. Стороны энергии (регистрация узлов теперь через EnergySubscriptions на тике части).
+            if (role == PartRole.ENERGY_CONNECTOR || role == PartRole.UNIVERSAL_CONNECTOR) {
+                Set<Direction> localEnergy = energyLocalDirections.get(gridPos);
+                EnumSet<Direction> worldEnergy = EnumSet.noneOf(Direction.class);
+                if (localEnergy != null && !localEnergy.isEmpty()) {
+                    for (Direction localDir : localEnergy) {
+                        worldEnergy.add(rotateLocalDirectionToWorld(localDir, facing));
+                    }
+                } else {
+                    for (Direction d : Direction.values()) {
+                        if (d != Direction.DOWN) worldEnergy.add(d);
+                    }
+                }
+                part.setAllowedEnergySides(worldEnergy);
+            } else {
+                part.setAllowedEnergySides(Collections.emptySet());
+            }
+
+            // 5. Стороны жидкостей (FLUID_CONNECTOR / UNIVERSAL_CONNECTOR).
+            if (role.canConnectFluid()) {
+                Set<Direction> localFluid = fluidLocalDirections.get(gridPos);
+                EnumSet<Direction> worldFluid = EnumSet.noneOf(Direction.class);
+                if (localFluid != null && !localFluid.isEmpty()) {
+                    for (Direction localDir : localFluid) {
+                        worldFluid.add(rotateLocalDirectionToWorld(localDir, facing));
+                    }
+                } else {
+                    for (Direction d : Direction.values()) {
+                        if (d != Direction.DOWN) worldFluid.add(d);
+                    }
+                }
+                part.setAllowedFluidSides(worldFluid);
+            } else {
+                part.setAllowedFluidSides(Collections.emptySet());
+            }
+
+            be.setChanged();
+            level.sendBlockUpdated(partPos, level.getBlockState(partPos), level.getBlockState(partPos), Block.UPDATE_CLIENTS);
         } finally {
             IS_REPAIRING.set(false);
         }
@@ -790,6 +1303,15 @@ public class MultiblockStructureHelper {
         return this.controllerOffset;
     }
 
+    /**
+     * True when the helper actually describes parts. False for single-block controllers that carry
+     * the interface but no structure ({@code NukeBaseBlock}'s empty default, e.g. bomb_multi) —
+     * such blocks must get a plain {@code BlockItem}, not a {@code MultiblockBlockItem}.
+     */
+    public boolean hasStructure() {
+        return !this.structureMap.isEmpty();
+    }
+
     public int getPlacementOffset() {
         return this.placementOffset;
     }
@@ -871,7 +1393,15 @@ public class MultiblockStructureHelper {
     public PartRole resolvePartRole(BlockPos gridPos, IMultiblockController controller) {
         Character symbol = positionSymbolMap.get(gridPos);
         if (symbol != null && symbolRoleMap.containsKey(symbol)) return symbolRoleMap.get(symbol);
-        return controller.getPartRole(gridPos);
+        // Защита от цикла: контроллер с делегирующим getPartRole вернётся сюда с теми же
+        // аргументами (позиция вне структуры). Для кастомных реализаций getPartRole
+        // (например, MachineCentrifugeBlock) первый заход работает как раньше.
+        if (!resolvingRoles.add(gridPos)) return PartRole.DEFAULT;
+        try {
+            return controller.getPartRole(gridPos);
+        } finally {
+            resolvingRoles.remove(gridPos);
+        }
     }
 
     private final Set<Block> replaceableBlocks = Set.of(
@@ -880,8 +1410,14 @@ public class MultiblockStructureHelper {
 
     // Новый приватный метод для проверки, можно ли заменить блок
     private boolean isBlockReplaceable(BlockState state) {
-        // Сначала проверяем наш базовый Set
-        if (replaceableBlocks.contains(state.getBlock())) {
+        // Ванильная replaceable-проверка: воздух, трава, снег, жидкости и наши
+        // блоки-газы (BlockGasBase объявлен .replaceable()). В 1.7.10 газ в
+        // оригинале isReplaceable=true и установка мультиблока его просто
+        // затирает (fillSpace).
+        if (state.canBeReplaced()) {
+            return true;
+        }
+        if (state.getBlock() instanceof com.hbm_m.block.gas.BlockGasBase) {
             return true;
         }
 
@@ -904,8 +1440,16 @@ public class MultiblockStructureHelper {
             // Structure definitions may legitimately include a part at local (0,0,0)
             // when the controller itself is offset within the pattern. Only skip the
             // controller's own world position, mirroring placeStructure().
-            if (worldPos.equals(controllerPos)) continue;
             BlockState existingState = level.getBlockState(worldPos);
+
+            if (worldPos.equals(controllerPos)) {
+                // Клетка ядра тоже участвует в проверке: если контроллер встал в занятый
+                // блок (отказ вместо сдвига — см. CorePlaceContext), подсвечиваем и его.
+                if (!isBlockReplaceable(existingState)) {
+                    obstructions.add(worldPos);
+                }
+                continue;
+            }
 
             // Используем наш новый метод для проверки
             if (!isBlockReplaceable(existingState)) {
@@ -933,19 +1477,74 @@ public class MultiblockStructureHelper {
     }
 
     /**
+     * Тихая проверка размещения без сообщений игроку и пакетов подсветки.
+     * Для клиентского предпросмотра рамки при установке (вызывается каждый кадр).
+     */
+    public boolean checkPlacementFromFacadeQuiet(Level level, BlockPos facadePos, Direction facing, Block controllerBlock) {
+        int heightOffset = controllerBlock instanceof com.hbm_m.interfaces.IMultiblockController ctrl ? ctrl.getHeightOffset() : 0;
+        BlockPos controllerPos = MultiblockPlacement.getCorePos(facadePos, facing, this, controllerBlock).above(heightOffset);
+        for (BlockPos relativePos : structureMap.keySet()) {
+            BlockPos worldPos = getRotatedPos(controllerPos, relativePos, facing);
+            if (worldPos.equals(controllerPos)) {
+                // Клетка ядра: занята твёрдым блоком — предпросмотр красный (согласовано
+                // с отказом в MultiblockBlockItem.placeBlock).
+                if (!isBlockReplaceable(level.getBlockState(worldPos))) return false;
+                continue;
+            }
+            if (!isBlockReplaceable(level.getBlockState(worldPos))) return false;
+        }
+        return true;
+    }
+
+    /** Wie {@link #checkPlacementFromFacadeQuiet}, aber direkt am Kern (E7, Fork-Wandplatzierung). */
+    public boolean checkPlacementQuiet(Level level, BlockPos controllerPos, Direction facing) {
+        if (!level.getBlockState(controllerPos).canBeReplaced()) return false;
+        for (BlockPos relativePos : structureMap.keySet()) {
+            BlockPos worldPos = getRotatedPos(controllerPos, relativePos, facing);
+            if (worldPos.equals(controllerPos)) continue;
+            if (!isBlockReplaceable(level.getBlockState(worldPos))) return false;
+        }
+        return true;
+    }
+
+    /**
      * @return A Set of all local offsets for the multiblock parts, relative to the controller.
      */
     public Set<BlockPos> getPartOffsets() {
         return this.partOffsets; // Возвращаем уже созданный Set
     }
 
+    /** Phantom-Teilzustand wie in {@link #placeStructure} (fuer NBT-Strukturen, Wunsch W-R3b-1). */
+    public BlockState createPhantomState(Direction facing) {
+        return phantomBlockState.get().setValue(HorizontalDirectionalBlock.FACING, facing);
+    }
+
     public synchronized void placeStructure(Level level, BlockPos controllerPos, Direction facing, IMultiblockController controller) {
         if (level.isClientSide) return;
 
+        // Идёт перенос блоков движком сборки (Create/Sable): контроллер сейчас ставится
+        // самим движком (setBlock -> onPlace), а части приходят из NBT контрапшена.
+        // Перестройка фантомов в этот момент кладёт их поверх ещё не расставленных
+        // клеток, сдвигает структуру и плодит контроллеры-дубликаты («зомби-станки»).
+        // После закрытия окна осиротевшие части перепривяжутся через relink.
+        if (ContraptionAssemblyGuard.isMoving()) {
+            MainRegistry.LOGGER.debug(
+                "[HBM] placeStructure suppressed (contraption move window), controller {}",
+                controllerPos.toShortString());
+            return;
+        }
+
         List<BlockPos> energyConnectorPositions = new ArrayList<>();
+        List<BlockPos> fluidConnectorPositions = new ArrayList<>();
         List<BlockPos> allPlacedPositions = new ArrayList<>();
-        var energyManager = com.hbm_m.api.energy.EnergyNetworkManager.get((net.minecraft.server.level.ServerLevel) level);
-        
+
+        markRecentlyPlaced(level, controllerPos);
+        if (com.hbm_m.world.lod.MachineLod.ENABLED
+                && level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            com.hbm_m.world.lod.MachineLodSavedData.recordPlaced(
+                    serverLevel, controllerPos, level.getBlockState(controllerPos), facing);
+        }
+
         for (Map.Entry<BlockPos, Supplier<BlockState>> entry : structureMap.entrySet()) {
             BlockPos gridPos = entry.getKey();
             BlockPos worldPos = getRotatedPos(controllerPos, gridPos, facing);
@@ -954,6 +1553,15 @@ public class MultiblockStructureHelper {
                 continue;
             }
             
+            // checkPlacement only guards the item path, so a controller placed by /setblock, a
+            // datapack or another mod overwrites whatever stands in the footprint. Dropping it
+            // first at least keeps chests and their contents out of the void.
+            BlockState occupied = level.getBlockState(worldPos);
+            if (!occupied.isAir() && !occupied.canBeReplaced()
+                    && level instanceof net.minecraft.server.level.ServerLevel placeLevel) {
+                Block.dropResources(occupied, placeLevel, worldPos, level.getBlockEntity(worldPos));
+            }
+
             BlockState partState = phantomBlockState.get().setValue(HorizontalDirectionalBlock.FACING, facing);
             level.setBlock(worldPos, partState, 2);
             allPlacedPositions.add(worldPos);
@@ -961,6 +1569,9 @@ public class MultiblockStructureHelper {
             BlockEntity be = level.getBlockEntity(worldPos);
             if (be instanceof IMultiblockPart partBe) {
                 partBe.setControllerPos(controllerPos);
+                // Локальный оффсет от контроллера в сетке структуры (вращение-инвариантный).
+                // См. javadoc у IMultiblockPart.getLocalOffsetFromController().
+                partBe.setLocalOffsetFromController(gridPos.subtract(this.controllerOffset));
                 PartRole role = resolvePartRole(gridPos, controller);
                 if (controller instanceof com.hbm_m.block.decorations.DoorBlock doorBlock) {
                     // Получаем ID декларации
@@ -1006,15 +1617,16 @@ public class MultiblockStructureHelper {
                             worldEnergy.add(rotateLocalDirectionToWorld(localDir, facing));
                         }
                     } else {
-                        Collections.addAll(worldEnergy, Direction.values());
+                        for (Direction d : Direction.values()) {
+                            if (d != Direction.DOWN) worldEnergy.add(d);
+                        }
                     }
                     partBe.setAllowedEnergySides(worldEnergy);
                     energyConnectorPositions.add(worldPos);
-                    energyManager.addNode(worldPos);
                 }
 
                 // FLUID_CONNECTOR и UNIVERSAL_CONNECTOR - стороны из fluidSideMap или все шесть
-                if (role == PartRole.FLUID_CONNECTOR || role == PartRole.UNIVERSAL_CONNECTOR) {
+                if (role.canConnectFluid()) {
                     Set<Direction> localFluid = fluidLocalDirections.get(gridPos);
                     EnumSet<Direction> worldFluid = EnumSet.noneOf(Direction.class);
                     if (localFluid != null && !localFluid.isEmpty()) {
@@ -1022,9 +1634,12 @@ public class MultiblockStructureHelper {
                             worldFluid.add(rotateLocalDirectionToWorld(localDir, facing));
                         }
                     } else {
-                        Collections.addAll(worldFluid, Direction.values());
+                        for (Direction d : Direction.values()) {
+                            if (d != Direction.DOWN) worldFluid.add(d);
+                        }
                     }
                     partBe.setAllowedFluidSides(worldFluid);
+                    fluidConnectorPositions.add(worldPos);
                 }
                 
                 // === ЗАГЛУШКА ДЛЯ CONVEYOR СИСТЕМЫ ===
@@ -1041,9 +1656,16 @@ public class MultiblockStructureHelper {
             }
         }
         
-        // ОДНО сообщение со всеми координатами
-        MainRegistry.LOGGER.info("Player {} placed multiblock at {} with {} parts: {}", 
-            controller, controllerPos, allPlacedPositions.size(), formatPositions(allPlacedPositions));
+        // ОДНО сообщение со всеми координатами (ник ближайшего игрока, если удалось определить)
+        String placerName = "unknown";
+        Player placer = level.getNearestPlayer(
+            controllerPos.getX() + 0.5, controllerPos.getY() + 0.5, controllerPos.getZ() + 0.5,
+            8.0, false);
+        if (placer != null) {
+            placerName = placer.getGameProfile().getName();
+        }
+        MainRegistry.LOGGER.debug("Player {} placed multiblock {} at {} with {} parts: {}", 
+            placerName, controller, controllerPos, allPlacedPositions.size(), formatPositions(allPlacedPositions));
 
         // Настраиваем стороны подключения на самом контроллере, если он поддерживает sided IO.
         applyControllerSideConfig(level, controllerPos, facing);
@@ -1059,6 +1681,34 @@ public class MultiblockStructureHelper {
                     level.updateNeighborsAt(wirePos, wireState.getBlock());
                 }
             }
+        }
+
+        // Массовое обновление труб вокруг жидкостных коннекторов
+        for (BlockPos connectorPos : fluidConnectorPositions) {
+            com.hbm_m.block.machines.FluidDuctBlock.refreshAdjacentDucts(level, connectorPos);
+            level.updateNeighborsAt(connectorPos, phantomBlockState.get().getBlock());
+        }
+    }
+
+    /**
+     * Повторное обновление труб вокруг всех жидкостных коннекторов структуры.
+     *
+     * <p>Нужно вызывать после {@code setPlacedBy}: ваниль восстанавливает NBT предмета
+     * (тип/заполнение бака) ПОСЛЕ {@code onPlace}, где вызывается {@link #placeStructure}.
+     * Пересчёт труб при постановке видел ещё пустой контроллер, поэтому окрашенная труба
+     * рядом с цистерной, поставленной с уже заданным типом, не рисовала «руку» до
+     * первого ручного обновления (клик по трубе, ANY update сети).</p>
+     */
+    public void refreshFluidConnectorDucts(Level level, BlockPos controllerPos, Direction facing,
+            IMultiblockController controller) {
+        if (level.isClientSide) return;
+        for (BlockPos gridPos : structureMap.keySet()) {
+            PartRole role = resolvePartRole(gridPos, controller);
+            if (!role.canConnectFluid()) {
+                continue;
+            }
+            com.hbm_m.block.machines.FluidDuctBlock.refreshAdjacentDucts(level,
+                    getRotatedPos(controllerPos, gridPos, facing));
         }
     }
 
@@ -1089,38 +1739,103 @@ public class MultiblockStructureHelper {
     // Вспомогательный метод для красивого форматирования координат
     private String formatPositions(List<BlockPos> positions) {
         if (positions.isEmpty()) return "[]";
-        
-        StringBuilder sb = new StringBuilder("[");
-        for (int i = 0; i < positions.size(); i++) {
-            BlockPos pos = positions.get(i);
-            sb.append(String.format("(%d,%d,%d)", pos.getX(), pos.getY(), pos.getZ()));
-            if (i < positions.size() - 1) {
-                sb.append(", ");
-            }
-        }
-        sb.append("]");
-        return sb.toString();
+        if (positions.size() == 1) return "[" + positions.get(0).toShortString() + "]";
+        return "[" + positions.get(0).toShortString() + " ... " + 
+               positions.get(positions.size() - 1).toShortString() + 
+               " (" + positions.size() + " total)]";
     }    
     
+    /**
+     * Helper to clear multiblock structure, including custom blocks
+     */
     public void destroyStructure(Level level, BlockPos controllerPos, Direction facing) {
-        if (level.isClientSide || IS_DESTROYING.get()) return;
+        if (ContraptionAssemblyGuard.isMoving()) {
+            MainRegistry.LOGGER.debug(
+                "[HBM] destroyStructure подавлен (окно сборки контрапшена), контроллер {}",
+                controllerPos.toShortString());
+            com.hbm_m.multiblock.TeardownTrace.log("server: destroyStructure SUPPRESSED (contraption window), controller={} facing={}",
+                    controllerPos.toShortString(), facing);
+            return;
+        }
+        com.hbm_m.multiblock.TeardownTrace.trace("server: destroyStructure BEGIN controller={} facing={} level={}",
+                controllerPos.toShortString(), facing, level.dimension().location());
+        // Зеркало лога постановки в placeStructure: кто и что снёс.
+        String breakerName = "unknown";
+        Player breaker = level.getNearestPlayer(
+            controllerPos.getX() + 0.5, controllerPos.getY() + 0.5, controllerPos.getZ() + 0.5,
+            8.0, false);
+        if (breaker != null) {
+            breakerName = breaker.getGameProfile().getName();
+        }
+        MainRegistry.LOGGER.info("Player {} demolished multiblock at {} (controller, facing {})",
+            breakerName, controllerPos.toShortString(), facing);
         IS_DESTROYING.set(true);
+        if (com.hbm_m.world.lod.MachineLod.ENABLED
+                && level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            com.hbm_m.world.lod.MachineLodSavedData.recordRemoved(serverLevel, controllerPos);
+        }
         try {
-            var energyManager = com.hbm_m.api.energy.EnergyNetworkManager.get((net.minecraft.server.level.ServerLevel) level);
+            // Two things have to go: every part on a position this structure owns, and every part
+            // that names this controller but drifted off its expected position during a Create or
+            // Sable move. Both live inside the structure's own bounding box, so one walk does it.
+            java.util.Set<BlockPos> ownPositions = new java.util.HashSet<>();
+            int minX = 0, minY = 0, minZ = 0, maxX = 0, maxY = 0, maxZ = 0;
+            boolean first = true;
             for (BlockPos gridPos : structureMap.keySet()) {
                 BlockPos worldPos = getRotatedPos(controllerPos, gridPos, facing);
-                if (level.getBlockState(worldPos).getBlock() instanceof UniversalMachinePartBlock) {
-                    BlockEntity be = level.getBlockEntity(worldPos);
-                    if (be instanceof IMultiblockPart part) {
-                        PartRole role = part.getPartRole();
-                        if (role.canReceiveEnergy() || role.canSendEnergy()) {
-                            energyManager.removeNode(worldPos);
-                        }
-                    }
-                    level.setBlock(worldPos, Blocks.AIR.defaultBlockState(), 3);
+                ownPositions.add(worldPos);
+                if (first) {
+                    minX = maxX = worldPos.getX();
+                    minY = maxY = worldPos.getY();
+                    minZ = maxZ = worldPos.getZ();
+                    first = false;
+                    continue;
                 }
+                minX = Math.min(minX, worldPos.getX()); maxX = Math.max(maxX, worldPos.getX());
+                minY = Math.min(minY, worldPos.getY()); maxY = Math.max(maxY, worldPos.getY());
+                minZ = Math.min(minZ, worldPos.getZ()); maxZ = Math.max(maxZ, worldPos.getZ());
             }
-        } finally { IS_DESTROYING.set(false); }
+            if (first) return;
+
+            List<BlockPos> fluidPositionsToRefresh = new ArrayList<>();
+            for (BlockPos pos : BlockPos.betweenClosed(minX, minY, minZ, maxX, maxY, maxZ)) {
+                if (!(level.getBlockState(pos).getBlock() instanceof UniversalMachinePartBlock)) continue;
+                BlockEntity be = level.getBlockEntity(pos);
+                BlockPos owner = be instanceof IMultiblockPart part ? part.getControllerPos() : null;
+
+                if (!controllerPos.equals(owner)) {
+                    if (!ownPositions.contains(pos)) continue;
+                    // Footprints can overlap, so a part that still belongs to a LIVE foreign
+                    // controller stays. A stale pointer does not protect it: after a move a part
+                    // names its pre-move controller until relink runs, and skipping those left
+                    // phantom casings behind.
+                    if (owner != null
+                            && level.getBlockState(owner).getBlock() instanceof IMultiblockController) {
+                        continue;
+                    }
+                }
+
+                if (be instanceof IMultiblockPart part) {
+                    PartRole role = part.getPartRole();
+                    if (role.canReceiveEnergy() || role.canSendEnergy()) {
+                        com.hbm_m.api.energy.EnergySubscriptions.unsubscribeAll(be);
+                    }
+                    if (role.canConnectFluid()) {
+                        fluidPositionsToRefresh.add(pos.immutable());
+                    }
+                }
+                com.hbm_m.multiblock.TeardownTrace.log("server: clearing part pos={} owner={} ownPosition={}",
+                        pos.toShortString(), owner, controllerPos.equals(owner));
+                level.setBlock(pos.immutable(), Blocks.AIR.defaultBlockState(), 3);
+            }
+
+            for (BlockPos pos : fluidPositionsToRefresh) {
+                com.hbm_m.block.machines.FluidDuctBlock.refreshAdjacentDucts(level, pos);
+            }
+        } finally {
+            IS_DESTROYING.set(false);
+            com.hbm_m.multiblock.TeardownTrace.log("server: destroyStructure END controller={}", controllerPos.toShortString());
+        }
     }
 
     public Map<BlockPos, Supplier<BlockState>> getStructureMap() {
@@ -1267,6 +1982,60 @@ public class MultiblockStructureHelper {
         });
     }
 
+    /**
+     * w16b: Zuschnitt-Cache je Masterform (Identitaet) und Zellversatz. Statische Masterformen (pro FACING
+     * zwischengespeichert) treffen immer; dynamische (Tueren in Bewegung) fallen per WeakHashMap wieder heraus.
+     */
+    private static final Map<VoxelShape, Map<BlockPos, VoxelShape>> CELL_SHAPE_CACHE =
+            Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * w16b: Form EINER Zelle aus der Masterform der ganzen Maschine.
+     *
+     * <p>Original {@code BlockDummyable}: jede Zelle ist ein eigener Block, die Auswahl trifft genau die Zelle,
+     * durch die der Strahl laeuft. Liefert eine Zelle die ganze Maschinenform (in fremde Zellen hinein), landet
+     * der Treffpunkt bei Formen mit Luecken (bounding-Listen, Startrampen, Tueren) in einer anderen Zelle - der
+     * 1.20-Server verwirft dann den Klick ("Location too far away from hit block"): GUI oeffnet nicht, Rechtsklick
+     * tut nichts. Deshalb wird die Masterform hier auf die eigene Zelle zugeschnitten; den Umriss der ganzen
+     * Maschine zeichnet {@code client.MultiblockOutlineForge}.</p>
+     *
+     * @param masterRelCore Masterform relativ zum Kern (Kern = 0,0,0)
+     * @param cellFromCore  Weltversatz der Zelle vom Kern
+     */
+    public static VoxelShape cellShape(VoxelShape masterRelCore, BlockPos cellFromCore) {
+        if (masterRelCore == null || masterRelCore.isEmpty()) return Shapes.empty();
+        Map<BlockPos, VoxelShape> byCell = CELL_SHAPE_CACHE.computeIfAbsent(masterRelCore, k -> new java.util.concurrent.ConcurrentHashMap<>());
+        return byCell.computeIfAbsent(cellFromCore.immutable(), o -> Shapes.join(
+                masterRelCore.move(-o.getX(), -o.getY(), -o.getZ()), Shapes.block(), BooleanOp.AND).optimize());
+    }
+
+    /**
+     * w16b: Original {@code BlockDummyable.bounding} (+ {@code getAABBRotationOffset}) als Masterform relativ zur Kernecke.
+     * Boxen wie im Original {minX, minY, minZ, maxX, maxY, maxZ} um die Kernmitte; {@code rot = dir.getRotation(UP)},
+     * fuer FACING NORTH also EAST: x' = -z, z' = x. Die anderen Richtungen ergibt {@link #rotateShape}.
+     */
+    public static VoxelShape boundingToMaster(double[][] boxes, Direction facing) {
+        VoxelShape north = Shapes.empty();
+        for (double[] b : boxes) {
+            north = Shapes.or(north, Shapes.box(0.5D - b[5], b[1], 0.5D + b[0], 0.5D - b[2], b[4], 0.5D + b[3]));
+        }
+        return rotateShape(north.optimize(), facing).optimize();
+    }
+
+    /** w16b: Masterformen je FACING aus einer Original-bounding-Liste vorberechnen. */
+    public static Map<Direction, VoxelShape> boundingMasters(double[][] boxes) {
+        Map<Direction, VoxelShape> map = new EnumMap<>(Direction.class);
+        for (Direction d : new Direction[] { Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST }) {
+            map.put(d, boundingToMaster(boxes, d));
+        }
+        return map;
+    }
+
+    /** w16b: Zellform des Kerns aus der Teilekarte (volle Zellen bzw. {@code shapeMap}). */
+    public VoxelShape getControllerCellShape(Direction facing) {
+        return cellShape(generateShapeFromParts(facing), BlockPos.ZERO);
+    }
+
     public static VoxelShape rotateShape(VoxelShape shape, Direction facing) {
         if (facing == Direction.NORTH) return shape;
         
@@ -1315,6 +2084,89 @@ public class MultiblockStructureHelper {
             case EAST -> new BlockPos(-pos.getZ(), pos.getY(), pos.getX());
             default -> pos; // NORTH
         };
+    }
+
+    public static int[][] rotatePorts(int[][] ports, Direction facing) {
+        Direction rot = facing.getClockWise();
+        int[][] result = new int[ports.length][4];
+        for (int i = 0; i < ports.length; i++) {
+            int nx = ports[i][0];
+            int ny = ports[i][1];
+            int nz = ports[i][2];
+            Direction face = Direction.from3DDataValue(ports[i][3]);
+
+            result[i][0] = nx * rot.getStepX() + nz * facing.getStepX();
+            result[i][1] = ny;
+            result[i][2] = nx * rot.getStepZ() + nz * facing.getStepZ();
+
+            int fx = face.getStepX() * rot.getStepX() + face.getStepZ() * facing.getStepX();
+            int fy = face.getStepY();
+            int fz = face.getStepX() * rot.getStepZ() + face.getStepZ() * facing.getStepZ();
+
+            Direction rotatedFace = Direction.getNearest(fx, fy, fz);
+            result[i][3] = rotatedFace.get3DDataValue();
+        }
+        return result;
+    }
+
+    /**
+     * Silent non-destructive structure rebuild used by the world importer LIVE phase.
+     * Places phantom parts only into air or replaceable blocks with {@code UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE}
+     * (no neighbor updates, so adjacent redstone/explosives are never triggered).
+     *
+     * @return {@code int[]{placedCount, blockedCount}}
+     */
+    public synchronized int[] placeStructureForImport(net.minecraft.server.level.ServerLevel level, BlockPos controllerPos, Direction facing, IMultiblockController controller) {
+        int placed = 0;
+        int blocked = 0;
+        for (Map.Entry<BlockPos, Supplier<BlockState>> entry : structureMap.entrySet()) {
+            BlockPos gridPos = entry.getKey();
+            BlockPos worldPos = getRotatedPos(controllerPos, gridPos, facing);
+            if (worldPos.equals(controllerPos)) continue;
+
+            BlockState existing = level.getBlockState(worldPos);
+            if (existing.getBlock() instanceof com.hbm_m.block.UniversalMachinePartBlock) {
+                BlockEntity existingBe = level.getBlockEntity(worldPos);
+                if (existingBe instanceof IMultiblockPart part && controllerPos.equals(part.getControllerPos())) {
+                    placed++;
+                    continue;
+                }
+            }
+            if (!existing.isAir() && !existing.canBeReplaced()) {
+                blocked++;
+                continue;
+            }
+
+            BlockState partState = phantomBlockState.get().setValue(HorizontalDirectionalBlock.FACING, facing);
+            level.setBlock(worldPos, partState, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            BlockEntity be = level.getBlockEntity(worldPos);
+            if (be instanceof IMultiblockPart partBe) {
+                partBe.setControllerPos(controllerPos);
+                partBe.setLocalOffsetFromController(gridPos.subtract(this.controllerOffset));
+                PartRole role = resolvePartRole(gridPos, controller);
+                partBe.setPartRole(role);
+                if (be instanceof com.hbm_m.blockentity.machines.UniversalMachinePartBlockEntity partTile) {
+                    if (role == PartRole.ENERGY_CONNECTOR || role == PartRole.UNIVERSAL_CONNECTOR) {
+                        Set<Direction> localSides = energyLocalDirections.get(gridPos);
+                        if (localSides != null && !localSides.isEmpty()) {
+                            EnumSet<Direction> worldSides = EnumSet.noneOf(Direction.class);
+                            for (Direction localDir : localSides) worldSides.add(rotateLocalDirectionToWorld(localDir, facing));
+                            partTile.setAllowedEnergySides(worldSides);
+                        }
+                    }
+                    if (role == PartRole.FLUID_CONNECTOR || role == PartRole.UNIVERSAL_CONNECTOR) {
+                        Set<Direction> localSides = fluidLocalDirections.get(gridPos);
+                        if (localSides != null && !localSides.isEmpty()) {
+                            EnumSet<Direction> worldSides = EnumSet.noneOf(Direction.class);
+                            for (Direction localDir : localSides) worldSides.add(rotateLocalDirectionToWorld(localDir, facing));
+                            partTile.setAllowedFluidSides(worldSides);
+                        }
+                    }
+                }
+            }
+            placed++;
+        }
+        return new int[]{placed, blocked};
     }
 
     public List<BlockPos> getAllPartPositions(BlockPos controllerPos, Direction facing) {

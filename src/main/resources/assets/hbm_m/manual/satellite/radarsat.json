@@ -1,0 +1,15 @@
+{
+	"name": "Radar Satellite",
+	"icon": [
+		"hbm:item.satellite",
+		1,
+		2
+	],
+	"trigger": [
+		[
+			"hbm:item.satellite",
+			1,
+			2
+		]
+	]
+}

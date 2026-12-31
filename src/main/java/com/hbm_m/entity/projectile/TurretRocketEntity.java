@@ -1,7 +1,6 @@
 package com.hbm_m.entity.projectile;
 
 import com.hbm_m.entity.ModEntities;
-import com.hbm_m.item.ModItems;
 
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -18,11 +17,11 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Gelenkte Turret-Rakete fuer Richard/Himars (Original: {@code EntityBulletBaseMK4} mit
- * {@code lockonTarget}). Vereinfachtes eigenstaendiges Homing statt einer vollen
- * {@code MissileBaseEntity}-Portierung (die auf feste Block-Zielkoordinaten statt lebende
- * Ziel-Entities ausgelegt ist): dreht die Flugrichtung jeden Tick etwas in Richtung Ziel und
- * explodiert beim Treffer.
+ * Guided turret rocket for Richard/Himars (original: {@code EntityBulletBaseMK4} with
+ * {@code lockonTarget}). Simplified standalone homing instead of a full
+ * {@code MissileBaseEntity} port (which targets fixed block coordinates rather than living
+ * target entities): turns the flight direction slightly toward the target each tick and
+ * explodes on hit.
  */
 public class TurretRocketEntity extends ThrowableItemProjectile {
 
@@ -50,20 +49,36 @@ public class TurretRocketEntity extends ThrowableItemProjectile {
         rocket.damage = damage;
         rocket.explosionRadius = explosionRadius;
         rocket.entityData.set(ICON_ITEM_ID, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(iconItem).toString());
+        // Same as TurretBulletEntity: the synched stack is built from getDefaultItem() in the super
+        // constructor, before ICON_ITEM_ID is set.
+        rocket.setItem(new net.minecraft.world.item.ItemStack(iconItem));
         rocket.setNoGravity(true);
         return rocket;
     }
 
+    //? if < 1.21.1 {
+
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        this.entityData.define(ICON_ITEM_ID, "");
+
+var defs = com.hbm_m.platform.EntityDataHooks.sink(this.entityData);
+    //?} else {
+    /*@Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+
+var defs = com.hbm_m.platform.EntityDataHooks.sink(builder);
+    *///?}
+
+        defs.define(ICON_ITEM_ID, "");
+    
     }
 
     @Override
     protected Item getDefaultItem() {
         String id = this.entityData.get(ICON_ITEM_ID);
-        if (id.isEmpty()) return ModItems.TURRET_AMMO.get();
+        if (id.isEmpty()) return Items.FIRE_CHARGE;
         Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
                 net.minecraft.resources.ResourceLocation.tryParse(id));
         return item == null ? Items.FIRE_CHARGE : item;

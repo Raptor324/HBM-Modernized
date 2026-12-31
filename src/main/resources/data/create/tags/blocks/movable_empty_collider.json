@@ -16,6 +16,9 @@
     "hbm_m:silo_hatch_large",
     "hbm_m:vault_door",
     "hbm_m:cargo_door",
-    "hbm_m:universal_machine_part"
+    "hbm_m:universal_machine_part",
+    "hbm_m:door_part_5",
+    "hbm_m:door_part_10",
+    "hbm_m:door_part_20"
   ]
 }

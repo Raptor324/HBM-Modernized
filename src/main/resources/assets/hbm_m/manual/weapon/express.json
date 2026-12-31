@@ -1,0 +1,20 @@
+{
+	"name": "FMJ Express Bullet",
+	"icon": [
+		"hbm:item.ammo_standard",
+		1,
+		15
+	],
+	"trigger": [
+		[
+			"hbm:item.ammo_standard",
+			1,
+			9
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			15
+		]
+	]
+}

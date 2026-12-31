@@ -78,29 +78,32 @@ jobs:
       #    все новые переводы. Также удаляем дубликаты (fi_FI.json + fi_fi.json).
       - name: Normalize lang filenames to lowercase
         run: |
-          LANG_DIR="src/main/resources/assets/hbm_m/lang"
-          if [ ! -d "$LANG_DIR" ]; then
-            echo "lang dir missing, nothing to normalize"
-            exit 0
-          fi
-          shopt -s nullglob
-          for f in "$LANG_DIR"/*.json; do
-            base=$(basename "$f")
-            lower=$(echo "$base" | tr '[:upper:]' '[:lower:]')
-            if [ "$base" != "$lower" ]; then
-              # Удалить уже существующий lowercase-файл, чтобы не было коллизии
-              # (Crowdin пишет в верхнем регистре; у тебя уже были lowercase-файлы).
-              if [ -f "$LANG_DIR/$lower" ]; then
-                rm -f "$LANG_DIR/$lower"
-              fi
-              mv "$f" "$LANG_DIR/$lower"
-              echo "renamed: $base -> $lower"
+          for LANG_DIR in "src/main/resources/assets/hbm_m/lang" "src/main/resources/assets/hbm_m/qmaw_lang"; do
+            if [ ! -d "$LANG_DIR" ]; then
+              echo "$LANG_DIR missing, nothing to normalize"
+              continue
             fi
+            shopt -s nullglob
+            for f in "$LANG_DIR"/*.json; do
+              base=$(basename "$f")
+              lower=$(echo "$base" | tr '[:upper:]' '[:lower:]')
+              if [ "$base" != "$lower" ]; then
+                # Удалить уже существующий lowercase-файл, чтобы не было коллизии
+                # (Crowdin пишет в верхнем регистре; у тебя уже были lowercase-файлы).
+                if [ -f "$LANG_DIR/$lower" ]; then
+                  rm -f "$LANG_DIR/$lower"
+                fi
+                mv "$f" "$LANG_DIR/$lower"
+                echo "renamed: $LANG_DIR/$base -> $lower"
+              fi
+            done
+            echo "--- $LANG_DIR after normalize ---"
+            ls -1 "$LANG_DIR" | head -40
           done
-          # Покажем итог структуры
-          echo "--- lang dir after normalize ---"
-          ls -1 "$LANG_DIR" | head -40
         shell: bash
+
+      - name: Validate QMAW structure and translations
+        run: python3 scripts/validate_qmaw.py
 
       # 4) Создаём/обновляем PR через peter-evans.
       #    peter-evans/create-pull-request делит новые коммиты в новую ветку
@@ -118,11 +121,12 @@ jobs:
           body: |
             Automatic PR: Translation updates from Crowdin (all languages ​​in one commit).
 
-            * Source: `src/generated/resources/assets/hbm_m/lang/en_us.json` (datagen).
-            * Translations: `src/main/resources/assets/hbm_m/lang/*.json` (lowercase, Minecraft `language_country` format).
-            * `ru_ru.json` and `en_us.json` are intentionally included - it is controlled by the data generator.
+            * Source: `src/generated/resources/assets/hbm_m/lang/en_us.json` (datagen) and `src/main/resources/assets/hbm_m/qmaw_lang/en_us.json` (QMAW).
+            * Translations: `src/main/resources/assets/hbm_m/lang/*.json` and `src/main/resources/assets/hbm_m/qmaw_lang/*.json` (lowercase, Minecraft `language_country` format).
+            * `lang/ru_ru.json` and `en_us.json` are excluded (controlled by datagen / source).
           commit-message: 'chore: update translations from Crowdin'
           # Коммитить только изменения в папке переводов, чтобы шаг Normalise
           # не зацепил ничего лишнего.
           add-paths: |
             src/main/resources/assets/hbm_m/lang/*.json
+            src/main/resources/assets/hbm_m/qmaw_lang/*.json

@@ -1,0 +1,9 @@
+{
+	"name": "Vacuum Oil Processing",
+	"icon": [
+		"hbm:tile.machine_vacuum_distill",
+		1,
+		0
+	],
+	"trigger": []
+}

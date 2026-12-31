@@ -1,6 +1,9 @@
 package com.hbm_m.blockentity.machines;
 
+import com.hbm_m.platform.PlatformHooks;
 
+
+import java.util.Map;
 import java.util.Optional;
 
 import org.jetbrains.annotations.Nullable;
@@ -9,18 +12,21 @@ import com.hbm_m.blockentity.BaseMachineBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.inventory.menu.MachineShredderMenu;
 import com.hbm_m.item.ModItems;
+import com.hbm_m.inventory.material.MaterialShapes;
+import com.hbm_m.inventory.material.Mats;
 import com.hbm_m.item.industrial.ItemBlades;
+import com.hbm_m.item.material.ItemScraps;
+import com.hbm_m.item.material.MaterialShape;
+import com.hbm_m.item.material.ModMaterialItems;
+import com.hbm_m.item.material.ModMaterials;
 import com.hbm_m.recipe.ShredderRecipe;
+import com.hbm_m.platform.recipe.RecipeHooks;
+import com.hbm_m.platform.recipe.RecipeInputWrapper;
 import com.hbm_m.sound.ClientSoundBootstrap;
 
 import dev.architectury.registry.registries.RegistrySupplier;
-//? if forge {
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-//?}
-//? if fabric {
-/*import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;*///?}
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
@@ -37,20 +43,15 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import com.hbm_m.platform.StackNbt;
 
-/**
- * Шреддер машина - перерабатывает предметы в пыль/скрап
- * Основан на оригинальной версии из 1.7.10
- */
 public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
 
     private static final String SHREDDER_SOUND_INSTANCE = "com.hbm_m.sound.ShredderSoundInstance";
 
-    // Константы слотов (как в оригинале: 30 слотов)
-    private static final int BATTERY_SLOT = 29;    // 29: батарея
+    private static final int BATTERY_SLOT = 29;
     private static final int TOTAL_SLOTS = 30;
 
-    // Границы слотов
     private static final int INPUT_START = 0;
     private static final int INPUT_END = 8;
     private static final int OUTPUT_START = 9;
@@ -58,27 +59,29 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
     private static final int BLADE_LEFT = 27;
     private static final int BLADE_RIGHT = 28;
 
-    // Константы работы (как в оригинале)
     public static final long MAX_POWER = 10_000L;
-    private static final long MAX_RECEIVE = 1_000L;
-    public static final int PROCESSING_SPEED = 60;  // тиков на обработку
-    private static final long ENERGY_PER_TICK = 5L;  // потребление энергии за тик
+    private static final long MAX_RECEIVE = MAX_POWER; // Original IEnergyReceiverMK2: Ladetempo = Speichergroesse
+    public static final int PROCESSING_SPEED = 60;
+    private static final long ENERGY_PER_TICK = 5L; 
 
-    // Состояние машины
     private int progress = 0;
+    /** Original {@code soundCycle}: plays a minecart sound every 50 work ticks (pitch 0.75). */
+    private int soundCycle = 0;
     private boolean isActive = false;
-    private boolean clientIsActive = false; // Отдельное поле для клиента (как в Advanced Assembler)
-    private int syncCounter = 0; // Счетчик для регулярной синхронизации
-    private static final int SYNC_INTERVAL = 20; // Синхронизация каждые 20 тиков (1 раз в секунду)
+    private boolean clientIsActive = false;
+
+    /** Кэш скана рецептов измельчения: сигнатура = фингерпринт входного стака (включая damage). */
+    private final com.hbm_m.recipe.index.CachedRecipeResolver<ShredderRecipe> recipeResolver =
+            new com.hbm_m.recipe.index.CachedRecipeResolver<>();
+    private int syncCounter = 0;
+    private static final int SYNC_INTERVAL = 20;
 
     private final ContainerData containerData = new ContainerData() {
         @Override
         public int get(int index) {
-            // Энергию и дельту больше не пакуем в data
             return switch (index) {
                 case 0 -> progress;
-                case 1 -> PROCESSING_SPEED; // Максимальный прогресс
-                // Индексы 2-7 удалены
+                case 1 -> PROCESSING_SPEED;
                 default -> 0;
             };
         }
@@ -111,12 +114,10 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
     @Override
     protected boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (slot >= INPUT_START && slot <= INPUT_END) {
-            // Как в оригинале: разрешаем все предметы, кроме лезвий
-            // Рецепт всегда вернет результат (хотя бы скрап), поэтому проверка рецепта не нужна
             return !(stack.getItem() instanceof ItemBlades);
         }
         if (slot >= OUTPUT_START && slot <= OUTPUT_END) {
-            return false; // Выходные слоты только для результатов
+            return false;
         }
         if (slot == BLADE_LEFT || slot == BLADE_RIGHT) {
             return stack.getItem() instanceof ItemBlades;
@@ -134,29 +135,18 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries);
         tag.putInt("progress", progress);
         tag.putBoolean("active", isActive);
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag();
-        tag.putInt("progress", progress);
-        tag.putBoolean("active", isActive);
-        return tag;
-    }
-
-    @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
         progress = tag.getInt("progress");
         if (tag.contains("active")) {
             isActive = tag.getBoolean("active");
-            // Обновляем clientIsActive (как в Advanced Assembler)
-            // onDataPacket() вызывается только на клиенте, но load() также вызывается на сервере
-            // Это не критично, так как clientIsActive используется только на клиенте
             clientIsActive = isActive;
         } else {
             isActive = false;
@@ -167,7 +157,6 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
     @Override
     public void setRemoved() {
         super.setRemoved();
-        // Останавливаем звук при удалении блока
         if (level != null && level.isClientSide) {
             ClientSoundBootstrap.stopSound(level, worldPosition);
         }
@@ -190,13 +179,10 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
             blockEntity.serverTick(level, pos);
         }
     }
-//? if forge {
 @OnlyIn(Dist.CLIENT)
-//?}
-//? if fabric {
-/*@Environment(EnvType.CLIENT)*///?}
+
     private void clientTick() {
-        ClientSoundBootstrap.updateSound(this, getIsActive(), () -> newShredderSoundInstance());
+        // Original: no continuous sound, the sound is played server-side (see serverTick)
     }
 
     private Object newShredderSoundInstance() {
@@ -207,11 +193,6 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
         }
     }
     
-    /**
-     * Возвращает состояние активности машины.
-     * На клиенте возвращает clientIsActive, на сервере - isActive.
-     * Аналогично isCrafting() в Advanced Assembler.
-     */
     public boolean getIsActive() {
         if (level != null && level.isClientSide) {
             return clientIsActive;
@@ -233,6 +214,8 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
         boolean canProcess = canProcess();
         boolean wasActive = isActive;
 
+        if (progress == 0) soundCycle = 0;
+
         boolean canWork = false;
         if (canProcess) {
             long currentEnergy = this.getEnergyStored();
@@ -246,21 +229,29 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
         if (canWork) {
             progress++;
             if (progress >= PROCESSING_SPEED) {
+                // Joke: the freaky alien block chews through the blades (no 1.7.10 analog)
+                boolean freakyInput = false;
+                for (int i = INPUT_START; i <= INPUT_END; i++) {
+                    if (!inventory.getStackInSlot(i).isEmpty()
+                            && inventory.getStackInSlot(i).is(com.hbm_m.block.ModBlocks.FREAKY_ALIEN_BLOCK.get().asItem())) {
+                        freakyInput = true;
+                        break;
+                    }
+                }
+                int bladeWear = freakyInput ? 50 : 1;
                 for (int i = BLADE_LEFT; i <= BLADE_RIGHT; i++) {
                     ItemStack blade = inventory.getStackInSlot(i);
                     if (!blade.isEmpty() && blade.getItem() instanceof ItemBlades bladeItem) {
                         int maxDamage = bladeItem.getMaxDamage(blade);
                         if (maxDamage > 0) {
                             int oldDamage = blade.getDamageValue();
-                            int newDamage = Math.min(maxDamage, oldDamage + 1);
+                            int newDamage = Math.min(maxDamage, oldDamage + bladeWear);
                             if (newDamage != oldDamage) {
                                 blade.setDamageValue(newDamage);
-                                dirty = true;
-                                // Звук ломания лезвия: играем когда лезвие только что сломалось
-                                // (было < maxDamage, стало >= maxDamage)
                                 if (oldDamage < maxDamage && newDamage >= maxDamage) {
                                     level.playSound(null, pos, SoundEvents.ITEM_BREAK, SoundSource.BLOCKS, 1.0F, 0.8F);
                                 }
+                                dirty = true;
                             }
                         }
                     }
@@ -269,9 +260,14 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
                 processItem();
                 dirty = true;
             } else {
-                // Прогресс изменился, нужно синхронизировать
                 dirty = true;
             }
+            // Original: NTMSounds.VANILLA_MINECART, volume 1, pitch 0.75, every 50 ticks
+            if (soundCycle == 0) {
+                level.playSound(null, pos, SoundEvents.MINECART_RIDING, SoundSource.BLOCKS, 1.0F, 0.75F);
+            }
+            soundCycle++;
+            if (soundCycle >= 50) soundCycle = 0;
         } else {
             if (progress > 0) {
                 progress = 0;
@@ -279,19 +275,15 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
             }
         }
 
-        // Обновляем статус активности
         isActive = canWork;
         if (wasActive != isActive) {
             dirty = true;
         }
         
-        // Всегда синхронизируем isActive, если машина работает (для звука)
-        // Это важно для правильной работы звука на клиенте
         if (isActive || wasActive) {
             dirty = true;
         }
 
-        // Регулярная синхронизация для обновления GUI (каждые SYNC_INTERVAL тиков)
         syncCounter++;
         if (syncCounter >= SYNC_INTERVAL) {
             syncCounter = 0;
@@ -299,8 +291,11 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
         }
 
         if (dirty) {
-            setChanged();
-            sendUpdateToClient();
+            long lo = this.getEnergyStored();
+            long hi = progress * 31L + (isActive ? 1L : 0L);
+            hi = hi * 31L + StackNbt.fingerprint(inventory.getStackInSlot(BLADE_LEFT));
+            hi = hi * 31L + StackNbt.fingerprint(inventory.getStackInSlot(BLADE_RIGHT));
+            syncIfStateChanged(lo, hi);
         }
     }
 
@@ -329,7 +324,6 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
     // ==================== PROCESSING ====================
 
     public boolean canProcess() {
-        // Проверяем лезвия (как в оригинале: оба должны быть > 0 и < 3)
         int gearLeft = getGearLeft();
         int gearRight = getGearRight();
         
@@ -337,7 +331,6 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
             return false;
         }
 
-        // Проверяем наличие предметов для обработки
         for (int i = INPUT_START; i <= INPUT_END; i++) {
             ItemStack stack = inventory.getStackInSlot(i);
             if (!stack.isEmpty() && stack.getCount() > 0 && hasSpace(stack)) {
@@ -349,7 +342,6 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
     }
 
     private void processItem() {
-        // Обрабатываем все входные слоты одновременно (как в оригинале)
         for (int inpSlot = INPUT_START; inpSlot <= INPUT_END; inpSlot++) {
             ItemStack inputStack = inventory.getStackInSlot(inpSlot);
             if (!inputStack.isEmpty() && hasSpace(inputStack)) {
@@ -360,11 +352,10 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
 
                 boolean flag = false;
 
-                // Пытаемся добавить к существующему стеку
                 for (int outSlot = OUTPUT_START; outSlot <= OUTPUT_END; outSlot++) {
                     ItemStack outputStack = inventory.getStackInSlot(outSlot);
                     if (!outputStack.isEmpty() && 
-                        ItemStack.isSameItemSameTags(outputStack, result) &&
+                        StackNbt.sameItemSameTags(outputStack, result) &&
                         outputStack.getCount() + result.getCount() <= outputStack.getMaxStackSize()) {
                         
                         outputStack.grow(result.getCount());
@@ -374,7 +365,6 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
                     }
                 }
 
-                // Если не нашли существующий стек, ищем пустой слот
                 if (!flag) {
                     for (int outSlot = OUTPUT_START; outSlot <= OUTPUT_END; outSlot++) {
                         ItemStack outputStack = inventory.getStackInSlot(outSlot);
@@ -400,7 +390,7 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
             if (slotStack.isEmpty()) {
                 return true;
             }
-            if (ItemStack.isSameItemSameTags(slotStack, result) &&
+            if (StackNbt.sameItemSameTags(slotStack, result) &&
                 slotStack.getCount() + result.getCount() <= result.getMaxStackSize()) {
                 return true;
             }
@@ -410,36 +400,51 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
     }
 
     private ItemStack getRecipeResult(ItemStack input) {
+        // Пустая ветка ДО резолвера: пустая сигнатура = 0 и не должна отравлять кэш.
         if (input.isEmpty() || level == null) {
-            return new ItemStack(ModItems.SCRAP.get(), 1);
+            return new ItemStack(ModMaterialItems.item(ModMaterials.SCRAP, MaterialShape.SCRAP), 1);
         }
 
-        SimpleContainer container = new SimpleContainer(1);
-        container.setItem(0, input);
-        Optional<ShredderRecipe> recipe = level.getRecipeManager()
-            .getRecipeFor(ShredderRecipe.Type.INSTANCE, container, level);
-        
-        if (recipe.isPresent()) {
-            return recipe.get().getResultItem(level.registryAccess()).copy();
+        // Чистый матч рецепта по фингерпринту входа (CONTRACT 1): проверка места под выход
+        // (hasSpace) остаётся ВНЕ резолвера и переоценивается каждый тик — закэшированный
+        // рецепт никогда не блокирует измельчитель после освобождения выходов.
+        ShredderRecipe recipe = recipeResolver.resolve(level, ShredderRecipe.Type.INSTANCE,
+                StackNbt.fingerprint(input), (lvl, all) -> {
+                    SimpleContainer container = new SimpleContainer(1);
+                    container.setItem(0, input);
+                    RecipeInputWrapper wrapper = new RecipeInputWrapper(container);
+                    for (ShredderRecipe r : all) {
+                        if (r.matchesRecipe(wrapper, lvl)) return r;
+                    }
+                    return null;
+                });
+
+        if (recipe != null) {
+            ItemStack result = recipe.getResultItem(level.registryAccess()).copy();
+            // Worn tools/armor only return the remaining fraction of their material.
+            if (input.isDamageableItem() && input.getDamageValue() > 0) {
+                int max = input.getMaxDamage();
+                result.setCount(result.getCount() * Math.max(0, max - input.getDamageValue()) / max);
+            }
+            if (!result.isEmpty()) return result;
+            return new ItemStack(ModMaterialItems.item(ModMaterials.SCRAP, MaterialShape.SCRAP), 1);
         }
-        
+
+        ItemStack scrapDust = dustFromScraps(input);
+        if (!scrapDust.isEmpty()) return scrapDust;
+
         if (isDustLike(input)) {
             ItemStack copy = input.copy();
             copy.setCount(1);
             return copy;
         }
-        
-        // Если рецепта нет, возвращаем скрап (как в оригинале)
-        return new ItemStack(ModItems.SCRAP.get(), 1);
+
+        return new ItemStack(ModMaterialItems.item(ModMaterials.SCRAP, MaterialShape.SCRAP), 1);
     }
 
 
     // ==================== BLADES ====================
 
-    /**
-     * Получить состояние левого лезвия (как в оригинале)
-     * @return 0 = нет лезвия, 1 = хорошее, 2 = изношенное, 3 = сломанное
-     */
     public int getGearLeft() {
         ItemStack blade = inventory.getStackInSlot(BLADE_LEFT);
         if (blade.isEmpty() || !(blade.getItem() instanceof ItemBlades)) {
@@ -450,23 +455,19 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
         int maxDamage = bladeItem.getMaxDamage(blade);
         
         if (maxDamage == 0) {
-            return 1; // Бесконечное лезвие
+            return 1; 
         }
 
         int currentDamage = blade.getDamageValue();
         if (currentDamage < maxDamage / 2) {
-            return 1; // Хорошее состояние
+            return 1; 
         } else if (currentDamage < maxDamage) {
-            return 2; // Изношенное
+            return 2;
         } else {
-            return 3; // Сломанное
+            return 3;
         }
     }
 
-    /**
-     * Получить состояние правого лезвия (как в оригинале)
-     * @return 0 = нет лезвия, 1 = хорошее, 2 = изношенное, 3 = сломанное
-     */
     public int getGearRight() {
         ItemStack blade = inventory.getStackInSlot(BLADE_RIGHT);
         if (blade.isEmpty() || !(blade.getItem() instanceof ItemBlades)) {
@@ -477,16 +478,16 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
         int maxDamage = bladeItem.getMaxDamage(blade);
         
         if (maxDamage == 0) {
-            return 1; // Бесконечное лезвие
+            return 1;
         }
 
         int currentDamage = blade.getDamageValue();
         if (currentDamage < maxDamage / 2) {
-            return 1; // Хорошее состояние
+            return 1;
         } else if (currentDamage < maxDamage) {
-            return 2; // Изношенное
+            return 2;
         } else {
-            return 3; // Сломанное
+            return 3;
         }
     }
 
@@ -509,6 +510,19 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
     }
 
 
+    /** Crucible scrap carries its amount in NBT: whole ingots -> dust, otherwise whole nuggets -> tiny dust. */
+    private static ItemStack dustFromScraps(ItemStack input) {
+        Mats.MaterialStack mats = ItemScraps.getMats(input);
+        if (mats == null) return ItemStack.EMPTY;
+        int dusts = mats.amount / MaterialShapes.DUST.q(1);
+        Item item = Mats.getItemForShape(mats.material, dusts > 0 ? MaterialShapes.DUST : MaterialShapes.DUSTTINY);
+        int count = dusts > 0 ? dusts : mats.amount / MaterialShapes.DUSTTINY.q(1);
+        if (item == null || count <= 0) return ItemStack.EMPTY;
+        ItemStack out = new ItemStack(item);
+        out.setCount(Math.min(count, out.getMaxStackSize()));
+        return out;
+    }
+
     private boolean isDustLike(ItemStack stack) {
         if (stack.isEmpty()) {
             return false;
@@ -517,18 +531,14 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
         if (item == ModItems.DUST.get() || item == ModItems.DUST_TINY.get()) {
             return true;
         }
-        for (RegistrySupplier<Item> powder : ModItems.POWDERS.values()) {
-            if (powder != null && powder.isPresent() && powder.get() == item) {
+        // Порошки материалов: обычные и мелкие (реестр материалов).
+        for (Map.Entry<ModMaterials, RegistrySupplier<Item>> powder : ModMaterialItems.allOf(MaterialShape.POWDER)) {
+            if (powder.getValue().get() == item) {
                 return true;
             }
         }
-        for (RegistrySupplier<Item> powder : ModItems.INGOT_POWDERS.values()) {
-            if (powder != null && powder.isPresent() && powder.get() == item) {
-                return true;
-            }
-        }
-        for (RegistrySupplier<Item> powder : ModItems.INGOT_POWDERS_TINY.values()) {
-            if (powder != null && powder.isPresent() && powder.get() == item) {
+        for (Map.Entry<ModMaterials, RegistrySupplier<Item>> powder : ModMaterialItems.allOf(MaterialShape.POWDER_TINY)) {
+            if (powder.getValue().get() == item) {
                 return true;
             }
         }
@@ -537,5 +547,23 @@ public class MachineShredderBlockEntity extends BaseMachineBlockEntity {
 
     public ContainerData getContainerData() {
         return containerData;
+    }
+
+    /** Original {@code ISidedInventory}: all slots; inputs filled evenly, outputs and dull blades extracted. */
+    @Override
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return com.hbm_m.blockentity.SidedItemAccess.range(0, 29); }
+            @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { if ((slot >= 9 && slot != 27 && slot != 28) || !isItemValidForSlot(slot, stack)) return false;
+                if (inventory.getStackInSlot(slot).isEmpty()) return true;
+                int size = inventory.getStackInSlot(slot).getCount();
+                for (int k = 0; k < 9; k++) {
+                    net.minecraft.world.item.ItemStack s = inventory.getStackInSlot(k);
+                    if (s.isEmpty()) return false;
+                    if (net.minecraft.world.item.ItemStack.isSameItem(s, stack) && s.getCount() < size) return false;
+                }
+                return true; }
+            @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { if (slot >= 9 && slot <= 26) return true; return (slot == 27 || slot == 28) && stack.getMaxDamage() > 0 && stack.getDamageValue() >= stack.getMaxDamage(); }
+        };
     }
 }

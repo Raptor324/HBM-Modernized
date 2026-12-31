@@ -7,7 +7,7 @@ import com.hbm_m.particle.explosions.basic.ExplosionParticleUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.server.TickTask;
+import com.hbm_m.explosion.ExplosionDelays;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -81,11 +81,11 @@ public class ExplosiveChargeBlock extends Block implements IDetonatable {
             triggerNearbyDetonations(serverLevel, pos, player);
 
             if (serverLevel.getServer() != null) {
-                serverLevel.getServer().tell(new TickTask(30, () -> {
+                ExplosionDelays.after(serverLevel, 30, () -> {
                     level.explode(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 8.0F, Level.ExplosionInteraction.TNT);
 
 
-                }));
+                });
             }
 
             return true;
@@ -104,12 +104,12 @@ public class ExplosiveChargeBlock extends Block implements IDetonatable {
         ExplosionParticleUtils.spawnAirBombSparks(level, x, y, z);
 
         //  Shockwave через 3 тика - точно те же кольца
-        level.getServer().tell(new net.minecraft.server.TickTask(3, () ->
-                ExplosionParticleUtils.spawnAirBombShockwave(level, x, y, z)));
+        ExplosionDelays.after(level, 3, () ->
+                ExplosionParticleUtils.spawnAirBombShockwave(level, x, y, z));
 
         //  Mushroom Cloud через 8 тиков - ТОЧНО те же параметры
-        level.getServer().tell(new net.minecraft.server.TickTask(8, () ->
-                ExplosionParticleUtils.spawnAirBombMushroomCloud(level, x, y, z)));
+        ExplosionDelays.after(level, 8, () ->
+                ExplosionParticleUtils.spawnAirBombMushroomCloud(level, x, y, z));
     }
 
     private void triggerNearbyDetonations(ServerLevel serverLevel, BlockPos pos, Player player) {
@@ -122,11 +122,8 @@ public class ExplosiveChargeBlock extends Block implements IDetonatable {
                         BlockState checkState = serverLevel.getBlockState(checkPos);
                         Block block = checkState.getBlock();
                         if (block instanceof IDetonatable) {
-                            IDetonatable detonatable = (IDetonatable) block;
-                            int delay = (int)(dist * 2); // Задержка зависит от расстояния
-                            serverLevel.getServer().tell(new TickTask(delay, () -> {
-                                detonatable.onDetonate(serverLevel, checkPos, checkState, player);
-                            }));
+                            com.hbm_m.api.bomb.BombDetonation.triggerDetonatableLater(
+                                    serverLevel, checkPos, block, player, (int) (dist * 2));
                         }
                     }
                 }

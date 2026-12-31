@@ -1,0 +1,21 @@
+{
+  "loader": "hbm_m:nmesh_obj",
+  "model": "hbm_m:models/block/bomb/naval_mine.obj",
+  "flip_v": true,
+  "shade_quads": false,
+  "ao": false,
+  "emissive_ambient": false,
+  "textures": {
+    "default": "hbm_m:block/nmine",
+    "particle": "hbm_m:block/nmine"
+  },
+  "transform": {
+    "translation": [
+      0.5,
+      0.0,
+      0.5
+    ],
+    "scale": 1.0
+  },
+  "smooth_shade": true
+}

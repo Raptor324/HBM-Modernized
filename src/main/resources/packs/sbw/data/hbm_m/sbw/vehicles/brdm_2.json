@@ -1,0 +1,269 @@
+{
+  "MaxHealth": 180,
+  "MaxEnergy": 5000000,
+  "OBB": [
+    {
+      "Part": "Collision",
+      "Size": [1.495, 1.235, 3.575],
+      "Position": [0, 1.365, 0]
+    },
+    {
+      "Size": [0.364, 0.754, 0.754],
+      "Position": [-1.248, 0.754, 1.7875],
+      "Part": "WheelRight"
+    },
+    {
+      "Size": [0.364, 0.754, 0.754],
+      "Position": [1.248, 0.754, 1.7875],
+      "Part": "WheelLeft"
+    },
+    {
+      "Size": [0.364, 0.754, 0.754],
+      "Position": [1.248, 0.754, -2.19375],
+      "Part": "WheelLeft"
+    },
+    {
+      "Size": [0.364, 0.754, 0.754],
+      "Position": [-1.248, 0.754, -2.19375],
+      "Part": "WheelRight"
+    },
+    {
+      "Size": [1.45, 0.85, 2.55],
+      "Position": [0, 1.65, -0.35]
+    },
+    {
+      "Size": [1.38, 0.55, 0.85],
+      "Position": [0, 1.4, 2.85]
+    },
+    {
+      "Size": [1.38, 0.62, 0.45],
+      "Position": [0, 1.55, -3.28]
+    },
+    {
+      "Size": [0.91, 0.585, 1.105],
+      "Position": [0, 1.82, -2.6],
+      "Part": "MainEngine"
+    },
+    {
+      "Size": [0.845, 0.455, 1.105],
+      "Position": [0, 0.325, 0],
+      "Part": "Turret",
+      "Transform": "Turret",
+      "Rotation": "Turret"
+    }
+  ],
+  "Seats": [
+    {
+      "HidePassenger": false,
+      "IsEnclosed": true,
+      "Transform": "Vehicle",
+      "Position": [0.415, 0.58, 2.02],
+      "RotateWithVehicle": true,
+      "CanRotateHead": true,
+      "MinPitch": -60,
+      "MaxPitch": 60,
+      "Weapons": ["KPVT", "PKT"],
+      "Sensitivity": [0.6, 0.75, 1],
+      "ThirdPersonCameraPos": [0, 0.85, 3.8],
+      "CameraPos": {
+        "UseFixedCameraPos": false,
+        "Transform": "Turret",
+        "ZoomPosition": [0.18, 0.65, 0.40],
+        "Direction": "Default",
+        "ZoomDirection": "Barrel"
+      }
+    },
+    {
+      "HidePassenger": false,
+      "IsEnclosed": true,
+      "Transform": "Vehicle",
+      "Position": [-0.415, 0.58, 2.02],
+      "RotateWithVehicle": true,
+      "CanRotateHead": true,
+      "MinPitch": -60,
+      "MaxPitch": 60,
+      "MinYaw": -95,
+      "MaxYaw": 95,
+      "ThirdPersonCameraPos": [0, 0.85, 3.8]
+    },
+    {
+      "HidePassenger": false,
+      "IsEnclosed": true,
+      "Transform": "Vehicle",
+      "Position": [0.415, 0.58, -0.203],
+      "RotateWithVehicle": true,
+      "CanRotateHead": true,
+      "MinPitch": -60,
+      "MaxPitch": 60,
+      "MinYaw": -95,
+      "MaxYaw": 95,
+      "ThirdPersonCameraPos": [0, 0.85, 3.8]
+    },
+    {
+      "HidePassenger": false,
+      "IsEnclosed": true,
+      "Transform": "Vehicle",
+      "Position": [-0.415, 0.58, -0.203],
+      "RotateWithVehicle": true,
+      "CanRotateHead": true,
+      "MinPitch": -60,
+      "MaxPitch": 60,
+      "MinYaw": -95,
+      "MaxYaw": 95,
+      "ThirdPersonCameraPos": [0, 0.85, 3.8]
+    }
+  ],
+  "Weapons": {
+    "KPVT": {
+      "DefaultFireMode": "Auto",
+      "AvailableFireModes": "Auto",
+      "Projectile": "superbwarfare:small_cannon_shell",
+      "DefaultZoom": 4,
+      "RPM": 450,
+      "Velocity": 22,
+      "Damage": 38,
+      "ExplosionDamage": 4,
+      "ExplosionRadius": 1.5,
+      "ProjectileLife": 40,
+      "RecoilTime": 20,
+      "RecoilForce": 0.55,
+      "Spread": 0.45,
+      "HeatPerShoot": 6,
+      "NaturalCooldown": 1,
+      "ShootAnimationTime": 3,
+      "Crosshair": "@VehicleRuApc",
+      "CrosshairColor": "0x66FF00",
+      "Name": "weapon.superbwarfare.20mm_cannon_ap",
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:lav_150_cannon_fire_1p",
+        "Fire3P": "superbwarfare:lav_150_cannon_fire_3p",
+        "Fire3PFar": "superbwarfare:lav_150_cannon_far",
+        "Fire3PVeryFar": "superbwarfare:lav_150_cannon_veryfar",
+        "Change": "superbwarfare:into_missile"
+      },
+      "SoundRadius": 22,
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_20mm_ap.png",
+      "AmmoType": "superbwarfare:small_shell_ap",
+      "ShootPos": {
+        "Transform": "Barrel",
+        "Positions": [[0, 0, 1.43]],
+        "Directions": ["Barrel"]
+      }
+    },
+    "PKT": {
+      "DefaultFireMode": "Auto",
+      "AvailableFireModes": "Auto",
+      "Projectile": "superbwarfare:projectile",
+      "DefaultZoom": 4,
+      "RPM": 650,
+      "Damage": 9.5,
+      "Spread": 0.5,
+      "BypassesArmor": 0.3,
+      "Velocity": 30,
+      "Crosshair": "@VehicleCommonGun",
+      "CrosshairColor": "0xFFC700",
+      "HeatPerShoot": 4,
+      "NaturalCooldown": 1,
+      "RecoilForce": 0.08,
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:coax_fire_1p",
+        "Fire3P": "superbwarfare:m_60_fire_3p",
+        "Fire3PFar": "superbwarfare:m_60_far",
+        "Fire3PVeryFar": "superbwarfare:m_60_veryfar",
+        "Change": "superbwarfare:into_cannon"
+      },
+      "SoundRadius": 12,
+      "AmmoType": "@RifleAmmo",
+      "ShootPos": {
+        "Transform": "Barrel",
+        "Positions": [[0.195, 0, 1.17]],
+        "Directions": ["Barrel"]
+      },
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/gun_7_62mm.png"
+    }
+  },
+  "HUDColor": "0x66FF00",
+  "EngineType": "Wheel",
+  "EngineInfo": {
+    "Buoyancy": 0.055,
+    "EnergyCostRate": 80,
+    "WheelRotSpeed": 1.35,
+    "WheelDifferential": 0.35,
+    "MaxForwardSpeedRate": 0.95,
+    "MaxBackwardSpeedRate": 0.55,
+    "Increment": 0.03,
+    "Decrement": 0.02,
+    "SteeringSpeed": 0.1,
+    "EngineSoundVolume": 0.65
+  },
+  "TurretPos": [0, 2.51875, -0.40625],
+  "TurretTurnSpeed": [14, 11],
+  "TurretPitchRange": [-14, 32],
+  "BarrelPos": [0, 0.325, 0.836875],
+  "UpStep": 1.5,
+  "RotateOffsetHeight": 1.56,
+  "Mass": 7.0,
+  "TowForceFactor": 1.5,
+  "DamageModifiers": [
+    "All - 7",
+    "minecraft:lava + 7",
+    "minecraft:lava * 10",
+    "@minecraft:tnt * 1.8",
+    "@minecraft:tnt_minecart * 1.8",
+    "All * 0.4",
+    "minecraft:arrow * 1.2",
+    "minecraft:trident * 1.2",
+    "minecraft:mob_attack * 2.0",
+    "minecraft:mob_attack_no_aggro * 1.5",
+    "minecraft:mob_projectile * 1.2",
+    "minecraft:explosion * 2.5",
+    "minecraft:player_explosion * 2.5",
+    "superbwarfare:custom_explosion * 1.35",
+    "superbwarfare:projectile_explosion * 1.25",
+    "superbwarfare:mine * 1.0",
+    "superbwarfare:lunge_mine * 1.15",
+    "superbwarfare:projectile_hit * 1.2",
+    "superbwarfare:grapeshot_hit * 0.35",
+    "superbwarfare:laser * 1.35",
+    "@#superbwarfare:aerial_bomb * 2.5",
+    "@#superbwarfare:aa_missile * 0.85",
+    "#superbwarfare:projectile * 0.08",
+    "@superbwarfare:c4 * 1.35",
+    "#superbwarfare:projectile_absolute * 1.15",
+    "@superbwarfare:small_cannon_shell * 0.9",
+    "#superbwarfare:vehicle_strike * 8",
+    "@superbwarfare:mortar_shell * 1.1",
+    "@superbwarfare:gun_grenade * 0.85",
+    "@superbwarfare:javelin_missile * 1.25"
+  ],
+  "ThirdPersonCameraPos": [0, 0.85, 2.4],
+  "VehicleContainerType": "Medium",
+  "DestroyInfo": {
+    "ExplosionDamage": 120,
+    "ExplosionRadius": 6,
+    "SympatheticDetonation": true,
+    "SympatheticDetonationForce": 2.0,
+    "SympatheticDetonationChance": 0.5
+  },
+  "VehicleIcon": "hbm_m:textures/vehicle_icon/brdm_2_icon.png",
+  "ContainerIcon": "superbwarfare:textures/gui/vehicle/type/land.png",
+  "Type": "APC",
+  "CollisionLevel": {
+    "Level": 3,
+    "PowerLimits": [
+      [0, 0, true],
+      [0, 0, true],
+      [0.12, 0.07, false]
+    ]
+  },
+  "EngineSound": "superbwarfare:lav_150_engine",
+  "HornSound": "superbwarfare:truck_horn",
+  "HudType": "@Land",
+  "TerrainCompat": [
+    [1.25125, 0, 1.7875],
+    [-1.25125, 0, 1.7875],
+    [1.25125, 0, -2.19375],
+    [-1.25125, 0, -2.19375]
+  ],
+  "InertiaRotateRate": 1
+}

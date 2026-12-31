@@ -1,0 +1,15 @@
+{
+	"name": "Wideband Radio Emission Detector Satellite",
+	"icon": [
+		"hbm:item.satellite",
+		1,
+		9
+	],
+	"trigger": [
+		[
+			"hbm:item.satellite",
+			1,
+			9
+		]
+	]
+}

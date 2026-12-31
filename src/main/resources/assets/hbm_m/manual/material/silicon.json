@@ -1,0 +1,19 @@
+{
+	"name": "Silicon",
+	"icon": [
+		"hbm:item.billet_silicon",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_silicon"
+		],
+		[
+			"hbm:item.billet_silicon"
+		],
+		[
+			"hbm:item.nugget_silicon"
+		]
+	]
+}

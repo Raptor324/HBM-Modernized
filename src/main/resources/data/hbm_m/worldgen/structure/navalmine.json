@@ -5,6 +5,7 @@
     "minecraft:cold_ocean",
     "minecraft:frozen_ocean",
     "minecraft:lukewarm_ocean",
+    "minecraft:warm_ocean",
     "minecraft:deep_ocean",
     "minecraft:deep_cold_ocean",
     "minecraft:deep_frozen_ocean",
@@ -15,12 +16,9 @@
   "step": "surface_structures",
   "project_start_to_heightmap": "OCEAN_FLOOR",
   "start_height": {
-    "type": "minecraft:uniform",
-    "min_inclusive": {
+    "type": "minecraft:constant",
+    "value": {
       "absolute": 3
-    },
-    "max_inclusive": {
-      "above_bottom": 64
     }
   },
   "spawn_overrides": {},

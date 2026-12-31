@@ -7,7 +7,6 @@ import java.util.Map;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import com.hbm_m.api.energy.EnergyNetworkManager;
 import com.hbm_m.api.fluids.IFluidConnectorMK2;
 import com.hbm_m.api.fluids.IFluidStandardReceiverMK2;
 import com.hbm_m.api.item.IDesignatorItem;
@@ -45,6 +44,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -60,7 +60,9 @@ import net.minecraft.world.level.material.Fluids;
  * на энерго-/жидкостные сети через {@link #getConPos()} (угловые коннекторы мультиблока).
  */
 public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
-        implements IRadarCommandReceiver, IFluidStandardReceiverMK2 {
+        implements com.hbm_m.interfaces.IOwnedMachine, IRadarCommandReceiver, IFluidStandardReceiverMK2,
+        com.hbm_m.api.redstoneoverradio.IRORValueProvider,
+        com.hbm_m.api.redstoneoverradio.IRORInteractive {
 
     public static final int TANK_CAPACITY_MB = 24_000;
 
@@ -96,7 +98,7 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
     public static final int STATE_READY = 2;
 
     protected static final long MAX_POWER = 100_000L;
-    protected static final long MAX_RECEIVE = 1_000L;
+    protected static final long MAX_RECEIVE = MAX_POWER; // Original IEnergyReceiverMK2: Ladetempo = Speichergroesse
 
     /** Регистрация ракет: Item -> тип сущности (заполняется в {@link #registerLaunchables()}). */
     protected static final Map<Item, EntityType<? extends MissileBaseEntity>> MISSILES = new HashMap<>();
@@ -108,7 +110,7 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         MISSILES.clear();
 
         MISSILES.put(ModItems.MISSILE_TEST.get(), ModEntities.MISSILE_TEST.get());
-        MISSILES.put(ModItems.MISSILE_ABM.get(), ModEntities.MISSILE_ABM.get());
+        MISSILES.put(ModItems.MISSILE_ANTI_BALLISTIC.get(), ModEntities.MISSILE_ANTI_BALLISTIC.get());
 
         // Tier 0
         MISSILES.put(ModItems.MISSILE_MICRO.get(), ModEntities.MISSILE_MICRO.get());
@@ -142,6 +144,13 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         MISSILES.put(ModItems.MISSILE_VOLCANO.get(), ModEntities.MISSILE_VOLCANO.get());
         MISSILES.put(ModItems.MISSILE_DOOMSDAY.get(), ModEntities.MISSILE_DOOMSDAY.get());
         MISSILES.put(ModItems.MISSILE_DOOMSDAY_RUSTED.get(), ModEntities.MISSILE_DOOMSDAY_RUSTED.get());
+    }
+
+    /** Converts a missile to a missile item, without launch point and target yet. For launch vehicles without a pad. */
+    @Nullable
+    public static MissileBaseEntity createMissile(ServerLevel server, Item item) {
+        EntityType<? extends MissileBaseEntity> type = MISSILES.get(item);
+        return type == null ? null : type.create(server);
     }
 
     @Nullable
@@ -202,6 +211,14 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
     /** Угловые коннекторы мультиблока для подписки в энерго-/жидкостные сети. */
     public abstract NodeDirPos[] getConPos();
 
+    /**
+     * Small pad (TileEntityLaunchPad): cooldown/state in the shared tick. The large pad
+     * (TileEntityLaunchPadLarge) computes state and delay itself (erector) and disables this.
+     */
+    protected boolean usesPadDelayLogic() {
+        return true;
+    }
+
     public static void clientLaunchPadSmokeTick(Level level, BlockPos pos, BlockState state) {
         int x = pos.getX();
         int y = pos.getY();
@@ -255,6 +272,7 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
             }
         }
 
+        if (be.usesPadDelayLogic()) {
         // 1. Кулдаун перезарядки.
         if (be.delay > 0) {
             be.delay--;
@@ -273,6 +291,7 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         } else {
             be.state = STATE_READY;
         }
+        }
 
         // 3. Триггер по фронту редстоуна: 0 → положительный.
         if (be.redstonePower > 0 && be.prevRedstonePower <= 0) {
@@ -288,9 +307,16 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         if (missileChanged || tanksChanged || fluidsChanged) {
             be.setChanged();
             be.sendUpdateToClient();
-        } else if (level.getGameTime() % 10 == 0) {
-            be.setChanged();
-            be.sendUpdateToClient();
+        } else {
+            // Anti-sync-spam: без real-изменений полный пакет раз в 20 тиков (фаза размазана),
+            // либо раньше, если изменилась подпись синхронизируемого состояния
+            // (state/delay/energy + оба бака: тип и уровень заполнения).
+            long lo = com.hbm_m.recipe.index.CachedRecipeResolver.sign(1L,
+                    be.state, be.delay, be.getEnergyStored());
+            long hi = com.hbm_m.recipe.index.CachedRecipeResolver.sign(2L,
+                    be.tanks[0].getTankType().hashCode(), be.tanks[0].getFill(),
+                    be.tanks[1].getTankType().hashCode(), be.tanks[1].getFill());
+            be.syncIfChangedOrEvery(lo, hi, 20);
         }
     }
 
@@ -330,7 +356,8 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
     /** Tall missiles extend above the 1-block pad; default BE AABB would cull the BER. */
     @Override
     public AABB getRenderBoundingBox() {
-        return new AABB(worldPosition).inflate(1.0D, 7.0D, 1.0D);
+        return new AABB(worldPosition.getX() - 1, worldPosition.getY() - 1, worldPosition.getZ() - 1,
+                        worldPosition.getX() + 2, worldPosition.getY() + 8, worldPosition.getZ() + 2);
     }
 
     /**
@@ -373,7 +400,7 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
                 tanks[0].setTankType(ModFluids.KEROSENE_REFORM.getSource());
                 tanks[1].setTankType(ModFluids.OXYGEN.getSource());
             }
-            case SOLID -> { /* предзаправленные — баки не используются */ }
+            case SOLID -> { }
         }
         return tanks[0].getTankType() != prevFuel || tanks[1].getTankType() != prevOxidizer;
     }
@@ -412,6 +439,10 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
     }
 
     public int getOxidizerState() {
+        ItemStack missileStack = inventory.getStackInSlot(SLOT_MISSILE);
+        if (!isMissileValid(missileStack)) {
+            return 0;
+        }
         return getGaugeState(1);
     }
 
@@ -426,9 +457,9 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         if (missile.fuel == MissileItem.MissileFuel.SOLID) {
             return true;
         }
-        // WIP: проверка заполнения баков временно отключена — для пуска достаточно ракеты, энергии и цели.
-        // return tanks[0].getFill() >= missile.fuelCap && tanks[1].getFill() >= missile.fuelCap;
-        return true;
+        // GIT TileEntityLaunchPadBase.hasFuel: both tanks must hold the missile's fuelCap.
+        // Solid fuel has a cap of 0, so it passes without any liquid at all.
+        return tanks[0].getFill() >= missile.fuelCap && tanks[1].getFill() >= missile.fuelCap;
     }
 
     public boolean isMissileValid() {
@@ -463,6 +494,15 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
 
         Entity missile = instantiateMissile(targetX, targetZ);
         if (missile != null) {
+            if (missile instanceof com.hbm_m.entity.missile.MissileAntiBallisticEntity abm
+                    && level instanceof ServerLevel server) {
+                MachineRadarBlockEntity radar = com.hbm_m.server.radar.RadarGuidanceRegistry
+                        .findCoveringRadar(server, this.worldPosition, abm.getX(), abm.getZ());
+                if (radar != null) {
+                    abm.setGuidingRadar(radar.getBlockPos());
+                    abm.acquireInitialTarget(server, radar);
+                }
+            }
             finalizeLaunch(missile);
             return true;
         }
@@ -506,11 +546,32 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
      * Пуск по сущности-цели (радар, сопровождение).
      */
     public boolean launchToEntity(Entity entity) {
+        return launchToEntity(entity, null);
+    }
+
+    /**
+     * Пуск по сущности-цели с опциональной явной привязкой к ведущему радару.
+     */
+    public boolean launchToEntity(Entity entity, @javax.annotation.Nullable BlockPos guidingRadarPos) {
         if (!canLaunch() || level == null || level.isClientSide) {
             return false;
         }
         Entity missile = instantiateMissile((int) Math.floor(entity.getX()), (int) Math.floor(entity.getZ()));
         if (missile != null) {
+            // Upstream hands the interceptor its target here; without it the ABM ignored the target
+            // the radar operator picked and grabbed the nearest one on its own 40 ticks later.
+            if (missile instanceof com.hbm_m.entity.missile.MissileAntiBallisticEntity abm) {
+                abm.tracking = entity;
+                if (guidingRadarPos != null) {
+                    abm.setGuidingRadar(guidingRadarPos);
+                } else if (level instanceof ServerLevel server) {
+                    MachineRadarBlockEntity radar = com.hbm_m.server.radar.RadarGuidanceRegistry
+                            .findCoveringRadar(server, this.worldPosition, abm.getX(), abm.getZ());
+                    if (radar != null) {
+                        abm.setGuidingRadar(radar.getBlockPos());
+                    }
+                }
+            }
             finalizeLaunch(missile);
             return true;
         }
@@ -535,7 +596,7 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
     public boolean needsDesignator(Item item) {
         // ABM запускается без дизайнатора (порт TileEntityLaunchPadBase.needsDesignator:
         // return item != ModItems.missile_anti_ballistic).
-        return item != com.hbm_m.item.ModItems.MISSILE_ABM.get();
+        return item != com.hbm_m.item.ModItems.MISSILE_ANTI_BALLISTIC.get();
     }
 
     /**
@@ -556,17 +617,22 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         }
 
         MissileBaseEntity missile = type.create(level);
-        missile.initLaunch(
-                worldPosition.getX() + 0.5D,
-                worldPosition.getY() + getLaunchOffset(),
-                worldPosition.getZ() + 0.5D,
-                targetX, targetZ
-        );
+        // On a Sable ship worldPosition is in the plot grid: initLaunch measured the distance to the
+        // target from there, got an astronomical length, accelXZ ~ 0 and the missile went straight up.
+        Vec3 launch = launchPosInWorld();
+        missile.initLaunch(launch.x, launch.y, launch.z, targetX, targetZ);
+        missile.setLauncherOwner(this.ownerUuid);
         BlockState padState = level.getBlockState(worldPosition);
         if (padState.hasProperty(HorizontalDirectionalBlock.FACING)) {
             missile.setLaunchFacing(padState.getValue(HorizontalDirectionalBlock.FACING));
         }
         return missile;
+    }
+
+    /** Launch point ({@link #getLaunchOrigin()}) in world space, see {@link com.hbm_m.compat.sable.SableCompat}. */
+    private Vec3 launchPosInWorld() {
+        Vec3 origin = getLaunchOrigin();
+        return com.hbm_m.compat.sable.SableCompat.toWorld(level, origin.x, origin.y, origin.z);
     }
 
     /**
@@ -578,16 +644,14 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         }
 
         level.addFreshEntity(missile);
+        Vec3 launch = launchPosInWorld();
         if (level instanceof ServerLevel server) {
-            MissileWarheadEffects.spawnLaunchSmoke(server,
-                    worldPosition.getX() + 0.5D,
-                    worldPosition.getY() + getLaunchOffset(),
-                    worldPosition.getZ() + 0.5D);
+            MissileWarheadEffects.spawnLaunchSmoke(server, launch.x, launch.y, launch.z);
         }
         level.playSound(null,
-                worldPosition.getX() + 0.5D,
-                worldPosition.getY(),
-                worldPosition.getZ() + 0.5D,
+                launch.x,
+                launch.y - getLaunchOffset(),
+                launch.z,
                 com.hbm_m.sound.ModSounds.MISSILE_TAKEOFF.get(),
                 SoundSource.PLAYERS,
                 // volume = радиус рассылки пакета: 16 × volume = 512 бл. = attenuation_distance
@@ -598,14 +662,11 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         this.energy = Math.max(0, this.energy - 75_000L);
 
         ItemStack stack = inventory.getStackInSlot(SLOT_MISSILE);
-        // WIP: расход топлива из баков временно отключён.
-        /*
         if (stack.getItem() instanceof MissileItem missileItem
                 && missileItem.fuel != MissileItem.MissileFuel.SOLID) {
             tanks[0].setFill(tanks[0].getFill() - missileItem.fuelCap);
             tanks[1].setFill(tanks[1].getFill() - missileItem.fuelCap);
         }
-        */
         stack.shrink(1);
         // Кулдаун до следующего пуска
         this.delay = 100;
@@ -645,10 +706,10 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         MultiblockStructureHelper helper = controller.getStructureHelper();
         Direction facing = blockState.getValue(HorizontalDirectionalBlock.FACING);
 
-        boolean isPowered = level.hasNeighborSignal(worldPosition);
+        boolean isPowered = com.hbm_m.util.SafeRedstone.hasNeighborSignal(level, worldPosition);
         if (!isPowered) {
             for (BlockPos partPos : helper.getAllPartPositions(worldPosition, facing)) {
-                if (level.hasNeighborSignal(partPos)) {
+                if (com.hbm_m.util.SafeRedstone.hasNeighborSignal(level, partPos)) {
                     isPowered = true;
                     break;
                 }
@@ -667,26 +728,59 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         return 1.0D;
     }
 
+    /**
+     * Missile launch point in world coordinates. Defaults to the center of the controller block,
+     * raised by {@link #getLaunchOffset()}. Pads whose missile does not stand above the center
+     * - such as the mobile launch pad with its rear erector - override this.
+     */
+    protected net.minecraft.world.phys.Vec3 getLaunchOrigin() {
+        return new net.minecraft.world.phys.Vec3(
+                worldPosition.getX() + 0.5D,
+                worldPosition.getY() + getLaunchOffset(),
+                worldPosition.getZ() + 0.5D);
+    }
+
     // -----------------------
     // NBT
     // -----------------------
 
+    
+    /** Who placed the installation, for friend-foe identification. */
+    @org.jetbrains.annotations.Nullable
+    private java.util.UUID ownerUuid;
+
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    public void setOwner(java.util.UUID owner) {
+        this.ownerUuid = owner;
+        setChanged();
+    }
+
+    @org.jetbrains.annotations.Nullable
+    @Override
+    public java.util.UUID getOwner() {
+        return this.ownerUuid;
+    }
+
+    @Override
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries);
+        if (this.ownerUuid != null) {
+            tag.putUUID("owner_uuid", this.ownerUuid);
+        }
         tag.putInt("launchpad_state", state);
         tag.putInt("launchpad_redstone", redstonePower);
         tag.putInt("launchpad_prev_redstone", prevRedstonePower);
         tag.putInt("launchpad_delay", delay);
         ItemStack missile = inventory.getStackInSlot(SLOT_MISSILE);
-        tag.putInt("missile_preview_id", missile.isEmpty() ? -1 : BuiltInRegistries.ITEM.getId(missile.getItem()));
+        tag.putInt("missile_preview_id", missile.isEmpty() ? -1 : net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(missile.getItem()));
         tanks[0].writeToNBT(tag, "T0");
         tanks[1].writeToNBT(tag, "T1");
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
+        this.ownerUuid = tag.hasUUID("owner_uuid") ? tag.getUUID("owner_uuid") : null;
         state = tag.getInt("launchpad_state");
         redstonePower = tag.getInt("launchpad_redstone");
         prevRedstonePower = tag.getInt("launchpad_prev_redstone");
@@ -710,23 +804,10 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = new CompoundTag();
-        saveAdditional(tag);
-        return tag;
-    }
-
-    @Override
     public ClientboundBlockEntityDataPacket getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    //? if forge {
-    @Override
-    public void handleUpdateTag(CompoundTag tag) {
-        load(tag);
-    }
-    //?}
 
     // -----------------------
     // BaseMachineBlockEntity overrides
@@ -734,7 +815,6 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
 
     @Override
     protected boolean isItemValidForSlot(int slot, net.minecraft.world.item.ItemStack stack) {
-        // Пока никаких особых ограничений, кроме базового количества слотов.
         return slot >= 0 && slot < SLOT_COUNT;
     }
 
@@ -750,6 +830,25 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         return side != Direction.UP && side != Direction.DOWN;
     }
 
+    // Энергопорты мультиблока: все UNIVERSAL_CONNECTOR-фантомы структуры
+    // (ядро подписывается базовым классом автоматически).
+    @Override
+    protected BlockPos[] getExtraEnergyPorts() {
+        if (level == null || level.isClientSide) return new BlockPos[0];
+        if (!(getBlockState().getBlock() instanceof com.hbm_m.interfaces.IMultiblockController controller)) {
+            return new BlockPos[0];
+        }
+        var helper = controller.getStructureHelper();
+        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+        java.util.List<BlockPos> ports = new java.util.ArrayList<>();
+        for (BlockPos localPos : helper.getStructureMap().keySet()) {
+            if (controller.getPartRole(localPos) == com.hbm_m.multiblock.PartRole.UNIVERSAL_CONNECTOR) {
+                ports.add(helper.getRotatedPos(worldPosition, localPos, facing));
+            }
+        }
+        return ports.toArray(new BlockPos[0]);
+    }
+
     public FluidTank[] getTanks() {
         return tanks;
     }
@@ -758,7 +857,6 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
-        EnergyNetworkManager energyMgr = EnergyNetworkManager.get(serverLevel);
 
         for (NodeDirPos con : getConPos()) {
             BlockPos pipePos = con.getPos();
@@ -770,10 +868,6 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
             BlockEntity pipeBe = level.getBlockEntity(pipePos);
             if (pipeBe == null) {
                 continue;
-            }
-
-            if (isEnergyBlock(pipeBe) && !energyMgr.hasNode(pipePos)) {
-                energyMgr.addNode(pipePos);
             }
 
             if (pipeBe instanceof IFluidConnectorMK2) {
@@ -819,5 +913,57 @@ public abstract class LaunchPadBaseBlockEntity extends BaseMachineBlockEntity
     @Override
     public boolean canConnect(Fluid fluid, Direction fromDir) {
         return fromDir != Direction.UP && fromDir != Direction.DOWN;
+    }
+
+    /** Original {@code ISidedInventory}: slot {0}; valid rockets in only, nothing out. */
+    @Override
+    protected com.hbm_m.blockentity.SidedItemAccess.Rules createSidedItemRules() {
+        return new com.hbm_m.blockentity.SidedItemAccess.Rules() {
+            @Override public int[] accessibleSlots(net.minecraft.core.Direction side) { return new int[] { 0 }; }
+            @Override public boolean canInsert(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return slot == 0 && isMissileValid(stack); }
+            @Override public boolean canExtract(int slot, net.minecraft.world.item.ItemStack stack, net.minecraft.core.Direction side) { return false; }
+        };
+    }
+
+    @Override
+    public String[] getFunctionInfo() {
+        return new String[] {
+                PREFIX_VALUE + "state",
+                PREFIX_VALUE + "power",
+                PREFIX_VALUE + "fuel",
+                PREFIX_VALUE + "oxidizer",
+                PREFIX_VALUE + "canlaunch",
+                PREFIX_FUNCTION + "launch",
+                PREFIX_FUNCTION + "launch" + NAME_SEPARATOR + "entity",
+                PREFIX_FUNCTION + "launch" + NAME_SEPARATOR + "x" + PARAM_SEPARATOR + "z"
+        };
+    }
+
+    @Override
+    public String provideRORValue(String name) {
+        if ((PREFIX_VALUE + "state").equals(name)) return "" + state;
+        if ((PREFIX_VALUE + "power").equals(name)) return "" + getEnergyStored();
+        if ((PREFIX_VALUE + "fuel").equals(name)) return "" + tanks[0].getFill();
+        if ((PREFIX_VALUE + "oxidizer").equals(name)) return "" + tanks[1].getFill();
+        if ((PREFIX_VALUE + "canlaunch").equals(name)) return canLaunch() ? "1" : "0";
+        return null;
+    }
+
+    @Override
+    public String runRORFunction(String name, String[] params) {
+        if ((PREFIX_FUNCTION + "launch").equals(name)) {
+            if (params.length == 0) {
+                this.launchFromDesignator();
+            } else if (params.length == 1 && level != null) {
+                Entity e = level.getEntity(com.hbm_m.api.redstoneoverradio.IRORInteractive.parseInt(params[0]));
+                if (e != null && e.isAlive()) this.launchToEntity(e);
+            } else if (params.length == 2) {
+                this.launchToCoordinate(
+                        com.hbm_m.api.redstoneoverradio.IRORInteractive.parseInt(params[0]),
+                        com.hbm_m.api.redstoneoverradio.IRORInteractive.parseInt(params[1]));
+            }
+            return null;
+        }
+        return null;
     }
 }

@@ -15,7 +15,9 @@ import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
-
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+@OnlyIn(Dist.CLIENT)
 public class OverlayRadiationVisuals {
     private static final RandomSource random = RandomSource.create();
     private static final List<RadiationPixel> activePixels = new ArrayList<>();
@@ -46,6 +48,9 @@ public class OverlayRadiationVisuals {
         if (!config.radiationPixelEffect.enableRadiationPixelEffect || player == null || player.isCreative() || player.isSpectator()) {
         } else {
             float incomingRadiation = OverlayGeiger.clientTotalEnvironmentRadiation;
+            if (com.hbm_m.compat.sbw.SbwCompat.isRidingBrdm(player)) {
+                incomingRadiation *= com.hbm_m.util.ContaminationUtil.calculateRadiationMod(player);
+            }
             float threshold = config.radiationPixelEffect.radiationPixelEffectThreshold; 
 
             if (incomingRadiation >= threshold) {
@@ -80,6 +85,7 @@ public class OverlayRadiationVisuals {
         }
     }
 
+    // neo-pendant: ClientSetup.onRegisterGuiOverlays (neoforge-Zweig)
     //? if forge {
     public static final IGuiOverlay RADIATION_PIXELS_OVERLAY = (gui, guiGraphics, partialTick, width, height) ->
             render(guiGraphics, partialTick, width, height);

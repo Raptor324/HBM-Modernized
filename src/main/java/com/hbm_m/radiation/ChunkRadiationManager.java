@@ -13,19 +13,15 @@ import net.minecraft.world.level.chunk.LevelChunk;
 
 //? if forge {
 import net.minecraftforge.event.level.ChunkEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 //?}
 
 //? if neoforge {
-/*import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.level.ChunkEvent;
+/*import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 *///?}
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 
-//? if fabric {
-/*import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
-*///?}
 
 /**
  * ЕДИНЫЙ менеджер радиации, управляющий обработчиками и ВСЕМИ связанными событиями.
@@ -45,8 +41,10 @@ public class ChunkRadiationManager {
     private static ChunkRadiationHandler proxyInstance;
 
     public static ChunkRadiationHandler getProxy() {
-        if (proxyInstance == null) {
-            proxyInstance = new ChunkRadiationHandlerSimple();
+        // Auswahl RAPTOR / ADVANCED (NTM Next) je Serverstart, siehe RadiationSystemSelector.
+        if (proxyInstance == null
+                || com.hbm_m.radiation.ntmnext.RadiationSystemSelector.needsNewProxy(proxyInstance)) {
+            proxyInstance = com.hbm_m.radiation.ntmnext.RadiationSystemSelector.createProxy();
         }
         return proxyInstance;
     }
@@ -106,29 +104,19 @@ public class ChunkRadiationManager {
         });
 
         // 5. События чанков для Fabric
-        //? if fabric {
-        /*ServerChunkEvents.CHUNK_LOAD.register((level, chunk) -> {
-            if (ModClothConfig.get().enableChunkRads && !level.isClientSide()) {
-                getProxy().receiveChunkLoad(chunk);
-            }
-        });
-
-        ServerChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> {
-            if (ModClothConfig.get().enableChunkRads && !level.isClientSide()) {
-                if (getProxy() instanceof ChunkRadiationHandlerSimple handler) {
-                    handler.receiveChunkUnloadFabric(chunk);
-                }
-            }
-        });
-        *///?}
     }
 
     // События чанков для Forge и NeoForge
-    //? if forge || neoforge {
     @SubscribeEvent
     public static void onChunkLoad(ChunkEvent.Load event) {
-        if (ModClothConfig.get().enableChunkRads && !event.getLevel().isClientSide() && event.getChunk() instanceof LevelChunk chunk) {
-            getProxy().receiveChunkLoad(chunk);
+        if (!event.getLevel().isClientSide() && event.getChunk() instanceof LevelChunk chunk) {
+            if (ModClothConfig.get().enableChunkRads) {
+                getProxy().receiveChunkLoad(chunk);
+            }
+            if (com.hbm_m.world.lod.MachineLod.ENABLED
+                    && event.getLevel() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                com.hbm_m.world.lod.MachineLodSavedData.scanLoadedChunk(serverLevel, chunk);
+            }
         }
     }
 
@@ -137,14 +125,15 @@ public class ChunkRadiationManager {
         if (ModClothConfig.get().enableChunkRads && !event.getLevel().isClientSide() && event.getChunk() instanceof LevelChunk chunk) {
             //? if forge {
             getProxy().receiveChunkUnload(event);
-            //?} else if neoforge {
+            //?} else {
             /*if (getProxy() instanceof ChunkRadiationHandlerSimple handler) {
-                handler.receiveChunkUnloadFabric(chunk);
+                handler.receiveChunkUnload(chunk);
+            } else if (getProxy() instanceof com.hbm_m.radiation.ntmnext.ChunkRadiationHandlerNTMNext ntmNext) {
+                ntmNext.receiveChunkUnload(chunk);
             }
             *///?}
         }
     }
-    //?}
 
     // СТАТИЧЕСКИЕ МЕТОДЫ-ОБЕРТКИ
 

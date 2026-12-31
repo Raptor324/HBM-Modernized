@@ -1,0 +1,13 @@
+{
+	"name": "Bismuth Bronze",
+	"icon": [
+		"hbm:item.ingot_bismuth_bronze",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:item.ingot_bismuth_bronze"
+		]
+	]
+}

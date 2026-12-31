@@ -1,0 +1,20 @@
+{
+	"name": "High-Explosives",
+	"icon": [
+		"hbm:item.ammo_standard",
+		1,
+		58
+	],
+	"trigger": [
+		[
+			"hbm:item.ammo_standard",
+			1,
+			53
+		],
+		[
+			"hbm:item.ammo_standard",
+			1,
+			58
+		]
+	]
+}

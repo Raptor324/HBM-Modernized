@@ -1,0 +1,13 @@
+{
+	"name": "Automatic Thresher",
+	"icon": [
+		"hbm:tile.machine_thresher",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_thresher"
+		]
+	]
+}

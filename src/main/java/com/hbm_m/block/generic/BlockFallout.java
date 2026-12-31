@@ -54,7 +54,10 @@ public class BlockFallout extends Block {
     }
 
     public static boolean canSurviveOn(LevelReader level, BlockPos supportPos) {
-        BlockState below = level.getBlockState(supportPos);
+        return canSurviveOn(level, supportPos, level.getBlockState(supportPos));
+    }
+
+    public static boolean canSurviveOn(BlockGetter level, BlockPos supportPos, BlockState below) {
         if (below.is(Blocks.ICE) || below.is(Blocks.PACKED_ICE)) {
             return false;
         }
@@ -64,7 +67,8 @@ public class BlockFallout extends Block {
         if (below.is(ModBlocks.NUCLEAR_FALLOUT.get())) {
             return true;
         }
-        return Block.canSupportCenter(level, supportPos, Direction.UP);
+        // The DOWN-only unstable-bottom exception in canSupportCenter never applies here.
+        return below.isFaceSturdy(level, supportPos, Direction.UP, net.minecraft.world.level.block.SupportType.CENTER);
     }
 
     @Override
@@ -72,10 +76,17 @@ public class BlockFallout extends Block {
         return canSurviveOn(level, pos.below());
     }
 
+    //? if < 1.21.1 {
     @Override
     public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
         return new ItemStack(ModItems.FALLOUT.get());
     }
+    //?} else {
+    /*@Override
+    public ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state) {
+        return new ItemStack(ModItems.FALLOUT.get());
+    }
+    *///?}
 
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {

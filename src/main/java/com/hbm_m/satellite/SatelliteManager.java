@@ -5,13 +5,12 @@ import java.util.Map;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.saveddata.SavedData;
 
 /**
  * Frequency -> orbited {@link Satellite} registry. Port of legacy
- * {@code com.hbm.saveddata.SatelliteSavedData}, modeled on this codebase's
- * {@link com.hbm_m.api.energy.EnergyNetworkManager} SavedData pattern.
+ * {@code com.hbm.saveddata.SatelliteSavedData}, using the vanilla SavedData pattern.
  */
 public class SatelliteManager extends SavedData {
 
@@ -23,18 +22,32 @@ public class SatelliteManager extends SavedData {
     }
 
     public static SatelliteManager get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(
-                (nbt) -> load(nbt),
-                SatelliteManager::new,
-                DATA_NAME
-        );
+        return com.hbm_m.platform.LevelHooks.getOrCreateSavedData(level, DATA_NAME, SatelliteManager::load, SatelliteManager::new);
+    }
+
+    /**
+     * W-R6C-2: satellite data at position x/z (original NTM Space {@code SatelliteSavedData.getData(world, x, z)}); without
+     * addon identical to {@link #get(ServerLevel)}.
+     */
+    public static SatelliteManager get(ServerLevel level, int x, int z) {
+        return get(com.hbm_m.api.space.SpaceApi.satellites().satelliteLevel(level, x, z));
+    }
+
+    /**
+     * W-R6C-2: Deploy satellite (original {@code XSatelliteRegistry.orbit}): addon hook first, otherwise HBM default
+     * in the satellite world at x/z.
+     */
+    public static void orbitSatellite(ServerLevel level, ItemStack stack, int freq, double x, double y, double z) {
+        if (com.hbm_m.api.space.SpaceApi.satellites().orbit(level, stack, freq, x, y, z)) return;
+        ServerLevel target = com.hbm_m.api.space.SpaceApi.satellites().satelliteLevel(level, (int) Math.floor(x), (int) Math.floor(z));
+        get(target).orbit(target, stack, freq, x, y, z);
     }
 
     private static SatelliteManager load(CompoundTag nbt) {
         SatelliteManager manager = new SatelliteManager();
         int count = nbt.getInt("satCount");
         for (int i = 0; i < count; i++) {
-            Satellite sat = Satellite.create(nbt.getInt("sat_id_" + i));
+            Satellite sat = Satellite.createFromId(nbt.getInt("sat_id_" + i));
             if (sat == null) {
                 continue;
             }
@@ -52,20 +65,61 @@ public class SatelliteManager extends SavedData {
         return byFrequency.get(freq);
     }
 
-    /** Registers a satellite in orbit at the given frequency and fires {@link Satellite#onOrbit}. */
-    public void orbit(ServerLevel level, int freq, Item item, double x, double y, double z) {
-        int id = Satellite.getIDFromItem(item);
-        Satellite sat = Satellite.create(id);
-        if (sat == null) {
-            return;
-        }
-        byFrequency.put(freq, sat);
-        sat.onOrbit(level, x, y, z);
-        setDirty();
+    private static boolean ticking = false;
+
+    /** Original {@code ModEventHandler.onWorldTick} (phase START): every satellite in every world ticks once per tick. */
+    public static void initTicking() {
+        if (ticking) return;
+        ticking = true;
+        dev.architectury.event.events.common.TickEvent.SERVER_LEVEL_PRE.register(server -> {
+            SatelliteManager data = get(server);
+            boolean dirty = false;
+            for (Satellite sat : data.byFrequency.values()) {
+                sat.onUpdateTick(server);
+                if (sat.isDirty) {
+                    sat.isDirty = false;
+                    dirty = true;
+                }
+            }
+            if (dirty) data.setDirty();
+        });
     }
 
+    /** 1:1 {@code XSatelliteRegistry.orbit}: claims the frequency or delivers a part to the existing satellite. */
+    public void orbit(ServerLevel level, ItemStack stack, int freq, double x, double y, double z) {
+        Satellite existing = byFrequency.get(freq);
+
+        if (existing != null) {
+            existing.onPartDelivered(level, stack);
+            setDirty();
+        } else {
+            Satellite sat = Satellite.createFromItem(stack);
+            if (sat != null) {
+                byFrequency.put(freq, sat);
+                sat.onOrbit(level, x, y, z);
+                setDirty();
+            }
+        }
+    }
+
+    /** For /satellite descend (original CommandSatellites). */
+    public Satellite remove(int freq) {
+        Satellite sat = byFrequency.remove(freq);
+        if (sat != null) setDirty();
+        return sat;
+    }
+
+    public Map<Integer, Satellite> all() {
+        return byFrequency;
+    }
+
+    //? if < 1.21.1 {
     @Override
     public CompoundTag save(CompoundTag nbt) {
+    //?} else {
+    /*@Override
+    public CompoundTag save(CompoundTag nbt, net.minecraft.core.HolderLookup.Provider provider) {
+    *///?}
         nbt.putInt("satCount", byFrequency.size());
         int i = 0;
         for (Map.Entry<Integer, Satellite> entry : byFrequency.entrySet()) {

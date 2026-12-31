@@ -1,0 +1,13 @@
+{
+	"name": "Supercomputer",
+	"icon": [
+		"hbm:tile.machine_supercomputer",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_supercomputer"
+		]
+	]
+}

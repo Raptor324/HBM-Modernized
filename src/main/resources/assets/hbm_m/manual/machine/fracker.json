@@ -1,0 +1,13 @@
+{
+	"name": "Hydraulic Fracking Tower",
+	"icon": [
+		"hbm:tile.machine_fracking_tower",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_fracking_tower"
+		]
+	]
+}

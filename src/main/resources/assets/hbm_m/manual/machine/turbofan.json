@@ -1,0 +1,13 @@
+{
+	"name": "Turbofan",
+	"icon": [
+		"hbm:tile.machine_turbofan",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_turbofan"
+		]
+	]
+}

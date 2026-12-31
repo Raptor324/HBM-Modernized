@@ -5,7 +5,6 @@ import java.util.function.Supplier;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.hbm_m.api.energy.EnergyNetworkManager;
 import com.hbm_m.block.ModBlocks;
 import com.hbm_m.blockentity.ModBlockEntities;
 import com.hbm_m.blockentity.machines.BatterySocketBlockEntity;
@@ -50,7 +49,7 @@ import net.minecraftforge.common.capabilities.ForgeCapabilities;
 /**
  * 2×2×2 multiblock cube.
  */
-public class MachineBatterySocketBlock extends BaseEntityBlock implements IMultiblockController {
+public class MachineBatterySocketBlock extends BaseEntityBlock implements IMultiblockController, com.hbm_m.interfaces.ILookOverlay {
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 
@@ -107,7 +106,15 @@ public class MachineBatterySocketBlock extends BaseEntityBlock implements IMulti
     }
 
     @Override
+    public boolean hasControllerEnergy() {
+        return true;
+    }
+
+    @Override
     public PartRole getPartRole(BlockPos localOffset) {
+        if (localOffset.equals(BlockPos.ZERO)) {
+            return PartRole.ENERGY_CONNECTOR;
+        }
         if (structureHelper != null) {
             return structureHelper.resolvePartRole(localOffset, this);
         }
@@ -137,31 +144,20 @@ public class MachineBatterySocketBlock extends BaseEntityBlock implements IMulti
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
+        return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return structureHelper.generateShapeFromParts(state.getValue(FACING));
+        // w16b: nur die Kernzelle (Raycast pro Zelle wie Original); Umriss der ganzen Maschine: MultiblockOutlineForge
+        return structureHelper.getControllerCellShape(state.getValue(FACING));
     }
 
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
         super.onPlace(state, level, pos, oldState, isMoving);
         if (!state.is(oldState.getBlock()) && !level.isClientSide()) {
-            BlockPos core = placeMultiblockStructure(level, pos, state);
-            if (core == null) {
-                return;
-            }
-            Direction facing = state.getValue(FACING);
-            MultiblockStructureHelper helper = getStructureHelper();
-            EnergyNetworkManager mgr = EnergyNetworkManager.get((ServerLevel) level);
-            mgr.addNode(core);
-            for (BlockPos local : helper.getStructureMap().keySet()) {
-                if (getPartRole(local) == PartRole.ENERGY_CONNECTOR) {
-                    mgr.addNode(helper.getRotatedPos(core, local, facing));
-                }
-            }
+            placeMultiblockStructure(level, pos, state);
         }
     }
 
@@ -176,13 +172,6 @@ public class MachineBatterySocketBlock extends BaseEntityBlock implements IMulti
         if (!state.is(newState.getBlock()) && !level.isClientSide()) {
             MultiblockStructureHelper helper = getStructureHelper();
             Direction facing = state.getValue(FACING);
-            EnergyNetworkManager mgr = EnergyNetworkManager.get((ServerLevel) level);
-            mgr.removeNode(pos);
-            for (BlockPos local : helper.getStructureMap().keySet()) {
-                if (getPartRole(local) == PartRole.ENERGY_CONNECTOR) {
-                    mgr.removeNode(helper.getRotatedPos(pos, local, facing));
-                }
-            }
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof com.hbm_m.blockentity.BaseMachineBlockEntity machine) {
                 machine.dropInventoryContents();
@@ -192,8 +181,21 @@ public class MachineBatterySocketBlock extends BaseEntityBlock implements IMulti
         super.onRemove(state, level, pos, newState, isMoving);
     }
 
+    //? if < 1.21.1 {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        return openMenu(state, level, pos, player, hand, hit);
+    }
+    //?} else {
+    /*@Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (player.isShiftKeyDown()) return InteractionResult.sidedSuccess(level.isClientSide()); // Original standardOpenBehavior: geschlichen true ohne GUI
+        return openMenu(state, level, pos, player, InteractionHand.MAIN_HAND, hit);
+    }
+    *///?}
+
+    private InteractionResult openMenu(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MenuProvider provider) {
             MenuRegistry.openExtendedMenu((ServerPlayer) player, provider, buf -> buf.writeBlockPos(pos));
         }
@@ -224,5 +226,63 @@ public class MachineBatterySocketBlock extends BaseEntityBlock implements IMulti
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide ? null : createTickerHelper(type, ModBlockEntities.BATTERY_SOCKET_BE.get(), BatterySocketBlockEntity::tick);
+    }
+
+    //? if >1.20.1 {
+    /*public static final com.mojang.serialization.MapCodec<MachineBatterySocketBlock> CODEC = simpleCodec(MachineBatterySocketBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.BaseEntityBlock> codec() {
+        return CODEC;
+    }
+    *///?}
+
+    /** Original {@code addInformation}: {@code addStandardInfo} (Umschalttaste zeigt {@code .desc}). */
+    @Override
+    //? if < 1.21.1 {
+    public void appendHoverText(net.minecraft.world.item.ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.BlockGetter level,
+                                java.util.List<net.minecraft.network.chat.Component> list, net.minecraft.world.item.TooltipFlag flag) {
+    //?} else {
+    /*public void appendHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.Item.TooltipContext hbmTooltipCtx, java.util.List<net.minecraft.network.chat.Component> list, net.minecraft.world.item.TooltipFlag flag) {
+    *///?}
+        com.hbm_m.util.StandardInfo.add(list, getDescriptionId() + ".desc");
+    }
+
+    @Override
+    public void printHook(com.hbm_m.interfaces.LookOverlaySink guiGraphics, Level level, BlockPos pos) {
+        BlockEntity be = level.getBlockEntity(pos);
+        if (!(be instanceof BatterySocketBlockEntity socket)) return;
+
+        net.minecraft.world.item.ItemStack stack = socket.getBatteryStack();
+        if (stack.isEmpty()) return;
+
+        long power = socket.getEnergyStored();
+        long max = socket.getMaxEnergyStored();
+        double percent = max > 0 ? (double) power / max : 0.0D;
+        int charge = (int) Math.floor(percent * 10_000D);
+        int color = ((int) (0xFF - 0xFF * percent)) << 16 | ((int) (0xFF * percent) << 8);
+
+        java.util.List<net.minecraft.network.chat.Component> text = new java.util.ArrayList<>();
+        text.add(net.minecraft.network.chat.Component.literal(
+                com.hbm_m.util.BobMathUtil.getShortNumber(power) + " / " + com.hbm_m.util.BobMathUtil.getShortNumber(max) + "HE"));
+        text.add(net.minecraft.network.chat.Component.literal((charge / 100D) + "%")
+                .withStyle(s -> s.withColor(color)));
+
+        com.hbm_m.interfaces.ILookOverlay.printGeneric(guiGraphics, stack.getHoverName(), 0xffff00, 0x404000, text);
+    }
+
+    // Verbatim port of the original MachineBatterySocket.getAllPorts.
+    @Override
+    public int[][] getAllPorts(Direction facing) {
+        return rotatePorts(new int[][] {
+            {1, 0, 0, Direction.SOUTH.get3DDataValue()},
+            {0, 0, 0, Direction.SOUTH.get3DDataValue()},
+            {0, 0, -1, Direction.NORTH.get3DDataValue()},
+            {1, 0, -1, Direction.NORTH.get3DDataValue()},
+            {1, 0, 0, Direction.EAST.get3DDataValue()},
+            {1, 0, -1, Direction.EAST.get3DDataValue()},
+            {0, 0, 0, Direction.WEST.get3DDataValue()},
+            {0, 0, -1, Direction.WEST.get3DDataValue()}
+        }, facing);
     }
 }

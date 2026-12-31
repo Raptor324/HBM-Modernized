@@ -10,7 +10,9 @@ import com.hbm_m.explosion.vanillant.standard.BlockAllocatorStandard;
 import com.hbm_m.explosion.vanillant.standard.BlockMutatorFire;
 import com.hbm_m.explosion.vanillant.standard.BlockProcessorStandard;
 import com.hbm_m.explosion.vanillant.standard.EntityProcessorCross;
-import com.hbm_m.item.ModItems;
+import com.hbm_m.item.material.MaterialShape;
+import com.hbm_m.item.material.ModMaterialItems;
+import com.hbm_m.item.material.ModMaterials;
 import com.hbm_m.particle.ModExplosionParticles;
 import com.hbm_m.particle.ModParticleTypes;
 import com.hbm_m.particle.explosions.ServerExplosionParticles;
@@ -21,7 +23,6 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.TickTask;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -92,6 +93,7 @@ public final class MissileWarheadEffects {
         xnt.setBlockAllocator(new BlockAllocatorStandard(resolution));
         xnt.setBlockProcessor(new BlockProcessorStandard().setNoDrop().withBlockEffect(causesFire ? new BlockMutatorFire() : null));
         xnt.setEntityProcessor(new EntityProcessorCross(7.5D).withRangeMod(2));
+        xnt.setPlayerProcessor(new com.hbm_m.explosion.vanillant.standard.PlayerProcessorStandard());
         xnt.explode();
     }
 
@@ -123,17 +125,15 @@ public final class MissileWarheadEffects {
         double x = pos.getX() + 0.5D;
         double y = pos.getY() + 1.0D;
         double z = pos.getZ() + 0.5D;
-        composeEffectLarge(level, pos);
-        // 1.7.10 EntityMissileShuttle: ExplosionNT(...20F).overrideResolution(64), NOSOUND+NOPARTICLE
+        // 1.7.10 EntityMissileShuttle: ExplosionNT(20F, res 64, NOSOUND+NOPARTICLE) + rbmkmush(10) + weapon.robin_explosion
         standardExplode(source, level, pos, 20.0F, false, 64);
-        ExplosionParticleUtils.spawnAirBombMushroomCloud(level, x, y, z);
-        SimpleParticleType smoke = (SimpleParticleType) ModExplosionParticles.LARGE_DARK_SMOKE.get();
-        for (int i = 0; i < 80; i++) {
-            double vx = (level.random.nextDouble() - 0.5) * 0.4;
-            double vy = 0.2 + level.random.nextDouble() * 0.5;
-            double vz = (level.random.nextDouble() - 0.5) * 0.4;
-            ServerExplosionParticles.sendAlwaysVisible(level, smoke, x, y, z, vx, vy, vz);
-        }
+        level.sendParticles(com.hbm_m.particle.ModParticleTypes.RBMK_MUSH.get(),
+                x, y, z, 0, 10.0D, 0.0D, 0.0D, 1.0D);
+        level.playSound(null, x, y, z,
+                com.hbm_m.sound.HbmSoundsNT.get("hbm:weapon.robin_explosion"),
+                net.minecraft.sounds.SoundSource.BLOCKS,
+                4.0F,
+                (1.0F + (level.random.nextFloat() - level.random.nextFloat()) * 0.2F) * 0.7F);
     }
 
     public static void warheadBusterTier1(Entity source, ServerLevel level, BlockPos pos) {
@@ -202,9 +202,9 @@ public final class MissileWarheadEffects {
         level.sendParticles(flash, x, y, z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
         ExplosionParticleUtils.spawnCustomExplosion(level, x, y, z, 0.5F,
                 (SimpleParticleType) ModExplosionParticles.EXPLOSION_SPARK.get());
-        level.getServer().tell(new TickTask(2, () ->
+        ExplosionDelays.after(level, 2, () ->
                 ExplosionParticleUtils.spawnCustomExplosion(level, x, y, z, 1.0F,
-                        (SimpleParticleType) ModExplosionParticles.EXPLOSION_SPARK.get())));
+                        (SimpleParticleType) ModExplosionParticles.EXPLOSION_SPARK.get()));
     }
 
     /**
@@ -220,8 +220,8 @@ public final class MissileWarheadEffects {
         SimpleParticleType flash = (SimpleParticleType) ModExplosionParticles.EXPLOSION_FLASH.get();
         level.sendParticles(flash, x, y, z, 2, 0.1D, 0.1D, 0.1D, 0.0D);
         ExplosionParticleUtils.spawnAirBombSparks(level, x, y, z);
-        level.getServer().tell(new TickTask(3, () ->
-                ExplosionParticleUtils.spawnAirBombShockwave(level, x, y, z)));
+        ExplosionDelays.after(level, 3, () ->
+                ExplosionParticleUtils.spawnAirBombShockwave(level, x, y, z));
     }
 
     public static void missileDestroyed(ServerLevel level, Entity source, double x, double y, double z,
@@ -231,7 +231,7 @@ public final class MissileWarheadEffects {
         spawnMissileDebris(level, x, y, z, motion.x, motion.y, motion.z, 0.25D, debris, rareDrop);
     }
 
-    private static void spawnLightRubble(ServerLevel level, double x, double y, double z, int count) {
+    public static void spawnLightRubble(ServerLevel level, double x, double y, double z, int count) {
         BlockPos ground = BlockPos.containing(x, y - 0.5D, z);
         BlockState state = level.getBlockState(ground);
         if (state.isAir()) {
@@ -316,7 +316,7 @@ public final class MissileWarheadEffects {
     }
 
     public static List<ItemStack> defaultDebrisForTier(int tier) {
-        ItemStack scrap = new ItemStack(ModItems.SCRAP.get());
+        ItemStack scrap = ModMaterialItems.stack(ModMaterials.SCRAP, MaterialShape.SCRAP, 1);
         return switch (tier) {
             case 0 -> List.of(
                     scrap.copyWithCount(2),

@@ -12,9 +12,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Определение скина (текстуры) для двери.
- * Применяется только к MODERN модели.
- * Отображаемое имя берётся из локализации: door.skin.{modid}.{doorId}.{skinId}
+ * Texture/model skin definition for MODERN doors.
+ * Display name is resolved via translation key {@code door.skin.<modid>.<doorId>.<skinId>}.
  * 
  * @author HBM-M Team
  */
@@ -23,9 +22,9 @@ public class DoorSkin {
     public static final DoorSkin DEFAULT = new DoorSkin("default", null, null, Collections.emptyMap());
     
     private final String id;
-    private final ResourceLocation texturePath; // Базовая текстура (оставлена для обратной совместимости)
+    private final ResourceLocation texturePath; // Base fallback texture (for backwards compatibility)
     private final ResourceLocation modelPath;
-    private final Map<String, ResourceLocation> textureMap; // Словарь текстур для составных моделей
+    private final Map<String, ResourceLocation> textureMap; // Per-material texture map for composite models
     
     public DoorSkin(String id, ResourceLocation texturePath, ResourceLocation modelPath, Map<String, ResourceLocation> textureMap) {
         this.id = id;
@@ -48,14 +47,17 @@ public class DoorSkin {
     }
     
     /**
-     * Получить текстуру для конкретной части модели (материала из .mtl)
-     * @param materialName имя материала (например "label" или "default")
+     * Returns the texture for a specific `.mtl` material name, falling back to
+     * {@link #texturePath} if not mapped.
+     *
+     * @param materialName material name (such as {@code "label"} or {@code "default"})
+     * @return mapped texture location or base {@link #texturePath}
      */
     public ResourceLocation getTextureForPart(String materialName) {
         if (textureMap.containsKey(materialName)) {
             return textureMap.get(materialName);
         }
-        // Если специфичная текстура не найдена, возвращаем базовую
+        // Fallback to base texture when no per-material override exists
         return texturePath;
     }
     
@@ -80,7 +82,7 @@ public class DoorSkin {
             modelPath = ResourceLocation.tryParse(json.get("model").getAsString());
         }
 
-        // Парсинг словаря текстур
+        // Parse per-material texture map
         Map<String, ResourceLocation> textureMap = new HashMap<>();
         if (json.has("textures")) {
             JsonObject texturesObj = json.getAsJsonObject("textures");

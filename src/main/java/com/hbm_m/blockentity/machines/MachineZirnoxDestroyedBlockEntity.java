@@ -2,8 +2,8 @@ package com.hbm_m.blockentity.machines;
 
 import java.util.List;
 
+import com.hbm_m.blockentity.BaseHbmBlockEntity;
 import com.hbm_m.blockentity.ModBlockEntities;
-import com.hbm_m.damagesource.ModDamageSources;
 import com.hbm_m.util.ContaminationUtil;
 import com.hbm_m.util.ContaminationUtil.ContaminationType;
 import com.hbm_m.util.ContaminationUtil.HazardType;
@@ -22,7 +22,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.particles.ParticleTypes;
 
-public class MachineZirnoxDestroyedBlockEntity extends BlockEntity {
+public class MachineZirnoxDestroyedBlockEntity extends BaseHbmBlockEntity {
 
     private static final float RADS_ON_FIRE = 500_000F;
     private static final float RADS_COOLED = 75_000F;
@@ -34,11 +34,24 @@ public class MachineZirnoxDestroyedBlockEntity extends BlockEntity {
         super(ModBlockEntities.ZIRNOX_DESTROYED_BE.get(), pos, state);
     }
 
+    /**
+     * Модель обломков выступает за габариты структуры 5×5×2 (OBJ: x −3.5..3.2,
+     * y 0..3.1, z −2.9..3.2 относительно ядра), поэтому AABB взят с запасом ±4.
+     */
+    //? if forge {
+    @Override
+    //?}
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new AABB(worldPosition.getX() - 4, worldPosition.getY(), worldPosition.getZ() - 4,
+                worldPosition.getX() + 4, worldPosition.getY() + 4, worldPosition.getZ() + 4);
+    }
+
     public static void tick(Level level, BlockPos pos, BlockState state, MachineZirnoxDestroyedBlockEntity blockEntity) {
         if (level.isClientSide) {
             return;
         }
 
+        // Original: radiate() every server tick (TileEntityZirnoxDestroyed.updateEntity).
         blockEntity.radiate(level, pos);
 
         RandomSource random = level.getRandom();
@@ -50,7 +63,8 @@ public class MachineZirnoxDestroyedBlockEntity extends BlockEntity {
             blockEntity.spawnFlameEffects((ServerLevel) level, pos, random);
         }
 
-        blockEntity.setChanged();
+        // writeNbtData ships only onFire — sync on its flip, not every tick.
+        blockEntity.syncIfStateChanged(0L, blockEntity.onFire ? 1L : 0L);
     }
 
     private void spawnFlameEffects(ServerLevel level, BlockPos pos, RandomSource random) {
@@ -98,21 +112,24 @@ public class MachineZirnoxDestroyedBlockEntity extends BlockEntity {
             ContaminationUtil.contaminate(entity, HazardType.RADIATION, ContaminationType.CREATIVE, effectiveRads);
 
             if (onFire && len < 5D) {
-                entity.hurt(ModDamageSources.radiation(level), 2F);
+                // Original: e.attackEntityFrom(DamageSource.onFire, 2) — the burn hit uses the
+                // vanilla fire damage source, not the mod's radiation source.
+                entity.hurt(level.damageSources().onFire(), 2F);
                 entity.setRemainingFireTicks(Math.max(entity.getRemainingFireTicks(), 40));
             }
         }
     }
 
+    
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void writeNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.writeNbtData(tag, registries);
         tag.putBoolean("onFire", onFire);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void readNbtData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.readNbtData(tag, registries);
         onFire = tag.getBoolean("onFire");
     }
 }

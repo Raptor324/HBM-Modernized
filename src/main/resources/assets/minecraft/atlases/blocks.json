@@ -19,6 +19,104 @@
       "type": "directory",
       "source": "models/missile",
       "prefix": "models/missile/"
+    },
+    {
+      "type": "directory",
+      "source": "models/missile_parts",
+      "prefix": "models/missile_parts/"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/compact_launcher"
+    },
+    {
+      "type": "directory",
+      "source": "entity_obj",
+      "prefix": "entity_obj/"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/autosaw"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/fan"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/lpw2"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/machines/bigasstank"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/machines/catalytic_reformer"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/machines/cyclotron"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/machines/cyclotron_ashes"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/machines/cyclotron_ashes_filled"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/machines/cyclotron_book"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/machines/cyclotron_book_filled"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/machines/cyclotron_coin"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/machines/cyclotron_coin_filled"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/machines/cyclotron_gavel"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/machines/cyclotron_gavel_filled"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/machines/pumpjack"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/miner_rocket"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/thegadget3_"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/trinkets/lantern_rusty"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/trinkets/socket"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/turbine"
+    },
+    {
+      "type": "single",
+      "resource": "hbm_m:models/turbofan_blades"
     }
   ]
 }

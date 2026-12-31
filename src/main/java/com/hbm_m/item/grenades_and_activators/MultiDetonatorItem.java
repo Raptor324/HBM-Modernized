@@ -1,9 +1,13 @@
 package com.hbm_m.item.grenades_and_activators;
 
+import com.hbm_m.item.ITooltipProvider;
 import net.minecraft.world.item.TooltipFlag;
 import java.util.List;
 
+import com.hbm_m.api.bomb.IBomb.BombReturnCode;
+import com.hbm_m.config.ModClothConfig;
 import com.hbm_m.interfaces.IDetonatable;
+import com.hbm_m.main.MainRegistry;
 import com.hbm_m.sound.ModSounds;
 import com.hbm_m.platform.PlatformHooks;
 import net.minecraft.ChatFormatting;
@@ -25,6 +29,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 import org.jetbrains.annotations.Nullable;
+import com.hbm_m.platform.StackNbt;
 
 /**
  * Мульти-детонатор: позволяет сохранять до 4 точек детонации
@@ -32,7 +37,7 @@ import org.jetbrains.annotations.Nullable;
  * При нажатии R открывается GUI для выбора активной точки
  * При ПКМ (без Shift) активирует текущую выбранную точку
  */
-public class MultiDetonatorItem extends Item {
+public class MultiDetonatorItem extends Item implements ITooltipProvider {
 
     // NBT константы для основных данных
     private static final String NBT_ACTIVE_POINT = "ActivePoint"; // 0-3
@@ -45,7 +50,7 @@ public class MultiDetonatorItem extends Item {
     private static final String NBT_POINT_NAME = "Name";
     private static final String NBT_POINT_HAS_TARGET = "HasTarget";
 
-    private static final int MAX_POINTS = 4;
+    public static final int MAX_POINTS = 4;
     private static final int MAX_NAME_LENGTH = 16;
 
     // Класс для хранения данных точки
@@ -68,8 +73,7 @@ public class MultiDetonatorItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, level, tooltip, flag);
+    public void appendHbmTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
 
         // Проходим по всем 4 точкам
         for (int i = 0; i < MAX_POINTS; i++) {
@@ -102,6 +106,7 @@ public class MultiDetonatorItem extends Item {
         // Инструкции внизу
         tooltip.add(Component.translatable("tooltip.hbm_m.multi_detonator.key_r").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.hbm_m.multi_detonator.shift_rmb").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.hbm_m.multi_detonator.shift_air_clear").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.hbm_m.multi_detonator.rmb_activate").withStyle(ChatFormatting.GRAY));
     }
 
@@ -121,184 +126,144 @@ public class MultiDetonatorItem extends Item {
 
         // Только при приседании сохраняем позицию
         if (player.isCrouching()) {
-            if (!PlatformHooks.hasItemTag(stack)) {
-                PlatformHooks.setItemTag(stack, new CompoundTag());
-            }
+            // На 1.21.1 getItemTag() возвращает КОПИЮ (DataComponents.CUSTOM_DATA),
+            // а setItemTag с пустым тегом удаляет компонент — поэтому мутации NBT
+            // обязаны идти через editItemTag (read-modify-write), иначе NPE/потеря данных.
+            final String[] finalNameHolder = new String[1];
 
-            CompoundTag nbt = PlatformHooks.getItemTag(stack);
+            StackNbt.edit(stack, nbt -> {
+                migrateLegacyPointsIfNeeded(nbt);
+                int activePoint = nbt.getInt(NBT_ACTIVE_POINT);
+                if (activePoint < 0 || activePoint >= MAX_POINTS) {
+                    activePoint = 0;
+                }
 
-            int activePoint = nbt.getInt(NBT_ACTIVE_POINT);
-            if (activePoint < 0 || activePoint >= MAX_POINTS) {
-                activePoint = 0;
-            }
+                if (!nbt.contains(NBT_POINTS_TAG, Tag.TAG_LIST)) {
+                    nbt.put(NBT_POINTS_TAG, new ListTag());
+                }
 
-            if (!nbt.contains(NBT_POINTS_TAG, Tag.TAG_LIST)) {
-                nbt.put(NBT_POINTS_TAG, new ListTag());
-            }
+                ListTag pointsList = nbt.getList(NBT_POINTS_TAG, Tag.TAG_COMPOUND);
 
-            ListTag pointsList = nbt.getList(NBT_POINTS_TAG, Tag.TAG_COMPOUND);
+                // Расширяем список, сохраняя существующие точки
+                while (pointsList.size() <= activePoint) {
+                    CompoundTag newPointTag = createEmptyPointTag();
+                    pointsList.add(newPointTag);
+                }
 
-            // Расширяем список, сохраняя существующие точки
-            while (pointsList.size() <= activePoint) {
-                CompoundTag newPointTag = createEmptyPointTag();
-                pointsList.add(newPointTag);
-            }
+                // Получаем существующую точку и сохраняем ЕЁ ИМЯ
+                CompoundTag pointTag = pointsList.getCompound(activePoint);
+                String savedName = pointTag.getString(NBT_POINT_NAME);
 
-            // Получаем существующую точку и сохраняем ЕЁ ИМЯ
-            CompoundTag pointTag = pointsList.getCompound(activePoint);
-            String savedName = pointTag.getString(NBT_POINT_NAME);
+                // Обновляем координаты
+                pointTag.putInt(NBT_POINT_X, pos.getX());
+                pointTag.putInt(NBT_POINT_Y, pos.getY());
+                pointTag.putInt(NBT_POINT_Z, pos.getZ());
+                pointTag.putBoolean(NBT_POINT_HAS_TARGET, true);
 
-            // Обновляем координаты
-            pointTag.putInt(NBT_POINT_X, pos.getX());
-            pointTag.putInt(NBT_POINT_Y, pos.getY());
-            pointTag.putInt(NBT_POINT_Z, pos.getZ());
-            pointTag.putBoolean(NBT_POINT_HAS_TARGET, true);
+                // Возвращаем сохранённое имя
+                String finalName = savedName.isEmpty() ?
+                        "Point " + (activePoint + 1) : savedName;
+                pointTag.putString(NBT_POINT_NAME, finalName);
+                finalNameHolder[0] = finalName;
 
-            // Возвращаем сохранённое имя
-            pointTag.putString(NBT_POINT_NAME, savedName.isEmpty() ?
-                    "Point " + (activePoint + 1) : savedName);
-
-            pointsList.set(activePoint, pointTag);
-            nbt.put(NBT_POINTS_TAG, pointsList);
+                pointsList.set(activePoint, pointTag);
+                nbt.put(NBT_POINTS_TAG, pointsList);
+            });
 
             if (!level.isClientSide) {
-                String finalName = pointTag.getString(NBT_POINT_NAME);
-                player.displayClientMessage(
+                String finalName = finalNameHolder[0];
+                player.sendSystemMessage(DetonatorItem.formatDetonatorMessage(this,
                         Component.translatable("message.hbm_m.multi_detonator.position_saved", finalName, pos.getX(), pos.getY(), pos.getZ())
-                                .withStyle(ChatFormatting.GREEN),
-                        true
-                );
+                                .withStyle(ChatFormatting.GREEN)));
 
                 if (ModSounds.TOOL_TECH_BOOP.isPresent()) {
                     SoundEvent soundEvent = ModSounds.TOOL_TECH_BOOP.get();
                     level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                            soundEvent, player.getSoundSource(), 1.0F, 1.0F);
+                            soundEvent, player.getSoundSource(), 2.0F, 1.0F);
                 }
             }
 
-            return InteractionResult.SUCCESS;
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
         return InteractionResult.PASS;
     }
 
     /**
-     * use: активация текущей выбранной точки при ПКМ в воздухе (без Shift)
-     * GUI открывается при нажатии клавиши R
+     * use: активация текущей выбранной точки при ПКМ в воздухе (без Shift).
+     * При Shift+ПКМ в воздухе — очистка всех позиций (1.7.10 паритет).
+     * GUI открывается при нажатии клавиши R.
      */
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
 
         if (player.isCrouching()) {
-            // При приседании на use - ничего не делаем (это обрабатывается useOn)
-            return InteractionResultHolder.pass(stack);
+            boolean hadPositions = hasAnyLocationSet(stack);
+            if (!hadPositions) {
+                if (!level.isClientSide) {
+                    player.sendSystemMessage(DetonatorItem.formatDetonatorMessage(this,
+                            Component.translatable("desc.misc.noPos").withStyle(ChatFormatting.RED)));
+                }
+                return InteractionResultHolder.fail(stack);
+            }
+
+            clearAllLocations(stack);
+
+            if (!level.isClientSide) {
+                player.sendSystemMessage(DetonatorItem.formatDetonatorMessage(this,
+                        Component.translatable("desc.misc.locationsCleared").withStyle(ChatFormatting.RED)));
+
+                if (ModSounds.TOOL_TECH_BOOP.isPresent()) {
+                    SoundEvent soundEvent = ModSounds.TOOL_TECH_BOOP.get();
+                    level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                            soundEvent, player.getSoundSource(), 2.0F, 1.0F);
+                }
+            }
+
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
+
+        // Проверяем наличие цели для активной точки (и на клиенте, и на сервере)
+        int activePoint = getActivePoint(stack);
+        PointData pointData = getPointData(stack, activePoint);
+
+        if (pointData == null || !pointData.hasTarget) {
+            if (!level.isClientSide) {
+                player.sendSystemMessage(DetonatorItem.formatDetonatorMessage(this,
+                        Component.translatable("desc.misc.noPos")
+                                .withStyle(ChatFormatting.RED)));
+            }
+            return InteractionResultHolder.fail(stack);
         }
 
         // На сервере: активируем текущую выбранную точку при ПКМ в воздухе
         if (!level.isClientSide) {
-            if (!PlatformHooks.hasItemTag(stack)) {
-                player.displayClientMessage(
-                        Component.translatable("message.hbm_m.multi_detonator.no_coordinates")
-                                .withStyle(ChatFormatting.RED),
-                        true
-                );
-
-                if (ModSounds.TOOL_TECH_BOOP.isPresent()) {
-                    SoundEvent soundEvent = ModSounds.TOOL_TECH_BOOP.get();
-                    level.playSound(null, player.getX(), player.getY(), player.getZ(), soundEvent, player.getSoundSource(), 1.0F, 1.0F);
-                }
-
-                return InteractionResultHolder.fail(stack);
-            }
-
-            CompoundTag nbt = PlatformHooks.getItemTag(stack);
-            int activePoint = nbt.getInt(NBT_ACTIVE_POINT);
-
-            if (activePoint >= MAX_POINTS) {
-                activePoint = 0;
-            }
-
-            PointData pointData = getPointData(stack, activePoint);
-
-            if (pointData == null || !pointData.hasTarget) {
-                player.displayClientMessage(
-                        Component.translatable("message.hbm_m.multi_detonator.point_not_set", activePoint + 1)
-                                .withStyle(ChatFormatting.RED),
-                        true
-                );
-
-                if (ModSounds.TOOL_TECH_BOOP.isPresent()) {
-                    SoundEvent soundEvent = ModSounds.TOOL_TECH_BOOP.get();
-                    level.playSound(null, player.getX(), player.getY(), player.getZ(), soundEvent, player.getSoundSource(), 1.0F, 1.0F);
-                }
-
-                return InteractionResultHolder.fail(stack);
-            }
-
             BlockPos targetPos = new BlockPos(pointData.x, pointData.y, pointData.z);
+            BombReturnCode ret = DetonatorItem.triggerDetonation(level, targetPos, player);
 
-            if (!level.isLoaded(targetPos)) {
-                player.displayClientMessage(
-                        Component.translatable("message.hbm_m.multi_detonator.chunk_not_loaded")
-                                .withStyle(ChatFormatting.RED),
-                        true
-                );
-
-                if (ModSounds.TOOL_TECH_BOOP.isPresent()) {
-                    SoundEvent soundEvent = ModSounds.TOOL_TECH_BOOP.get();
+            if (ret != BombReturnCode.ERROR_NO_BOMB && ret != BombReturnCode.UNDEFINED) {
+                if (ModSounds.TOOL_TECH_BLEEP.isPresent()) {
+                    SoundEvent soundEvent = ModSounds.TOOL_TECH_BLEEP.get();
                     level.playSound(null, player.getX(), player.getY(), player.getZ(), soundEvent, player.getSoundSource(), 1.0F, 1.0F);
                 }
+
+                if (ModClothConfig.get().enableExtendedLogging) {
+                    MainRegistry.LOGGER.info("[DET] Tried to detonate block at {} / {} / {} by {}!",
+                            targetPos.getX(), targetPos.getY(), targetPos.getZ(), player.getName().getString());
+                }
+
+                player.sendSystemMessage(DetonatorItem.formatDetonatorMessage(this,
+                        Component.translatable(ret.getUnlocalizedMessage())
+                                .withStyle(ret.wasSuccessful() ? ChatFormatting.YELLOW : ChatFormatting.RED)));
+
+                return InteractionResultHolder.success(stack);
+            } else {
+                player.sendSystemMessage(DetonatorItem.formatDetonatorMessage(this,
+                        Component.translatable(BombReturnCode.ERROR_NO_BOMB.getUnlocalizedMessage())
+                                .withStyle(ChatFormatting.RED)));
 
                 return InteractionResultHolder.fail(stack);
-            }
-
-            BlockState state = level.getBlockState(targetPos);
-            Block block = state.getBlock();
-
-            if (block instanceof IDetonatable) {
-                IDetonatable detonatable = (IDetonatable) block;
-
-                try {
-                    boolean success = detonatable.onDetonate(level, targetPos, state, player);
-
-                    if (success) {
-                        player.displayClientMessage(
-                                Component.translatable("message.hbm_m.multi_detonator.activated", pointData.name)
-                                        .withStyle(ChatFormatting.GREEN),
-                                true
-                        );
-
-                        if (ModSounds.TOOL_TECH_BLEEP.isPresent()) {
-                            SoundEvent soundEvent = ModSounds.TOOL_TECH_BLEEP.get();
-                            level.playSound(null, player.getX(), player.getY(), player.getZ(), soundEvent, player.getSoundSource(), 1.0F, 1.0F);
-                        }
-                    }
-                } catch (Exception e) {
-                    player.displayClientMessage(
-                            Component.translatable("message.hbm_m.multi_detonator.activation_error")
-                                    .withStyle(ChatFormatting.RED),
-                            true
-                    );
-
-                    if (ModSounds.TOOL_TECH_BOOP.isPresent()) {
-                        SoundEvent soundEvent = ModSounds.TOOL_TECH_BOOP.get();
-                        level.playSound(null, player.getX(), player.getY(), player.getZ(), soundEvent, player.getSoundSource(), 1.0F, 1.0F);
-                    }
-
-                    e.printStackTrace();
-                }
-            } else {
-                player.displayClientMessage(
-                        Component.translatable("message.hbm_m.multi_detonator.incompatible_block")
-                                .withStyle(ChatFormatting.RED),
-                        true
-                );
-
-                if (ModSounds.TOOL_TECH_BOOP.isPresent()) {
-                    SoundEvent soundEvent = ModSounds.TOOL_TECH_BOOP.get();
-                    level.playSound(null, player.getX(), player.getY(), player.getZ(), soundEvent, player.getSoundSource(), 1.0F, 1.0F);
-                }
             }
         }
 
@@ -311,13 +276,21 @@ public class MultiDetonatorItem extends Item {
      * Получить данные точки по индексу
      */
     public PointData getPointData(ItemStack stack, int pointIndex) {
-        if (!PlatformHooks.hasItemTag(stack) || pointIndex < 0 || pointIndex >= MAX_POINTS) {
+        if (!StackNbt.has(stack) || pointIndex < 0 || pointIndex >= MAX_POINTS) {
             return null;
         }
 
-        CompoundTag nbt = PlatformHooks.getItemTag(stack);
+        CompoundTag nbt = StackNbt.read(stack);
 
         if (!nbt.contains(NBT_POINTS_TAG, Tag.TAG_LIST)) {
+            if (nbt.contains("xValues", Tag.TAG_INT_ARRAY) && nbt.contains("yValues", Tag.TAG_INT_ARRAY) && nbt.contains("zValues", Tag.TAG_INT_ARRAY)) {
+                int[] xs = nbt.getIntArray("xValues");
+                int[] ys = nbt.getIntArray("yValues");
+                int[] zs = nbt.getIntArray("zValues");
+                if (pointIndex < xs.length && pointIndex < ys.length && pointIndex < zs.length) {
+                    return new PointData(xs[pointIndex], ys[pointIndex], zs[pointIndex], "Point " + (pointIndex + 1), true);
+                }
+            }
             return null;
         }
 
@@ -352,26 +325,23 @@ public class MultiDetonatorItem extends Item {
      * Установить активную точку
      */
     public void setActivePoint(ItemStack stack, int pointIndex) {
-        if (!PlatformHooks.hasItemTag(stack)) {
-            PlatformHooks.setItemTag(stack, new CompoundTag());
+        if (pointIndex < 0 || pointIndex >= MAX_POINTS) {
+            return;
         }
-
-        CompoundTag nbt = PlatformHooks.getItemTag(stack);
-
-        if (pointIndex >= 0 && pointIndex < MAX_POINTS) {
-            nbt.putInt(NBT_ACTIVE_POINT, pointIndex);
-        }
+        // editItemTag сам создаёт NBT при необходимости — ручной setItemTag был
+        // анти-паттерном (на 1.21.1 пустой тег удаляет CUSTOM_DATA компонент).
+        StackNbt.edit(stack, nbt -> nbt.putInt(NBT_ACTIVE_POINT, pointIndex));
     }
 
     /**
      * Получить активную точку
      */
     public int getActivePoint(ItemStack stack) {
-        if (!PlatformHooks.hasItemTag(stack)) {
+        if (!StackNbt.has(stack)) {
             return 0;
         }
 
-        int activePoint = PlatformHooks.getInt(stack, NBT_ACTIVE_POINT);
+        int activePoint = StackNbt.getInt(stack, NBT_ACTIVE_POINT);
         return (activePoint >= 0 && activePoint < MAX_POINTS) ? activePoint : 0;
     }
 
@@ -379,73 +349,72 @@ public class MultiDetonatorItem extends Item {
      * Установить имя точки
      */
     public void setPointName(ItemStack stack, int pointIndex, String name) {
-        if (!PlatformHooks.hasItemTag(stack)) {
-            PlatformHooks.setItemTag(stack, new CompoundTag());
-        }
-
         if (pointIndex < 0 || pointIndex >= MAX_POINTS) {
             return;
         }
+        // editItemTag (read-modify-write) — единственный корректный способ мутации
+        // NBT предмета на 1.21.1, где getItemTag() возвращает копию.
+        StackNbt.edit(stack, nbt -> {
+            migrateLegacyPointsIfNeeded(nbt);
+            // Инициализируем список точек
+            if (!nbt.contains(NBT_POINTS_TAG, Tag.TAG_LIST)) {
+                nbt.put(NBT_POINTS_TAG, new ListTag());
+            }
 
-        CompoundTag nbt = PlatformHooks.getItemTag(stack);
+            ListTag pointsList = nbt.getList(NBT_POINTS_TAG, Tag.TAG_COMPOUND);
 
-        // Инициализируем список точек
-        if (!nbt.contains(NBT_POINTS_TAG, Tag.TAG_LIST)) {
-            nbt.put(NBT_POINTS_TAG, new ListTag());
-        }
+            // При расширении списка - копируем имена существующих точек
+            while (pointsList.size() <= pointIndex) {
+                CompoundTag newPointTag = createEmptyPointTag();
+                pointsList.add(newPointTag);
+            }
 
-        ListTag pointsList = nbt.getList(NBT_POINTS_TAG, Tag.TAG_COMPOUND);
+            CompoundTag pointTag = pointsList.getCompound(pointIndex);
 
-        // При расширении списка - копируем имена существующих точек
-        while (pointsList.size() <= pointIndex) {
-            CompoundTag newPointTag = createEmptyPointTag();
-            pointsList.add(newPointTag);
-        }
+            // Ограничиваем длину имени
+            String limitedName = name.length() > MAX_NAME_LENGTH ?
+                    name.substring(0, MAX_NAME_LENGTH) : name;
 
-        CompoundTag pointTag = pointsList.getCompound(pointIndex);
-
-        // Ограничиваем длину имени
-        String limitedName = name.length() > MAX_NAME_LENGTH ?
-                name.substring(0, MAX_NAME_LENGTH) : name;
-
-        pointTag.putString(NBT_POINT_NAME, limitedName);
-        pointsList.set(pointIndex, pointTag);
-        nbt.put(NBT_POINTS_TAG, pointsList);
+            pointTag.putString(NBT_POINT_NAME, limitedName);
+            pointsList.set(pointIndex, pointTag);
+            nbt.put(NBT_POINTS_TAG, pointsList);
+        });
     }
 
     /**
      * Очистить точку (только координаты, имя сохраняется!)
      */
     public void clearPoint(ItemStack stack, int pointIndex) {
-        if (!PlatformHooks.hasItemTag(stack) || pointIndex < 0 || pointIndex >= MAX_POINTS) {
+        if (!StackNbt.has(stack) || pointIndex < 0 || pointIndex >= MAX_POINTS) {
             return;
         }
+        // Мутация копииgetItemTag на 1.21.1 не сохранялась бы — обернули в editItemTag.
+        StackNbt.edit(stack, nbt -> {
+            migrateLegacyPointsIfNeeded(nbt);
+            if (!nbt.contains(NBT_POINTS_TAG, Tag.TAG_LIST)) {
+                return;
+            }
 
-        CompoundTag nbt = PlatformHooks.getItemTag(stack);
+            ListTag pointsList = nbt.getList(NBT_POINTS_TAG, Tag.TAG_COMPOUND);
 
-        if (!nbt.contains(NBT_POINTS_TAG, Tag.TAG_LIST)) {
-            return;
-        }
+            if (pointIndex < pointsList.size()) {
+                CompoundTag pointTag = pointsList.getCompound(pointIndex);
 
-        ListTag pointsList = nbt.getList(NBT_POINTS_TAG, Tag.TAG_COMPOUND);
+                // Очищаем ТОЛЬКО координаты и флаг hasTarget, оставляем имя!
+                String savedName = pointTag.getString(NBT_POINT_NAME);
 
-        if (pointIndex < pointsList.size()) {
-            CompoundTag pointTag = pointsList.getCompound(pointIndex);
+                // Создаём очищенный тег с сохранённым именем
+                CompoundTag clearedTag = new CompoundTag();
+                clearedTag.putInt(NBT_POINT_X, 0);
+                clearedTag.putInt(NBT_POINT_Y, 0);
+                clearedTag.putInt(NBT_POINT_Z, 0);
+                clearedTag.putBoolean(NBT_POINT_HAS_TARGET, false);
+                clearedTag.putString(NBT_POINT_NAME, savedName); // Сохраняем имя!
 
-            // Очищаем ТОЛЬКО координаты и флаг hasTarget, оставляем имя!
-            String savedName = pointTag.getString(NBT_POINT_NAME);
-
-            // Создаём очищенный тег с сохранённым именем
-            CompoundTag clearedTag = new CompoundTag();
-            clearedTag.putInt(NBT_POINT_X, 0);
-            clearedTag.putInt(NBT_POINT_Y, 0);
-            clearedTag.putInt(NBT_POINT_Z, 0);
-            clearedTag.putBoolean(NBT_POINT_HAS_TARGET, false);
-            clearedTag.putString(NBT_POINT_NAME, savedName); // Сохраняем имя!
-
-            pointsList.set(pointIndex, clearedTag);
-            nbt.put(NBT_POINTS_TAG, pointsList);
-        }
+                pointsList.set(pointIndex, clearedTag);
+                nbt.put(NBT_POINTS_TAG, pointsList);
+            }
+        });
     }
 
     /**
@@ -453,6 +422,88 @@ public class MultiDetonatorItem extends Item {
      */
     public int getMaxPoints() {
         return MAX_POINTS;
+    }
+
+    /**
+     * Проверяет, установлена ли хотя бы одна позиция в мульти-детонаторе.
+     */
+    public boolean hasAnyLocationSet(ItemStack stack) {
+        if (!StackNbt.has(stack)) {
+            return false;
+        }
+        CompoundTag nbt = StackNbt.read(stack);
+        if (nbt == null) {
+            return false;
+        }
+        if (nbt.contains(NBT_POINTS_TAG, Tag.TAG_LIST)) {
+            ListTag pointsList = nbt.getList(NBT_POINTS_TAG, Tag.TAG_COMPOUND);
+            for (int i = 0; i < pointsList.size(); i++) {
+                if (pointsList.getCompound(i).getBoolean(NBT_POINT_HAS_TARGET)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        if (nbt.contains("xValues", Tag.TAG_INT_ARRAY)) {
+            int[] xs = nbt.getIntArray("xValues");
+            return xs.length > 0;
+        }
+        return false;
+    }
+
+    /**
+     * Очищает все сохраненные позиции (сохраняя имена точек).
+     */
+    public void clearAllLocations(ItemStack stack) {
+        StackNbt.edit(stack, nbt -> {
+            nbt.putIntArray("xValues", new int[0]);
+            nbt.putIntArray("yValues", new int[0]);
+            nbt.putIntArray("zValues", new int[0]);
+            if (nbt.contains(NBT_POINTS_TAG, Tag.TAG_LIST)) {
+                ListTag pointsList = nbt.getList(NBT_POINTS_TAG, Tag.TAG_COMPOUND);
+                for (int i = 0; i < pointsList.size(); i++) {
+                    CompoundTag pointTag = pointsList.getCompound(i);
+                    String savedName = pointTag.getString(NBT_POINT_NAME);
+                    CompoundTag clearedTag = new CompoundTag();
+                    clearedTag.putInt(NBT_POINT_X, 0);
+                    clearedTag.putInt(NBT_POINT_Y, 0);
+                    clearedTag.putInt(NBT_POINT_Z, 0);
+                    clearedTag.putBoolean(NBT_POINT_HAS_TARGET, false);
+                    clearedTag.putString(NBT_POINT_NAME, savedName);
+                    pointsList.set(i, clearedTag);
+                }
+                nbt.put(NBT_POINTS_TAG, pointsList);
+            }
+        });
+    }
+
+    /**
+     * Миграция старых int-массивов 1.7.10 (xValues, yValues, zValues) в NBT_POINTS_TAG.
+     */
+    public static void migrateLegacyPointsIfNeeded(CompoundTag nbt) {
+        if (!nbt.contains(NBT_POINTS_TAG, Tag.TAG_LIST)
+                && nbt.contains("xValues", Tag.TAG_INT_ARRAY)
+                && nbt.contains("yValues", Tag.TAG_INT_ARRAY)
+                && nbt.contains("zValues", Tag.TAG_INT_ARRAY)) {
+            int[] xs = nbt.getIntArray("xValues");
+            int[] ys = nbt.getIntArray("yValues");
+            int[] zs = nbt.getIntArray("zValues");
+            int count = Math.min(MAX_POINTS, Math.min(xs.length, Math.min(ys.length, zs.length)));
+            ListTag pointsList = new ListTag();
+            for (int i = 0; i < count; i++) {
+                CompoundTag pointTag = new CompoundTag();
+                pointTag.putInt(NBT_POINT_X, xs[i]);
+                pointTag.putInt(NBT_POINT_Y, ys[i]);
+                pointTag.putInt(NBT_POINT_Z, zs[i]);
+                pointTag.putString(NBT_POINT_NAME, "Point " + (i + 1));
+                pointTag.putBoolean(NBT_POINT_HAS_TARGET, true);
+                pointsList.add(pointTag);
+            }
+            nbt.put(NBT_POINTS_TAG, pointsList);
+            nbt.remove("xValues");
+            nbt.remove("yValues");
+            nbt.remove("zValues");
+        }
     }
 
     /**

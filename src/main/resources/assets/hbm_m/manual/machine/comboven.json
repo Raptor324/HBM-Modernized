@@ -1,0 +1,13 @@
+{
+	"name": "Combination Oven",
+	"icon": [
+		"hbm:tile.furnace_combination",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.furnace_combination"
+		]
+	]
+}

@@ -9,10 +9,11 @@ import com.hbm_m.explosion.command.ExplosionCommandOptions;
 import com.hbm_m.interfaces.IDetonatable;
 import com.hbm_m.particle.ModExplosionParticles;
 import com.hbm_m.particle.explosions.basic.ExplosionParticleUtils;
+import com.hbm_m.particle.helper.ExplosionCreator;
 import com.hbm_m.sound.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.server.TickTask;
+import com.hbm_m.explosion.ExplosionDelays;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -70,9 +71,9 @@ public class NuclearExplosionHelper {
             serverLevel.explode(null, x, y, z, power, Level.ExplosionInteraction.NONE);
         }
 
-        if (opt.crater() && serverLevel.getServer() != null) {
+        if (opt.crater() && !com.hbm_m.config.ModClothConfig.get().disableNukeGriefing && serverLevel.getServer() != null) {
             CraterGenerationFlags flags = new CraterGenerationFlags(opt.biomes(), opt.damage());
-            serverLevel.getServer().tell(new TickTask(CRATER_GENERATION_DELAY, () ->
+            ExplosionDelays.after(serverLevel, CRATER_GENERATION_DELAY, () ->
                     CraterGenerator.generateCrater(
                             serverLevel,
                             pos,
@@ -85,7 +86,7 @@ public class NuclearExplosionHelper {
                             ModBlocks.BURNED_GRASS.get(),
                             ModBlocks.DEAD_DIRT.get(),
                             flags
-                    )));
+                    ));
         }
     }
 
@@ -107,7 +108,7 @@ public class NuclearExplosionHelper {
     private static void scheduleExplosionEffects(ServerLevel level, double x, double y, double z) {
         // 1.7.10-паритет: delayed near/far звук explosionLarge (soundRange=350,
         // скорость звука 8.575 б/тик) + волна/облако/обломки.
-        ExplosionPacketHelper.sendLargeExplosionPacket(level, x, y, z);
+        ExplosionCreator.composeEffectLarge(level, x, y, z);
 
         level.sendParticles(
                 (SimpleParticleType) ModExplosionParticles.EXPLOSION_FLASH.get(),
@@ -116,11 +117,11 @@ public class NuclearExplosionHelper {
 
         ExplosionParticleUtils.spawnAirBombSparks(level, x, y, z);
 
-        level.getServer().tell(new TickTask(3, () ->
-                ExplosionParticleUtils.spawnAirBombShockwave(level, x, y, z)));
+        ExplosionDelays.after(level, 3, () ->
+                ExplosionParticleUtils.spawnAirBombShockwave(level, x, y, z));
 
-        level.getServer().tell(new TickTask(8, () ->
-                ExplosionParticleUtils.spawnAirBombMushroomCloud(level, x, y, z)));
+        ExplosionDelays.after(level, 8, () ->
+                ExplosionParticleUtils.spawnAirBombMushroomCloud(level, x, y, z));
     }
 
     /** Звук детонации как у air_standard; для MK5 и командных сценариев без дублирования логики. */
@@ -170,10 +171,9 @@ public class NuclearExplosionHelper {
                         BlockState checkState = serverLevel.getBlockState(checkPos);
                         Block block = checkState.getBlock();
 
-                        if (block instanceof IDetonatable detonatable) {
-                            int delay = (int) (dist * 2.0);
-                            serverLevel.getServer().tell(new TickTask(delay, () ->
-                                    detonatable.onDetonate(serverLevel, checkPos, checkState, null)));
+                        if (block instanceof IDetonatable) {
+                            com.hbm_m.api.bomb.BombDetonation.triggerDetonatableLater(
+                                    serverLevel, checkPos, block, null, (int) (dist * 2));
                         }
                     }
                 }

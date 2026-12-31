@@ -8,10 +8,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import com.hbm_m.main.MainRegistry;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.TickTask;
+import com.hbm_m.explosion.ExplosionDelays;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
@@ -25,9 +27,12 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.ChunkPos;
 
 import dev.architectury.platform.Platform;
 import dev.architectury.utils.Env;
+import com.hbm_m.platform.MobHooks;
+import com.hbm_m.platform.BlockHooks;
 
 /**
  * Crater Generator v21.0 - BIOME SYNC FIX
@@ -167,11 +172,7 @@ public class CraterGenerator {
         }
 
         long startTime = System.currentTimeMillis();
-        System.out.println("\n========================================");
-        System.out.println("[CRATER_GENERATOR] START: Generating crater...");
-        System.out.println("Bomb Position: " + centerPos);
-        System.out.println("Total Rays: " + TOTAL_RAYS);
-        System.out.println("========================================\n");
+        MainRegistry.LOGGER.info("[CRATER_GENERATOR] START: generating crater at {}, total rays: {}", centerPos, TOTAL_RAYS);
 
         BlockPos below = groundCenterPos.below();
         BlockState belowState = level.getBlockState(below);
@@ -182,10 +183,10 @@ public class CraterGenerator {
         }
 
         collectSphericRaysAsync(level, groundCenterPos, craterBlocksSet, rings, terminationData, currentRayDebugList, () -> {
-            System.out.println("\n[CRATER_GENERATOR] Step 1: Finalizing crater structure...");
+            MainRegistry.LOGGER.debug("[CRATER_GENERATOR] Step 1: Finalizing crater structure...");
             if (!currentRayDebugList.isEmpty()) {
                 rayDebugData.put(groundCenterPos, new ArrayList<>(currentRayDebugList));
-                System.out.println("[DEBUG] Stored " + currentRayDebugList.size() + " rays for visualization");
+                MainRegistry.LOGGER.debug("[CRATER_GENERATOR] Stored {} rays for visualization", currentRayDebugList.size());
             }
 
             finalizeCrater(level, groundCenterPos, rings, craterBlocksSet,
@@ -194,24 +195,24 @@ public class CraterGenerator {
 
             MinecraftServer server = level.getServer();
             if (server != null) {
-                server.tell(new TickTask(5, () -> {
-                    System.out.println("\n[CRATER_GENERATOR] Step 1.5: Cleaning center sphere...");
+                ExplosionDelays.after(level, 5, () -> {
+                    MainRegistry.LOGGER.debug("[CRATER_GENERATOR] Step 1.5: Cleaning center sphere...");
                     cleanupCenterSphere(level, groundCenterPos);
 
                     // [ЗАМЕНА ДЛЯ STEP 2]
-                    server.tell(new TickTask(5, () -> {
-                        System.out.println("\n[CRATER_GENERATOR] Step 2: Calculating and applying dynamic damage zones SEQUENTIALLY...");
+                    ExplosionDelays.after(level, 5, () -> {
+                        MainRegistry.LOGGER.debug("[CRATER_GENERATOR] Step 2: Calculating and applying dynamic damage zones SEQUENTIALLY...");
 
                         double zone3Radius = Math.max(terminationData.maxDistance * ZONE_3_RADIUS_MULTIPLIER, 50);
                         double zone4Radius = Math.max(terminationData.maxDistance * ZONE_4_RADIUS_MULTIPLIER, 80);
 
-                        System.out.println("[CRATER_GENERATOR] Starting Zone Sequence...");
+                        MainRegistry.LOGGER.debug("[CRATER_GENERATOR] Starting Zone Sequence...");
 
                         // Запускаем цепочку с Зоны 3. Когда она закончится, она сама запустит Зону 4 и так далее.
                         processZone3(level, groundCenterPos, zone3Radius, zone4Radius,
                                 wasteLogBlock, wastePlanksBlock, burnedGrassBlock, deadDirtBlocks, selafitBlocks, random, generationFlags);
-                    }));
-                }));
+                    });
+                });
             }
         });
     }
@@ -238,7 +239,13 @@ public class CraterGenerator {
         }
         try {
             Minecraft mc = Minecraft.getInstance();
-            return mc != null && mc.options.renderDebug;
+            //? if < 1.21.1 {
+            return mc != null && mc.options != null && mc.options.renderDebug;
+            //?} else {
+            /*// 1.21.1: Options.renderDebug удалён — F3 debug-экран больше не имеет публичного флага.
+            // TODO(fidelity-port): найти 1.21.1-аналог renderDebug. Пока дебаг-визуализация лучей отключена.
+            return false;
+            *///?}
         } catch (Exception e) {
             return false;
         }
@@ -296,7 +303,7 @@ public class CraterGenerator {
             }
         }
 
-        System.out.println("[CRATER] Center sphere cleanup: " + removed + " blocks removed");
+        MainRegistry.LOGGER.debug("[CRATER] Center sphere cleanup: {} blocks removed", removed);
     }
 
     private static double calculatePenetrationFromAngle(double verticalAngleDegrees) {
@@ -397,10 +404,10 @@ public class CraterGenerator {
         }
 
         if (currentRayIndex[0] < TOTAL_RAYS) {
-            server.tell(new TickTask(1, () ->
+            ExplosionDelays.after(level, 1, () ->
                     processRaysBatchSpheric(level, centerPos, craterBlocksSet, rings, terminationData,
                             currentRayIndex, server, debugRays, onComplete)
-            ));
+            );
         } else {
             onComplete.run();
         }
@@ -619,8 +626,7 @@ public class CraterGenerator {
         removeItemsInRadiusBatched(level, centerPos, (int) MAX_RAY_DISTANCE + 20);
 
         long endTime = System.currentTimeMillis();
-        System.out.println("[CRATER] Generation complete! Time: " +
-                (endTime - startTime) + "ms | Total Rays: " + TOTAL_RAYS);
+        MainRegistry.LOGGER.info("[CRATER] Generation complete! Time: {} ms | Total Rays: {}", endTime - startTime, TOTAL_RAYS);
     }
 
     private static void processAllRingsBatched(
@@ -644,7 +650,7 @@ public class CraterGenerator {
         for (int i = 0; i < totalBatches; i++) {
             final int batchIndex = i;
             // Используем tickCount + задержку для равномерного распределения нагрузки
-            server.tell(new TickTask(server.getTickCount() + i + 1, () -> {
+            ExplosionDelays.after(level, i + 1, () -> {
                 int start = batchIndex * BLOCK_BATCH_SIZE;
                 int end = Math.min(start + BLOCK_BATCH_SIZE, totalBlocks);
 
@@ -679,7 +685,7 @@ public class CraterGenerator {
 
                         // [ИСПРАВЛЕНИЕ]: Мягкие блоки просто удаляются, а не превращаются в камень
                         if (state.is(BlockTags.LEAVES) || state.is(BlockTags.FLOWERS) ||
-                                state.is(Blocks.GRASS) || state.is(Blocks.TALL_GRASS) ||
+                                com.hbm_m.platform.BlockHooks.isShortGrass(state) || state.is(Blocks.TALL_GRASS) ||
                                 state.getCollisionShape(level, pos).isEmpty()) {
 
                             level.removeBlock(pos, false);
@@ -694,7 +700,7 @@ public class CraterGenerator {
                         level.removeBlock(pos, false);
                     }
                 }
-            }));
+            });
         }
     }
 
@@ -723,9 +729,9 @@ public class CraterGenerator {
                 wasteLog, wastePlanks, burnedGrass, deadDirt, selafit, random, () -> {
                     MinecraftServer server = level.getServer();
                     if (server != null) {
-                        server.tell(new TickTask(server.getTickCount() + 2, () ->
+                        ExplosionDelays.after(level, 2, () ->
                                 processZone4(level, centerPos, r3, r4, wasteLog, wastePlanks, burnedGrass, deadDirt, selafit, random, genFlags)
-                        ));
+                        );
                     }
                 });
     }
@@ -743,9 +749,9 @@ public class CraterGenerator {
                 wasteLog, wastePlanks, burnedGrass, deadDirt, selafit, random, () -> {
                     MinecraftServer server = level.getServer();
                     if (server != null) {
-                        server.tell(new TickTask(server.getTickCount() + 2, () ->
+                        ExplosionDelays.after(level, 2, () ->
                                 processZone5(level, centerPos, r3, r4, wasteLog, wastePlanks, burnedGrass, deadDirt, selafit, random, genFlags)
-                        ));
+                        );
                     }
                 });
     }
@@ -762,9 +768,9 @@ public class CraterGenerator {
                 wasteLog, wastePlanks, burnedGrass, deadDirt, selafit, random, () -> {
                     MinecraftServer server = level.getServer();
                     if (server != null) {
-                        server.tell(new TickTask(server.getTickCount() + 2, () ->
+                        ExplosionDelays.after(level, 2, () ->
                                 processZone6(level, centerPos, r3, r4, wasteLog, wastePlanks, burnedGrass, deadDirt, selafit, random, genFlags)
-                        ));
+                        );
                     }
                 });
     }
@@ -783,8 +789,8 @@ public class CraterGenerator {
 
                     MinecraftServer server = level.getServer();
                     if (server != null) {
-                        server.tell(new TickTask(server.getTickCount() + 1, () -> {
-                            System.out.println("\n[CRATER_GENERATOR] Step 3: Finalizing...");
+                        ExplosionDelays.after(level, 1, () -> {
+                            MainRegistry.LOGGER.debug("[CRATER_GENERATOR] Step 3: Finalizing...");
                             if (genFlags.applyBiomes()) {
                                 CraterBiomeHelper.applyBiomesAsync(level, centerPos, r3, r4);
                             }
@@ -792,8 +798,8 @@ public class CraterGenerator {
                                 applyDamageToEntities(level, centerPos, r3, r4, random);
                             }
                             cleanupItems(level, centerPos, r3 + 10);
-                            System.out.println("\n[CRATER_GENERATOR] All steps complete!");
-                        }));
+                            MainRegistry.LOGGER.info("[CRATER_GENERATOR] All steps complete!");
+                        });
                     }
                 });
     }
@@ -908,10 +914,10 @@ public class CraterGenerator {
         offsetRef[0] += stepSize;
 
         if (offsetRef[0] < (endRadius - startRadius)) {
-            server.tell(new TickTask(server.getTickCount() + 1, () ->
+            ExplosionDelays.after(level, 1, () ->
                     processZoneBatchStep(level, center, startRadius, endRadius, offsetRef, stepSize,
                             r3Base, r4Base, zoneType, wasteLog, wastePlanks, burnedGrass, deadDirt, selafit, random, server, onComplete)
-            ));
+            );
         } else {
             onComplete.run();
         }
@@ -940,7 +946,7 @@ public class CraterGenerator {
         // Здесь мы удаляем всё, что имеет звук дерева, но НЕ является бревном/доской (например, забор)
         boolean isOtherWood = state.getSoundType() == net.minecraft.world.level.block.SoundType.WOOD;
 
-        boolean isFoliage = state.is(BlockTags.LEAVES) || state.is(BlockTags.FLOWERS) || state.is(Blocks.GRASS) || state.is(Blocks.TALL_GRASS) || state.is(Blocks.VINE);
+        boolean isFoliage = state.is(BlockTags.LEAVES) || state.is(BlockTags.FLOWERS) || com.hbm_m.platform.BlockHooks.isShortGrass(state) || state.is(Blocks.TALL_GRASS) || state.is(Blocks.VINE);
         boolean isWeak = state.getCollisionShape(level, pos).isEmpty() || state.is(Blocks.SNOW) || state.is(Blocks.SNOW_BLOCK) || state.is(BlockTags.WOOL);
 
         if (isFoliage || isWeak || isOtherWood) {
@@ -992,7 +998,7 @@ public class CraterGenerator {
         } else if (state.is(Blocks.DIRT) || state.is(Blocks.COARSE_DIRT) ||
                 state.is(Blocks.ROOTED_DIRT)) {
             level.setBlock(pos, deadDirtBlock.defaultBlockState(), 3);
-        } else if (state.is(Blocks.GRASS) || state.is(Blocks.TALL_GRASS) ||
+        } else if (com.hbm_m.platform.BlockHooks.isShortGrass(state) || state.is(Blocks.TALL_GRASS) ||
                 state.is(Blocks.SEAGRASS) || state.is(Blocks.TALL_SEAGRASS) ||
                 state.is(Blocks.SNOW) || state.is(Blocks.SNOW_BLOCK) ||
                 state.is(Blocks.ICE) || state.is(Blocks.FROSTED_ICE) ||
@@ -1173,13 +1179,13 @@ public class CraterGenerator {
         int maxRadiusBlocks = (int) Math.ceil(zone6Radius + 5.0);
 
         // Используем ChunkPos для перебора чанков, а не один гигантский AABB
-        net.minecraft.world.level.ChunkPos minChunk = new net.minecraft.world.level.ChunkPos(centerPos.offset(-maxRadiusBlocks, 0, -maxRadiusBlocks));
-        net.minecraft.world.level.ChunkPos maxChunk = new net.minecraft.world.level.ChunkPos(centerPos.offset(maxRadiusBlocks, 0, maxRadiusBlocks));
+        ChunkPos minChunk = new ChunkPos(centerPos.offset(-maxRadiusBlocks, 0, -maxRadiusBlocks));
+        ChunkPos maxChunk = new ChunkPos(centerPos.offset(maxRadiusBlocks, 0, maxRadiusBlocks));
 
-        List<net.minecraft.world.level.ChunkPos> chunksToProcess = new ArrayList<>();
+        List<ChunkPos> chunksToProcess = new ArrayList<>();
         for (int x = minChunk.x; x <= maxChunk.x; x++) {
             for (int z = minChunk.z; z <= maxChunk.z; z++) {
-                chunksToProcess.add(new net.minecraft.world.level.ChunkPos(x, z));
+                chunksToProcess.add(new ChunkPos(x, z));
             }
         }
 
@@ -1188,7 +1194,7 @@ public class CraterGenerator {
     }
 
     // ДОБАВИТЬ ЭТОТ НОВЫЙ МЕТОД
-    private static void processDamageChunkBatch(ServerLevel level, BlockPos centerPos, List<net.minecraft.world.level.ChunkPos> allChunks, int startIndex, double z3, double z4, RandomSource random, MinecraftServer server) {
+   private static void processDamageChunkBatch(ServerLevel level, BlockPos centerPos, List<ChunkPos> allChunks, int startIndex, double z3, double z4, RandomSource random, MinecraftServer server) {
         int BATCH_SIZE = 16;
         int endIndex = Math.min(startIndex + BATCH_SIZE, allChunks.size());
 
@@ -1216,15 +1222,15 @@ public class CraterGenerator {
 
                 if (distSq <= r3Sq) {
                     ent.hurt(level.damageSources().generic(), ZONE_3_DAMAGE);
-                    ent.setSecondsOnFire((int) FIRE_DURATION / 20);
+                    com.hbm_m.platform.MobHooks.setSecondsOnFire(ent, (int) FIRE_DURATION / 20);
                     applyExplosionKnockback(ent, centerPos, z3);
                 } else if (distSq <= r4Sq) {
                     ent.hurt(level.damageSources().generic(), ZONE_4_DAMAGE);
-                    ent.setSecondsOnFire((int) FIRE_DURATION / 20);
+                    com.hbm_m.platform.MobHooks.setSecondsOnFire(ent, (int) FIRE_DURATION / 20);
                     applyExplosionKnockback(ent, centerPos, z4);
                 } else if (distSq <= r5Sq) {
                     ent.hurt(level.damageSources().generic(), 500.0F);
-                    ent.setSecondsOnFire(10);
+                    com.hbm_m.platform.MobHooks.setSecondsOnFire(ent, 10);
                     applyExplosionKnockback(ent, centerPos, z5);
                 } else {
                     ent.hurt(level.damageSources().generic(), 100.0F);
@@ -1234,9 +1240,9 @@ public class CraterGenerator {
         }
 
         if (endIndex < allChunks.size()) {
-            server.tell(new TickTask(server.getTickCount() + 1, () ->
+            ExplosionDelays.after(level, 1, () ->
                     processDamageChunkBatch(level, centerPos, allChunks, endIndex, z3, z4, random, server)
-            ));
+            );
         }
     }
 

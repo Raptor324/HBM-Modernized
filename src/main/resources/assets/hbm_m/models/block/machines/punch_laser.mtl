@@ -1,0 +1,10 @@
+# PL-5000, aus tools/blender/punch_laser/build_punch_laser_real.py
+newmtl default
+Ns 20.0
+d 1.0
+illum 2
+Kd 1.0 1.0 1.0
+Ka 0.0 0.0 0.0
+Ks 0.15 0.15 0.15
+Ke 0.0 0.0 0.0
+map_Kd #default

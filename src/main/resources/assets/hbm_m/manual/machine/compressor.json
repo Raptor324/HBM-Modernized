@@ -1,0 +1,16 @@
+{
+	"name": "Compressor",
+	"icon": [
+		"hbm:tile.machine_compressor",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_compressor"
+		],
+		[
+			"hbm:tile.machine_compressor_compact"
+		]
+	]
+}

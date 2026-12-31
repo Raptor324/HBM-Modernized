@@ -18,7 +18,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.TickTask;
+import com.hbm_m.explosion.ExplosionDelays;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -68,10 +68,23 @@ public class AirNukeBombProjectileEntity extends ThrowableItemProjectile {
         syncYawWithPlane(planeYaw);
     }
 
+    //? if < 1.21.1 {
+
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        this.entityData.define(SYNCHED_YAW, 0.0F);
+
+var defs = com.hbm_m.platform.EntityDataHooks.sink(this.entityData);
+    //?} else {
+    /*@Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+
+var defs = com.hbm_m.platform.EntityDataHooks.sink(builder);
+    *///?}
+
+        defs.define(SYNCHED_YAW, 0.0F);
+    
     }
 
     public void syncYawWithPlane(float planeYaw) {
@@ -165,19 +178,22 @@ public class AirNukeBombProjectileEntity extends ThrowableItemProjectile {
         ExplosionParticleUtils.spawnAirBombSparks(level, x, y, z);
 
         //  Shockwave через 3 тика
-        level.getServer().tell(new TickTask(3, () ->
-                ExplosionParticleUtils.spawnAirBombShockwave(level, x, y, z)));
+        ExplosionDelays.after(level, 3, () ->
+                ExplosionParticleUtils.spawnAirBombShockwave(level, x, y, z));
 
         //  Mushroom Cloud через 8 тиков
-        level.getServer().tell(new TickTask(8, () ->
-                ExplosionParticleUtils.spawnAirBombMushroomCloud(level, x, y, z)));
+        ExplosionDelays.after(level, 8, () ->
+                ExplosionParticleUtils.spawnAirBombMushroomCloud(level, x, y, z));
     }
 
     private void playDetonationSound(ServerLevel level, BlockPos pos) {
         List<SoundEvent> candidates = new ArrayList<>();
-        if (ModSounds.EXPLOSION_LARGE_NEAR.isPresent()) candidates.add(ModSounds.BOMBDET1.get());
-        if (ModSounds.EXPLOSION_LARGE_NEAR.isPresent()) candidates.add(ModSounds.BOMBDET2.get());
-        if (ModSounds.EXPLOSION_LARGE_NEAR.isPresent()) candidates.add(ModSounds.BOMBDET3.get());
+        // Each line guarded its own sound, not EXPLOSION_LARGE_NEAR: with that one absent the list
+        // stayed empty and nextInt(0) below threw.
+        if (ModSounds.BOMBDET1.isPresent()) candidates.add(ModSounds.BOMBDET1.get());
+        if (ModSounds.BOMBDET2.isPresent()) candidates.add(ModSounds.BOMBDET2.get());
+        if (ModSounds.BOMBDET3.isPresent()) candidates.add(ModSounds.BOMBDET3.get());
+        if (candidates.isEmpty()) return;
 
         SoundEvent soundEvent = candidates.get(RANDOM.nextInt(candidates.size()));
         level.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
@@ -195,10 +211,9 @@ public class AirNukeBombProjectileEntity extends ThrowableItemProjectile {
                         BlockState checkState = serverLevel.getBlockState(checkPos);
                         Block block = checkState.getBlock();
 
-                        if (block instanceof IDetonatable detonatable) {
-                            int delay = (int) (dist * 2.0);
-                            serverLevel.getServer().tell(new TickTask(delay, () ->
-                                    detonatable.onDetonate(serverLevel, checkPos, checkState, player)));
+                        if (block instanceof IDetonatable) {
+                            com.hbm_m.api.bomb.BombDetonation.triggerDetonatableLater(
+                                    serverLevel, checkPos, block, player, (int) (dist * 2));
                         }
                     }
                 }

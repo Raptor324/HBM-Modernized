@@ -1,0 +1,13 @@
+{
+	"name": "Diesel Generator",
+	"icon": [
+		"hbm:tile.machine_diesel",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_diesel"
+		]
+	]
+}

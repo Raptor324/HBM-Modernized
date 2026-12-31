@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 movblock <admin@movblock.mov>
+// SPDX-FileCopyrightText: 2026 mlbv <51232730+mlbv@users.noreply.github.com>
+// SPDX-License-Identifier: LGPL-3.0-only
+// Ported from the NTM Next project (MK5 crater generation system).
 package com.hbm_m.entity.logic;
 
 import java.util.List;
@@ -5,42 +9,66 @@ import java.util.List;
 import com.hbm_m.config.ModClothConfig;
 import com.hbm_m.entity.ModEntities;
 import com.hbm_m.explosion.ExplosionNukeGeneric;
+import com.hbm_m.explosion.ExplosionNukeRayBatched;
+import com.hbm_m.explosion.ExplosionNukeRayParallelized;
+import com.hbm_m.explosion.IExplosionRay;
+import com.hbm_m.explosion.NoOpExplosionRay;
+import com.hbm_m.main.MainRegistry;
 import com.hbm_m.util.ContaminationUtil;
 import com.hbm_m.util.ContaminationUtil.ContaminationType;
 import com.hbm_m.util.ContaminationUtil.HazardType;
-import com.hbm_m.explosion.IExplosionRay;
-import com.hbm_m.explosion.NoOpExplosionRay;
-import com.hbm_m.explosion.NukeMk5ChunkEater;
-import com.hbm_m.main.MainRegistry;
 import com.hbm_m.util.WorldUtil;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Сущность длительного ядерного взрыва (MK5) для 1.20.1 Forge.
- * Управляет лучевым разрушением, уроном и (опционально) fallout-осадками.
+ * Сущность длительного ядерного взрыва (MK5).
+ *
+ * <p>Логика переделана на бюджетную модель: движок взрыва выполняет работу в
+ * {@link IExplosionRay#update(long)} с ms-бюджетом на тик (конфиг
+ * {@code mk5TickTimeMs}), чанки грузятся по требованию с капом in-flight и не
+ * удерживаются тикетами после обработки. Состояние взрыва в NBT НЕ сохраняется —
+ * после перезахода взрыв пересчитывается (уже разрушенные блоки — воздух).
  */
-public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
+public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading
+        implements com.hbm_m.explosion.BombForkJoinPool.IJobCancellable {
 
     /** Сила взрыва (масштаб радиуса и длины лучей). */
     public int strength;
-    /** Количество лучей, вычисляемых за тик. */
+    /** Количество лучей за тик — легаси-поле, движки больше не используют его. */
     public int speed;
-    /** Максимальная длина лучей. */
+    /** Максимальная длина лучей (радиус кратера). */
     public int length;
 
     private long explosionStart;
     public boolean fallout = true;
     private int falloutAdd = 0;
+    /** Reichweite des Niederschlags als Vielfaches des Kraterradius. */
+    private float falloutFactor = 2.5F;
 
     private IExplosionRay explosion;
+
+    public ExplosionNukeRayParallelized profileEngine() {
+        return explosion instanceof ExplosionNukeRayParallelized engine ? engine : null;
+    }
+
+    public net.minecraft.core.BlockPos carvedDiskMarker() {
+        return explosion instanceof ExplosionNukeRayParallelized engine ? engine.diskMarker() : null;
+    }
+    private boolean initialized = false;
+
+    /** Снапшот {@link NukeMk5ChunkEater} из NBT, ожидает восстановления в первом тике. */
+    private CompoundTag pendingExplosionState;
+    /** Какой движок был сохранён в NBT: 0 = ChunkEater, 1 = Parallelized. */
+    private int resumedEngine = -1;
 
     /** Разрушение блоков лучами MK5 (кратер). */
     public boolean destroyTerrain = true;
@@ -52,6 +80,10 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
     public boolean applyCraterBiomes = true;
 
     /** Для API: задать дополнительный радиус fallout. */
+    public void setFalloutFactor(float factor) {
+        if (factor > 0.0F) this.falloutFactor = factor;
+    }
+
     public void setFalloutAdd(int add) {
         this.falloutAdd = add;
     }
@@ -65,19 +97,6 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
     }
 
     @Override
-    protected int getChunkLoadRadius() {
-        if (this.length <= 0) {
-            return super.getChunkLoadRadius();
-        }
-        return Math.min(12, Math.max(super.getChunkLoadRadius(), (this.length + 15) >> 4) + 1);
-    }
-
-    @Override
-    protected void defineSynchedData() {
-        // нет синхронизируемых полей
-    }
-
-    @Override
     public void tick() {
         super.tick();
 
@@ -88,62 +107,58 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
 
         if (!level().isClientSide) {
             updateChunkTicket();
-        }
+            // Аварийный выключатель (ориг. ключ 6.00): лимит жизни взрыва в секундах.
+            // tickCount персистится в NBT, поэтому лимит срабатывает и после перезахода —
+            // можно остановить зависший/нежелательный взрыв правкой конфига.
+            int lifespan = ModClothConfig.get().limitExplosionLifespan;
+            if (lifespan > 0 && this.tickCount > lifespan * 20) {
+                MainRegistry.LOGGER.warn("[NUKE MK5] Explosion exceeded lifespan limit ({}s), discarding", lifespan);
+                this.discard();
+                return;
+            }
 
-        // радиация в первые тики после начала взрыва
-        if (!level().isClientSide && applyInstantPlayerRads && explosion != null && this.tickCount < 10 && strength >= 75) {
-            float baseRads = 2_500_000F / (this.tickCount * 5 + 1);
-            radiate(baseRads, this.length * 2);
-        }
+            if (this.tickCount <= 1) {
+                com.hbm_m.advancement.ModAdvancements.grantAll(level(),
+                        com.hbm_m.advancement.ModAdvancements.MANHATTAN);
+            }
 
-        // урон и поджог живых сущностей
-        if (applyEntityDamage) {
-            ExplosionNukeGeneric.dealDamage(level(), getX(), getY(), getZ(), this.length * 2);
-        }
+            // радиация в первые тики после начала взрыва
+            if (applyInstantPlayerRads && initialized && this.tickCount < 10 && strength >= 75) {
+                float baseRads = 2_500_000F / (this.tickCount * 5 + 1);
+                radiate(baseRads, this.length * 2);
+            }
 
-        // лениво инициализируем лучевой движок
-        if (explosion == null) {
-            explosionStart = System.currentTimeMillis();
-            if (destroyTerrain) {
-                explosion = new NukeMk5ChunkEater(
-                        level(),
-                        (int) getX(),
-                        (int) getY(),
-                        (int) getZ(),
-                        strength,
-                        speed,
-                        length
-                );
-            } else {
-                explosion = NoOpExplosionRay.INSTANCE;
+            // урон и поджог живых сущностей
+            if (applyEntityDamage) {
+                ExplosionNukeGeneric.dealDamage(level(), getX(), getY(), getZ(), this.length * 2);
             }
         }
 
-        int timeBudgetMs = ModClothConfig.get().mk5TickTimeMs;
+        if (!level().isClientSide && !initialized) {
+            explosionStart = System.currentTimeMillis();
+            createExplosionEngine();
+            initialized = true;
+        }
 
-        if (!explosion.isComplete()) {
-            explosion.cacheChunksTick(timeBudgetMs);
-            explosion.destructionTick(timeBudgetMs);
+        if (explosion == null) return;
+
+        if (explosion.hasFailed()) {
+            this.discard();
+        } else if (!explosion.isComplete()) {
+            explosion.update(ModClothConfig.get().mk5TickTimeMs);
+        } else if (ModClothConfig.get().disableNukeGriefing && this.tickCount < 10) {
+            // Keep alive for initial instant radiation + damage ticks when terrain carving is disabled
+            return;
         } else {
-            if (ModClothConfig.get().enableDebugLogging && explosionStart != 0) {
+            if (explosionStart != 0) {
                 MainRegistry.LOGGER.info("[NUKE MK5] Explosion complete. Time elapsed: {}ms",
                         (System.currentTimeMillis() - explosionStart));
             }
 
-            // Fallout будет реализован отдельной задачей (FalloutRain + RenderFallout).
-            //
-            // ВНИМАНИЕ: здесь НЕ должно быть прямого ChunkRadiationManager.incrementRad.
-            // В 1.7.10 путь NukeBoy/NukeMan/NukeMike → EntityNukeExplosionMK5 НЕ накачивает
-            // chunk-радиацию напрямую. Источников chunk radiation после взрыва block-fatman
-            // в оригинале НЕТ (BlockSellafieldSlaked extends Block — инертный, MK5 только
-            // применяет дозу живым сущностям через ContaminationUtil.contaminate).
-            //
-            // Радиация в кратере в 1.7.10 появляется ИСКЛЮЧИТЕЛЬНО через crater biomes:
-            // EntityFalloutRain → getBiomeChange меняет биом на craterBiome/craterInnerBiome/
-            // craterOuterBiome, а EntityEffectHandler.onUpdate каждые 20 тиков добавляет
-            // игроку 25/5/0.5 RAD/сек соответственно (см. WorldConfig.craterBiome*Rad).
-
-            if (fallout) {
+            // Радиация в кратере появляется ИСКЛЮЧИТЕЛЬНО через crater biomes:
+            // EntityFalloutRain меняет биом на craterBiome/craterInnerBiome/craterOuterBiome,
+            // а EntityEffectHandler добавляет дозу по WorldConfig.craterBiome*Rad.
+            if (fallout && !ModClothConfig.get().disableNukeGriefing) {
                 spawnFallout();
             }
 
@@ -152,8 +167,45 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
     }
 
     /**
+     * 6.06_explosionAlgorithm: 0 = Legacy (Batched, однопоточный),
+     * 1 = Threaded DDA, 2 = Threaded DDA с накоплением урона.
+     */
+    private void createExplosionEngine() {
+        // Original: eine ausgewachsene Zuendung ist eine volle Minute lang aus dem Orbit zu sehen.
+        com.hbm_m.satellite.DetectorEvents.reportEvent(level(), com.hbm_m.satellite.DetectorEvents.DURATION_HIGH,
+                com.hbm_m.satellite.DetectorEvents.BurstIntensity.HIGH, getX(), getZ());
+
+        if (!destroyTerrain || ModClothConfig.get().disableNukeGriefing) {
+            explosion = NoOpExplosionRay.INSTANCE;
+        } else {
+            // Массовые операции: включить параллельный сейв чанков (ChunkMapSaveMixin)
+            if (!level().isClientSide) {
+                hbm$massOpAcquired = true;
+                com.hbm_m.util.ChunkSaveParallelizer.acquireMassOp();
+            }
+            int algorithm = ModClothConfig.get().explosionAlgorithm;
+            MainRegistry.LOGGER.info("[NUKE MK5] Explosion started: algorithm={}, strength={}, length={} at ({},{},{})",
+                    algorithm, strength, length, (int) getX(), (int) getY(), (int) getZ());
+            if ((algorithm == 1 || algorithm == 2) && level() instanceof ServerLevel server) {
+                explosion = new ExplosionNukeRayParallelized(
+                        server, getX(), getY(), getZ(), strength, length, algorithm);
+            } else {
+                explosion = new ExplosionNukeRayBatched(
+                        level(),
+                        (int) getX(),
+                        (int) getY(),
+                        (int) getZ(),
+                        strength,
+                        length);
+            }
+        }
+    }
+
+    /** Активен ли наш счётчик массовых операций (защита от двойного release). */
+    private boolean hbm$massOpAcquired;
+
+    /**
      * Применяет дозу радиации к живым существам по линии видимости.
-     * В Modernized можно интегрировать с системой PlayerHandler/ChunkRadiationManager.
      */
     private void radiate(float rads, double range) {
         AABB box = new AABB(getX(), getY(), getZ(), getX(), getY(), getZ()).inflate(range);
@@ -172,10 +224,9 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
                 BlockPos pos = new BlockPos(
                         (int) Math.floor(getX() + vec.x * i),
                         (int) Math.floor(getY() + vec.y * i),
-                        (int) Math.floor(getZ() + vec.z * i)
-                );
+                        (int) Math.floor(getZ() + vec.z * i));
                 BlockState state = level().getBlockState(pos);
-                res += state.getBlock().getExplosionResistance();
+                res += com.hbm_m.block.UniversalMachinePartBlock.snapshotResistance(state);
             }
 
             if (res < 1) res = 1;
@@ -188,17 +239,14 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
         }
     }
 
-    /**
-     * Точка расширения для спавна FalloutRain и других осадков.
-     * Реальная реализация будет добавлена при портировании FalloutRain.
-     */
     private void spawnFallout() {
-        int scale = (int) (this.length * 2.5 + getFalloutAdd());
+        int scale = (int) (this.length * this.falloutFactor + getFalloutAdd());
         scale = scale * ModClothConfig.get().falloutRangePercent / 100;
         if (scale < 1) scale = 1;
         com.hbm_m.entity.effect.EntityFalloutRain fallout = new com.hbm_m.entity.effect.EntityFalloutRain(ModEntities.NUKE_FALLOUT_RAIN.get(), level());
         fallout.setPos(getX(), getY(), getZ());
         fallout.setScale(scale);
+        fallout.applyCraterBiomes = this.applyCraterBiomes;
         WorldUtil.loadAndSpawnEntityInWorld(fallout);
     }
 
@@ -206,17 +254,49 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
     public void remove(RemovalReason reason) {
         if (explosion != null) explosion.cancel();
         clearChunkTicket();
+        if (hbm$massOpAcquired) {
+            hbm$massOpAcquired = false;
+            com.hbm_m.util.ChunkSaveParallelizer.releaseMassOp();
+        }
         super.remove(reason);
+    }
+
+    @Override
+    public void cancelJob() {
+        if (level() instanceof ServerLevel server) {
+            if (server.getServer().isSameThread()) this.discard();
+            else server.getServer().execute(this::discard);
+        }
     }
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         this.tickCount = tag.getInt("age");
+        this.strength = tag.getInt("strength");
+        this.speed = tag.getInt("speed");
+        this.length = tag.getInt("length");
+        this.destroyTerrain = tag.getBoolean("destroyTerrain");
+        this.applyEntityDamage = tag.getBoolean("applyEntityDamage");
+        this.applyInstantPlayerRads = tag.getBoolean("applyInstantPlayerRads");
+        this.applyCraterBiomes = !tag.contains("applyCraterBiomes") || tag.getBoolean("applyCraterBiomes");
+        this.fallout = tag.getBoolean("fallout");
+        this.falloutAdd = tag.getInt("falloutAdd");
+        // Старые сейвы несут "explosionState" (снапшот ChunkEater) — намеренно НЕ читаем:
+        // движки состояния не персистируют, взрыв пересчитывается с нуля.
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putInt("age", this.tickCount);
+        tag.putInt("strength", this.strength);
+        tag.putInt("speed", this.speed);
+        tag.putInt("length", this.length);
+        tag.putBoolean("destroyTerrain", this.destroyTerrain);
+        tag.putBoolean("applyEntityDamage", this.applyEntityDamage);
+        tag.putBoolean("applyInstantPlayerRads", this.applyInstantPlayerRads);
+        tag.putBoolean("applyCraterBiomes", this.applyCraterBiomes);
+        tag.putBoolean("fallout", this.fallout);
+        tag.putInt("falloutAdd", this.falloutAdd);
     }
 
     /**
@@ -235,4 +315,3 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkloading {
         return explosionMK5;
     }
 }
-

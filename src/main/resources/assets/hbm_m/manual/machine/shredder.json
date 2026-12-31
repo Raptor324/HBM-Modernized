@@ -1,0 +1,13 @@
+{
+	"name": "Shredder",
+	"icon": [
+		"hbm:tile.machine_shredder",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.machine_shredder"
+		]
+	]
+}

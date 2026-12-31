@@ -1,8 +1,11 @@
 package com.hbm_m.blockentity.machines;
 
+import com.hbm_m.platform.EffectHooks;
+
 import java.util.List;
 
 import com.hbm_m.blockentity.ModBlockEntities;
+import com.hbm_m.effect.ModEffects;
 import com.hbm_m.extprop.HbmLivingProps;
 import com.hbm_m.particle.ModParticleTypes;
 
@@ -17,7 +20,7 @@ import net.minecraft.world.phys.AABB;
 /**
  * Порт {@link com.hbm.tileentity.machine.TileEntityDecon} (1.7.10).
  */
-public class DeconBlockEntity extends BlockEntity {
+public class DeconBlockEntity extends com.hbm_m.blockentity.BaseHbmBlockEntity {
 
     public DeconBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlockEntities.DECON_BE.get(), pos, blockState);
@@ -25,12 +28,18 @@ public class DeconBlockEntity extends BlockEntity {
 
     public static void tick(Level level, BlockPos pos, BlockState state, DeconBlockEntity blockEntity) {
         if (!level.isClientSide) {
-            AABB box = new AABB(pos.getX() - 0.5, pos.getY(), pos.getZ() - 0.5,
-                    pos.getX() + 1.5, pos.getY() + 2, pos.getZ() + 1.5);
-            List<LivingEntity> entities = level.getEntitiesOfClass(LivingEntity.class, box);
+            // Дорогой entity-query (объём 2×2×2) — раз в 10 тиков, фаза по позиции.
+            if (blockEntity.probeDue(10)) {
+                AABB box = new AABB(pos.getX() - 0.5, pos.getY(), pos.getZ() - 0.5,
+                        pos.getX() + 1.5, pos.getY() + 2, pos.getZ() + 1.5);
+                List<LivingEntity> entities = level.getEntitiesOfClass(LivingEntity.class, box);
 
-            for (LivingEntity entity : entities) {
-                HbmLivingProps.incrementRadiation(entity, -0.5F);
+                for (LivingEntity entity : entities) {
+                    HbmLivingProps.incrementRadiation(entity, -5.0F);
+                    entity.removeEffect(EffectHooks.of(ModEffects.RADIATION));
+                    HbmLivingProps.setCont(entity, new java.util.ArrayList<>());
+                    com.hbm_m.api.space.SpaceApi.decontaminate(entity); // Space: deconNeutron (no-op without addon)
+                }
             }
         } else {
             RandomSource random = level.getRandom();

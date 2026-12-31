@@ -1,0 +1,13 @@
+{
+	"name": "Dipole Magnets",
+	"icon": [
+		"hbm:tile.pa_dipole",
+		1,
+		0
+	],
+	"trigger": [
+		[
+			"hbm:tile.pa_dipole"
+		]
+	]
+}

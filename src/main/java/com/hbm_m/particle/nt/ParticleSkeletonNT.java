@@ -1,26 +1,22 @@
 package com.hbm_m.particle.nt;
 
+import com.hbm_m.client.model.nmesh.NMeshData;
+import com.hbm_m.client.model.nmesh.NMeshLoader;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.main.MainRegistry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.Resource;
-import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /**
@@ -30,12 +26,16 @@ import java.util.*;
  * Модель: {@code assets/hbm_m/models/effect/skeleton.obj}, части "Skull", "Torso", "Limb", "SkullVillager".
  * Текстура: {@code assets/hbm_m/textures/particle/skeleton.png} / {@code skoilet.png}.
  */
-public class ParticleSkeletonNT extends ParticleNT {
+public class ParticleSkeletonNT extends ParticleNT implements ReplaceOnRespawn {
 
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
             RefStrings.MODID, "textures/particle/skeleton.png");
     private static final ResourceLocation TEXTURE_EXT = ResourceLocation.fromNamespaceAndPath(
             RefStrings.MODID, "textures/particle/skoilet.png");
+    private static final ResourceLocation TEXTURE_BLOOD = ResourceLocation.fromNamespaceAndPath(
+            RefStrings.MODID, "textures/particle/skeleton_blood.png");
+    private static final ResourceLocation TEXTURE_BLOOD_EXT = ResourceLocation.fromNamespaceAndPath(
+            RefStrings.MODID, "textures/particle/skoilet_blood.png");
     private static final ResourceLocation SKELETON_OBJ = ResourceLocation.fromNamespaceAndPath(
             RefStrings.MODID, "models/effect/skeleton.obj");
 
@@ -69,6 +69,10 @@ public class ParticleSkeletonNT extends ParticleNT {
     private float momentumYaw;
     private float momentumPitch;
     private int initialDelay = 20;
+    /** Original particleGravity (0.02, Gib 0.04). */
+    private float gravity = 0.02F;
+    private ResourceLocation useTexture = TEXTURE;
+    private ResourceLocation useTextureExt = TEXTURE_EXT;
 
     private float yaw, pitch, prevYaw, prevPitch;
 
@@ -98,6 +102,28 @@ public class ParticleSkeletonNT extends ParticleNT {
         this.momentumYaw = this.random.nextFloat() * 5 * (this.random.nextBoolean() ? 1 : -1);
     }
 
+    /** Original {@code makeGib}: ohne Anfangsverzoegerung, blutige Textur, doppelte Schwerkraft, kuerzere Lebenszeit. */
+    public ParticleSkeletonNT makeGib() {
+        this.initialDelay = -2; // skip post delay motion randomization
+        this.useTexture = TEXTURE_BLOOD;
+        this.useTextureExt = TEXTURE_BLOOD_EXT;
+        this.gravity = 0.04F;
+        this.lifetime = 600 + this.random.nextInt(20);
+        return this;
+    }
+
+    /** Skelette behalten beim Zerfetzen ihre normale Textur (Original: skel). */
+    public void useCleanTexture() {
+        this.useTexture = TEXTURE;
+        this.useTextureExt = TEXTURE_EXT;
+    }
+
+    public void setMotion(double x, double y, double z) {
+        this.xd = x;
+        this.yd = y;
+        this.zd = z;
+    }
+
     public void setRotation(float yaw, float pitch) {
         this.yaw = this.prevYaw = yaw;
         this.pitch = this.prevPitch = pitch;
@@ -125,7 +151,7 @@ public class ParticleSkeletonNT extends ParticleNT {
 
         boolean wasOnGround = this.onGround;
 
-        this.yd -= 0.02; // 1.7.10 particleGravity = 0.02
+        this.yd -= this.gravity; // 1.7.10 particleGravity
         this.move(this.xd, this.yd, this.zd);
         this.xd *= 0.98D;
         this.yd *= 0.98D;
@@ -162,10 +188,22 @@ public class ParticleSkeletonNT extends ParticleNT {
 
         // Камера-относительная позиция: вершины уже в пространстве камеры, PoseStack не нужен.
         // Паттернкак у MukeWaveParticle / MukeCloudParticle — матрицы не трогаем.
-        Vec3 camPos = camera.getPosition();
-        float pX = (float) (Mth.lerp(partialTicks, this.xo, this.x) - camPos.x);
-        float pY = (float) (Mth.lerp(partialTicks, this.yo, this.y) - camPos.y);
-        float pZ = (float) (Mth.lerp(partialTicks, this.zo, this.z) - camPos.z);
+        Vec3 off = virtualizedOffset(
+                Mth.lerp(partialTicks, this.xo, this.x),
+                Mth.lerp(partialTicks, this.yo, this.y),
+                Mth.lerp(partialTicks, this.zo, this.z),
+                camera);
+        float pX = (float) off.x;
+        float pY = (float) off.y;
+        float pZ = (float) off.z;
+
+        // Fallback-виртуализация: сжатие размера вместе со смещением (см. ParticleNT.virtualScale).
+        float vScale = virtualScale(
+                Mth.lerp(partialTicks, this.xo, this.x),
+                Mth.lerp(partialTicks, this.yo, this.y),
+                Mth.lerp(partialTicks, this.zo, this.z),
+                camera);
+        float vScaleModel = this.scale * vScale;
 
         float timeLeft = this.lifetime - (this.age + partialTicks);
         float alpha = timeLeft < FADE_TICKS ? Mth.clamp(timeLeft / FADE_TICKS, 0F, 1F) : 1F;
@@ -190,9 +228,9 @@ public class ParticleSkeletonNT extends ParticleNT {
             // Нормаль грани — в том же преобразовании (RotY/Pitch) что и вершины.
             // Для NEW_ENTITY-шейдера (освещение по нормалям) + back-face culling её нужно задавать.
             float[] nrm = rotatedFaceNormal(tri, cy, sy, cp, sp);
-            emitVertexCameraSpace(consumer, tri.a(), tri.ua(), pX, pY, pZ, cy, sy, cp, sp, scale, packedLight, cr, cg, cb, ca, nrm);
-            emitVertexCameraSpace(consumer, tri.b(), tri.ub(), pX, pY, pZ, cy, sy, cp, sp, scale, packedLight, cr, cg, cb, ca, nrm);
-            emitVertexCameraSpace(consumer, tri.c(), tri.uc(), pX, pY, pZ, cy, sy, cp, sp, scale, packedLight, cr, cg, cb, ca, nrm);
+            emitVertexCameraSpace(consumer, tri.a(), tri.ua(), pX, pY, pZ, cy, sy, cp, sp, vScaleModel, packedLight, cr, cg, cb, ca, nrm);
+            emitVertexCameraSpace(consumer, tri.b(), tri.ub(), pX, pY, pZ, cy, sy, cp, sp, vScaleModel, packedLight, cr, cg, cb, ca, nrm);
+            emitVertexCameraSpace(consumer, tri.c(), tri.uc(), pX, pY, pZ, cy, sy, cp, sp, vScaleModel, packedLight, cr, cg, cb, ca, nrm);
         }
     }
 
@@ -255,6 +293,7 @@ public class ParticleSkeletonNT extends ParticleNT {
         float z3 = -x2 * sy + z2 * cy;
 
         // Format = NEW_ENTITY: position, color, UV0 (texture), overlay UV1, UV2 (lightmap), normal
+        //? if < 1.21.1 {
         consumer.vertex(pX + x3, pY + y3, pZ + z3)
                 .color(r, g, b, a)
                 .uv(uv.u(), 1.0F - uv.v())
@@ -262,13 +301,23 @@ public class ParticleSkeletonNT extends ParticleNT {
                 .uv2(light)
                 .normal(nrm[0], nrm[1], nrm[2])
                 .endVertex();
+        //?} else {
+        /*// 1.21.1: vertex->addVertex, color->setColor, uv->setUv, overlayCoords->setOverlay,
+        // uv2->setLight, normal->setNormal, endVertex удалён.
+        consumer.addVertex(pX + x3, pY + y3, pZ + z3)
+                .setColor(r, g, b, a)
+                .setUv(uv.u(), 1.0F - uv.v())
+                .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                .setLight(light)
+                .setNormal(nrm[0], nrm[1], nrm[2]);
+        *///?}
     }
 
     @Override
     public RenderType getRenderType() {
         // 1.7.10 parity: blend SRC_ALPHA/ONE_MINUS_SRC_ALPHA + depth test LEQUAL + depth write ON + cull ON.
         // entityTranslucent has COLOR-only write, which is why bones didn't occlude each other in the old code.
-        ResourceLocation useTexture = (kind == BoneKind.SKULL_VILLAGER) ? TEXTURE_EXT : TEXTURE;
+        ResourceLocation useTexture = (kind == BoneKind.SKULL_VILLAGER) ? this.useTextureExt : this.useTexture;
         return com.hbm_m.client.ClientRenderHandler.CustomRenderTypes.SKELETON_PARTICLES.apply(useTexture);
     }
 
@@ -296,91 +345,39 @@ public class ParticleSkeletonNT extends ParticleNT {
         }
     }
 
+    /** Nmesh-first: бинарный .nmesh через NMeshLoader (raw .obj — только resourcepack-fallback внутри него). */
     private static void load(ResourceLocation obj) {
-        try {
-            Minecraft mc = Minecraft.getInstance();
-            ResourceManager rm = mc.getResourceManager();
-            Resource resource = rm.getResource(obj).orElse(null);
-            if (resource == null) {
-                MainRegistry.LOGGER.warn("Skeleton particle OBJ missing: {}", obj);
-                return;
-            }
-
-            List<Vert> positions = new ArrayList<>();
-            List<UV> uvs = new ArrayList<>();
-            List<Vert> normals = new ArrayList<>();
-            String currentGroup = null;
-            String[] allGroups = {"Skull", "Torso", "Limb", "SkullVillager"};
-
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(resource.open(), StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = br.readLine()) != null) {
-                    line = line.trim();
-                    if (line.isEmpty() || line.startsWith("#")) continue;
-
-                    if (line.startsWith("o ")) {
-                        currentGroup = line.substring(2).trim();
-                        continue;
-                    }
-                    if (line.startsWith("v ")) {
-                        String[] p = line.split("\\s+");
-                        positions.add(new Vert(Float.parseFloat(p[1]), Float.parseFloat(p[2]), Float.parseFloat(p[3])));
-                        continue;
-                    }
-                    if (line.startsWith("vt ")) {
-                        String[] p = line.split("\\s+");
-                        uvs.add(new UV(Float.parseFloat(p[1]), Float.parseFloat(p[2])));
-                        continue;
-                    }
-                    if (line.startsWith("vn ")) {
-                        String[] p = line.split("\\s+");
-                        normals.add(new Vert(Float.parseFloat(p[1]), Float.parseFloat(p[2]), Float.parseFloat(p[3])));
-                        continue;
-                    }
-                    if (line.startsWith("f ")) {
-                        if (currentGroup == null) continue;
-                        boolean interesting = false;
-                        for (String g : allGroups) if (g.equals(currentGroup)) { interesting = true; break; }
-                        if (!interesting) continue;
-
-                        String[] parts = line.substring(2).trim().split("\\s+");
-                        if (parts.length < 3) continue;
-
-                        Vert[] verts = new Vert[parts.length];
-                        UV[] tex = new UV[parts.length];
-                        Vert[] norms = new Vert[parts.length];
-
-                        for (int i = 0; i < parts.length; i++) {
-                            String[] idx = parts[i].split("/");
-                            int vi = parseIndex(idx[0], positions.size());
-                            int vti = idx.length > 1 && !idx[1].isEmpty() ? parseIndex(idx[1], uvs.size()) : 0;
-                            int vni = idx.length > 2 && !idx[2].isEmpty() ? parseIndex(idx[2], normals.size()) : 0;
-                            verts[i] = positions.get(vi - 1);
-                            tex[i] = vti > 0 ? uvs.get(vti - 1) : new UV(0, 0);
-                            norms[i] = vni > 0 ? normals.get(vni - 1) : new Vert(0, 1, 0);
-                        }
-
-                        for (int i = 1; i < parts.length - 1; i++) {
-                            Vert n = faceNormal(verts[0], verts[i], verts[i + 1], norms[0], norms[i], norms[i + 1]);
-                            Tri tri = new Tri(verts[0], verts[i], verts[i + 1], tex[0], tex[i], tex[i + 1], n);
-                            PARTS.computeIfAbsent(currentGroup, k -> new ArrayList<>()).add(tri);
-                        }
-                    }
-                }
-            }
-
-            int total = PARTS.values().stream().mapToInt(List::size).sum();
-            MainRegistry.LOGGER.info("Loaded skeleton particle OBJ: {} faces across {} groups", total, PARTS.size());
-        } catch (Exception e) {
-            MainRegistry.LOGGER.error("Failed to load skeleton particle OBJ {}", obj, e);
+        NMeshData nmesh = NMeshLoader.load(obj);
+        if (nmesh == null) {
+            MainRegistry.LOGGER.warn("Skeleton particle mesh missing: {}", obj);
+            return;
         }
-    }
 
-    private static int parseIndex(String s, int size) {
-        if (s.isEmpty()) return 0;
-        int i = Integer.parseInt(s);
-        if (i > 0) return i;
-        return size + i + 1;
+        for (NMeshData.SubMesh sm : nmesh.subMeshes()) {
+            String key = !sm.objectName.isEmpty() ? sm.objectName
+                    : (!sm.groupName.isEmpty() ? sm.groupName : "default");
+            if (!"Skull".equals(key) && !"Torso".equals(key) && !"Limb".equals(key) && !"SkullVillager".equals(key)) {
+                continue;
+            }
+            List<Tri> list = PARTS.computeIfAbsent(key, k -> new ArrayList<>());
+            int iCount = sm.indexCount();
+            for (int i = 0; i + 2 < iCount; i += 3) {
+                int v0 = sm.index(i), v1 = sm.index(i + 1), v2 = sm.index(i + 2);
+                Vert a = new Vert(sm.posX(v0), sm.posY(v0), sm.posZ(v0));
+                Vert b = new Vert(sm.posX(v1), sm.posY(v1), sm.posZ(v1));
+                Vert c = new Vert(sm.posX(v2), sm.posY(v2), sm.posZ(v2));
+                UV ua = new UV(sm.u(v0), sm.v(v0));
+                UV ub = new UV(sm.u(v1), sm.v(v1));
+                UV uc = new UV(sm.u(v2), sm.v(v2));
+                Vert na = new Vert(sm.normX(v0), sm.normY(v0), sm.normZ(v0));
+                Vert nb = new Vert(sm.normX(v1), sm.normY(v1), sm.normZ(v1));
+                Vert nc = new Vert(sm.normX(v2), sm.normY(v2), sm.normZ(v2));
+                list.add(new Tri(a, b, c, ua, ub, uc, faceNormal(a, b, c, na, nb, nc)));
+            }
+        }
+
+        int total = PARTS.values().stream().mapToInt(List::size).sum();
+        MainRegistry.LOGGER.info("Loaded skeleton particle OBJ: {} faces across {} groups", total, PARTS.size());
     }
 
     private static Vert faceNormal(Vert a, Vert b, Vert c, Vert na, Vert nb, Vert nc) {
