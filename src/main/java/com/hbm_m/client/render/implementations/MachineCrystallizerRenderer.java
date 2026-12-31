@@ -73,7 +73,8 @@ public final class MachineCrystallizerRenderer {
 
                 @Override
                 public boolean mayDrawContent(MachineCrystallizerBlockEntity be) {
-                    return !be.getTank().isEmpty();
+                    // 1:1 Original RenderCrystallizer: if (crys.prevAngle != crys.angle)
+                    return be.prevAngle != be.angle;
                 }
             })
             .register();
@@ -155,9 +156,10 @@ public final class MachineCrystallizerRenderer {
                                       PoseStack poseStack, MultiBufferSource bufferSource,
                                       int packedLight, int packedOverlay, MachineRenderApi api) {
         if (ShaderCompatibilityDetector.isRenderingShadowPass()) return;
-        if (be.getTank().isEmpty()) return;
-        Fluid fluid = be.getTank().getStoredFluid();
-        if (fluid == null) return;
+        // 1:1 Original RenderCrystallizer: fluid renders only while spinner is turning
+        if (be.prevAngle == be.angle) return;
+        Fluid fluid = be.getTank().getTankType();
+        if (fluid == null || fluid == net.minecraft.world.level.material.Fluids.EMPTY) return;
 
         TextureAtlasSprite sprite = getFluidSprite(be, fluid);
         if (sprite == null) return;

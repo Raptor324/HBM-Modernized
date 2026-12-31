@@ -592,7 +592,7 @@ public class ModBlocks {
             () -> new MachineSilexBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().isSuffocating((state, world, pos) -> false).strength(5.0F, 6.0F).sound(SoundType.STONE)));
 
     public static final RegistrySupplier<Block> CRYSTALLIZER = registerBlockWithoutItem("crystallizer",
-            () -> new MachineCrystallizerBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().isSuffocating((state, world, pos) -> false).sound(SoundType.STONE)));
+            () -> new MachineCrystallizerBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 10.0F).noOcclusion().isSuffocating((state, world, pos) -> false).sound(SoundType.STONE)));
 
     public static final RegistrySupplier<Block> BREEDER = registerBlockWithoutItem("breeder",
             () -> new MachineBreederBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().isSuffocating((state, world, pos) -> false)));

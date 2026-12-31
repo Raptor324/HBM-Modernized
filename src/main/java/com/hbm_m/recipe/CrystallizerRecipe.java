@@ -93,11 +93,11 @@ public class CrystallizerRecipe extends PlatformRecipe {
         return input.test(stack);
     }
 
-    /** Если рецепт не требует конкретной кислоты — true. Иначе — точное совпадение жидкости. */
+    /** Если рецепт не требует конкретной кислоты — true. Иначе — совпадение вещества (учитывая vanilla/HBM эквивалентность). */
     public boolean matchesAcid(FluidStack tankFluid) {
         if (acid == null) return true;
         if (tankFluid == null || tankFluid.isEmpty()) return false;
-        return tankFluid.getFluid() == acid.getFluid();
+        return com.hbm_m.api.fluids.VanillaFluidEquivalence.sameSubstance(tankFluid.getFluid(), acid.getFluid());
     }
 
     @Override

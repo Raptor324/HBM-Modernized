@@ -1,18 +1,8 @@
 package com.hbm_m.inventory.gui;
 import com.hbm_m.client.GuiCompat;
 
-import com.hbm_m.api.fluids.HbmFluidRegistry;
-import com.hbm_m.client.gui.FluidGuiRendering;
-import com.hbm_m.inventory.fluid.tank.FluidTank;
 import com.hbm_m.inventory.menu.MachineCrystallizerMenu;
 import com.hbm_m.lib.RefStrings;
-
-import dev.architectury.fluid.FluidStack;
-import net.minecraft.world.level.material.Fluid;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
@@ -65,53 +55,10 @@ public class GUIMachineCrystallizer extends GuiInfoScreen<MachineCrystallizerMen
         // Original: drawInfoPanel(..., 8) = kleiner blauer Stern
         drawInfoPanel(guiGraphics, 117, 22, PanelType.SMALL_BLUE_STAR);
 
-        // Шкала жидкости. Окошко бака на текстуре GUI занимает y=18..70 (top+18 — верх,
-        // top+70 — низ). renderFluidTank рисует жидкость снизу вверх: уровень растёт от
-        // нижнего края окна. Поэтому передаём ВЕРХ окна — top+18.
+        // 1:1 Original: acidomatic.tank.renderTank(guiLeft + 35, guiTop + 70, zLevel, 16, 52)
         if (menu.getBlockEntity() != null) { // тайл может отсутствовать в реплее Flashback
-            renderFluidTank(guiGraphics, menu.getBlockEntity().getTank(), this.leftPos + 35, this.topPos + 18);
+            menu.getBlockEntity().getTank().renderTank(guiGraphics, this.leftPos + 35, this.topPos + 18, TANK_WIDTH, TANK_HEIGHT);
         }
-    }
-
-    private void renderFluidTank(GuiGraphics guiGraphics, FluidTank tank, int x, int y) {
-        Fluid fluid = tank.getStoredFluid();
-        int amountMb = tank.getFluidAmountMb();
-        if (fluid == net.minecraft.world.level.material.Fluids.EMPTY || amountMb <= 0) return;
-
-        int capacity = tank.getMaxFill();
-        int pixelHeight = capacity > 0 ? (int) ((long) amountMb * TANK_HEIGHT / capacity) : 0;
-        if (pixelHeight == 0 && amountMb > 0) pixelHeight = 1;
-        if (pixelHeight > TANK_HEIGHT) pixelHeight = TANK_HEIGHT;
-
-        int fluidColor = HbmFluidRegistry.getTintColor(fluid) & 0xFFFFFF;
-        float r = (fluidColor >> 16 & 255) / 255.0F;
-        float g = (fluidColor >> 8 & 255) / 255.0F;
-        float b = (fluidColor & 255) / 255.0F;
-
-        ResourceLocation png = FluidGuiRendering.guiTexturePngForFluid(fluid, FluidStack.create(fluid, (long) amountMb));
-        if (png == null) return;
-
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShaderColor(r, g, b, 1.0F);
-
-        FluidGuiRendering.renderTiledFluid(guiGraphics, png, x, y + TANK_HEIGHT - pixelHeight, TANK_WIDTH, pixelHeight);
-
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        RenderSystem.disableBlend();
-    }
-
-    private void renderTankTooltip(GuiGraphics guiGraphics, FluidTank tank, int mouseX, int mouseY) {
-        Fluid fluid = tank.getStoredFluid();
-        int amountMb = tank.getFluidAmountMb();
-        List<Component> tooltip = new ArrayList<>();
-        if (fluid == net.minecraft.world.level.material.Fluids.EMPTY || amountMb <= 0) {
-            tooltip.add(Component.translatable("gui.hbm_m.fluid.empty"));
-        } else {
-            tooltip.add(Component.literal(HbmFluidRegistry.getFluidName(fluid)));
-            tooltip.add(Component.literal(amountMb + " / " + tank.getMaxFill() + " mB"));
-        }
-        guiGraphics.renderTooltip(this.font, tooltip, Optional.empty(), mouseX, mouseY);
     }
 
     @Override
@@ -136,8 +83,10 @@ public class GUIMachineCrystallizer extends GuiInfoScreen<MachineCrystallizerMen
                 152, 18, 16, 52,
                 menu.getEnergyStored(), menu.getMaxEnergyStored());
 
-        if (isPointInRect(35, 18, 16, 52, mouseX, mouseY) && menu.getBlockEntity() != null) {
-            renderTankTooltip(guiGraphics, menu.getBlockEntity().getTank(), mouseX, mouseY);
+        if (menu.getBlockEntity() != null) {
+            menu.getBlockEntity().getTank().renderTankInfo(
+                    guiGraphics, this.font, mouseX, mouseY,
+                    this.leftPos + 35, this.topPos + 18, TANK_WIDTH, TANK_HEIGHT);
         }
 
         Component[] upgradeText = new Component[]{

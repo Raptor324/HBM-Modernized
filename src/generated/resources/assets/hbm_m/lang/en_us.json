@@ -1,6 +1,6 @@
 {
-  "advancements.hbm_m.acidizer.description": "Craft a Crystallizer",
-  "advancements.hbm_m.acidizer.title": "Acid Bath",
+  "advancements.hbm_m.acidizer.description": "oof ow my skin",
+  "advancements.hbm_m.acidizer.title": "Acidic",
   "advancements.hbm_m.assembly.description": "Craft an Assembly Machine",
   "advancements.hbm_m.assembly.title": "Some Assembly Required",
   "advancements.hbm_m.bismuth.description": "Produce bismuth",
@@ -2897,7 +2897,7 @@
   "container.hbm_m.crate_template": "Template Crate",
   "container.hbm_m.crate_tungsten": "Tungsten Crate",
   "container.hbm_m.crucible": "Crucible",
-  "container.hbm_m.crystallizer": "Crystallizer",
+  "container.hbm_m.crystallizer": "Ore Acidizer",
   "container.hbm_m.deuterium_tower": "Deuterium Tower",
   "container.hbm_m.dieselgen": "Diesel Generator",
   "container.hbm_m.drone_crate": "Transport Drone Crate",

@@ -4016,8 +4016,8 @@ public class ModLanguageProviderRu extends LanguageProvider {
         
         add("advancements.hbm_m.red_room.title", "Другая сторона");
         add("advancements.hbm_m.red_room.description", "Без ключа не войдёшь. Хотя бы треснутого.");
-        add("advancements.hbm_m.acidizer.description", "Скрафти кристаллизатор");
-        add("advancements.hbm_m.acidizer.title", "Кислотная ванна");
+        add("advancements.hbm_m.acidizer.description", "Ой, больно, моя кожа");
+        add("advancements.hbm_m.acidizer.title", "Кислотный");
         add("advancements.hbm_m.assembly.description", "Скрафти сборочную машину");
         add("advancements.hbm_m.assembly.title", "Требуется сборка");
         add("advancements.hbm_m.bismuth.description", "Получи висмут");
@@ -4262,7 +4262,7 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("container.hbm_m.crate_desh", "Деш ящик");
         add("container.hbm_m.crate_tungsten", "Вольфрамовый ящик");
         add("container.hbm_m.crate_template", "Шаблонный ящик");
-        add("container.hbm_m.crystallizer", "Кристаллизатор");
+        add("container.hbm_m.crystallizer", "Рудный окислитель");
         add("container.hbm_m.breeder", "Бридер");
         add("container.hbm_m.chemical_plant", "Химическая установка");
         add("container.hbm_m.centrifuge", "Центрифуга");

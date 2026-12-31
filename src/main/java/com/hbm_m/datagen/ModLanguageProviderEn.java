@@ -3644,7 +3644,7 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("container.hbm_m.crate_desh", "Desh Crate");
         add("container.hbm_m.crate_tungsten", "Tungsten Crate");
         add("container.hbm_m.crate_template", "Template Crate");
-        add("container.hbm_m.crystallizer", "Crystallizer");
+        add("container.hbm_m.crystallizer", "Ore Acidizer");
         add("container.hbm_m.breeder", "Breeder");
         add("container.hbm_m.chemical_plant", "Chemical Plant");
         add("container.hbm_m.centrifuge", "Centrifuge");
@@ -5505,8 +5505,8 @@ public class ModLanguageProviderEn extends LanguageProvider {
         add("gui.weapon.quality.corrupted", "Corrupted");
         add("advancements.hbm_m.red_room.title", "The Other Side");
         add("advancements.hbm_m.red_room.description", "No key, no entry. Unless it's cracked.");
-        add("advancements.hbm_m.acidizer.description", "Craft a Crystallizer");
-        add("advancements.hbm_m.acidizer.title", "Acid Bath");
+        add("advancements.hbm_m.acidizer.description", "oof ow my skin");
+        add("advancements.hbm_m.acidizer.title", "Acidic");
         add("advancements.hbm_m.assembly.description", "Craft an Assembly Machine");
         add("advancements.hbm_m.assembly.title", "Some Assembly Required");
         add("advancements.hbm_m.bismuth.description", "Produce bismuth");

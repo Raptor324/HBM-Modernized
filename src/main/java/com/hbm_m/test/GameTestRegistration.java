@@ -92,6 +92,7 @@ public final class GameTestRegistration {
         event.register(WorldImportGameTest.class);
         event.register(AntiBallisticMissileGameTest.class);
         event.register(PWRReactorGameTest.class);
+        event.register(CrystallizerGameTest.class);
         // FluidSlotGameTest, SecureAccessDoorGameTest: currently failing on Forge, kept out of NeoForge registration
     }
     //?} elif neoforge {
@@ -151,6 +152,7 @@ public final class GameTestRegistration {
         event.register(WorldImportGameTest.class);
         event.register(AntiBallisticMissileGameTest.class);
         event.register(PWRReactorGameTest.class);
+        event.register(CrystallizerGameTest.class);
         // FluidSlotGameTest, SecureAccessDoorGameTest: currently failing on Forge, kept out of NeoForge registration
     }
      *///?}

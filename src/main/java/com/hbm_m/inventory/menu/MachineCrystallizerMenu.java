@@ -72,13 +72,10 @@ public class MachineCrystallizerMenu extends AbstractContainerMenu implements IL
                 : new ModItemStackHandler.Dummy(MACHINE_SLOTS);
         this.machineInventory = new HandlerContainer(handler);
 
-        // Original slot layout from ContainerCrystallizer
-        this.addSlot(new Slot(machineInventory, SLOT_INPUT, 62, 45) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return machineInventory.canPlaceItem(SLOT_INPUT, stack);
-            }
-        });
+        // Original slot layout from ContainerCrystallizer:
+        // Input slot (0) and fluid input slot (3) are plain Slots in 1.7.10 (no GUI mayPlace / stack-size=1 lock;
+        // isItemValidForSlot is enforced for sided automation).
+        this.addSlot(new Slot(machineInventory, SLOT_INPUT, 62, 45));
         this.addSlot(new Slot(machineInventory, SLOT_BATTERY, 152, 72) {
             @Override
             public boolean mayPlace(ItemStack stack) {
@@ -95,18 +92,6 @@ public class MachineCrystallizerMenu extends AbstractContainerMenu implements IL
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return machineInventory.canPlaceItem(SLOT_FLUID_INPUT, stack);
-            }
-
-            @Override
-            public int getMaxStackSize() {
-                // В слот заливки кладём только один контейнер, чтобы машина успевала
-                // полностью его опустошить и аккуратно переместить в выход.
-                return 1;
-            }
-
-            @Override
-            public int getMaxStackSize(ItemStack stack) {
-                return 1;
             }
         });
         this.addSlot(new Slot(machineInventory, SLOT_FLUID_OUTPUT, 17, 54) {

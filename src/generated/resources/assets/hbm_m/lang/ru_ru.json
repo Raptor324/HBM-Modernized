@@ -1,6 +1,6 @@
 {
-  "advancements.hbm_m.acidizer.description": "Скрафти кристаллизатор",
-  "advancements.hbm_m.acidizer.title": "Кислотная ванна",
+  "advancements.hbm_m.acidizer.description": "Ой, больно, моя кожа",
+  "advancements.hbm_m.acidizer.title": "Кислотный",
   "advancements.hbm_m.assembly.description": "Скрафти сборочную машину",
   "advancements.hbm_m.assembly.title": "Требуется сборка",
   "advancements.hbm_m.bismuth.description": "Получи висмут",
@@ -2908,7 +2908,7 @@
   "container.hbm_m.crate_template": "Шаблонный ящик",
   "container.hbm_m.crate_tungsten": "Вольфрамовый ящик",
   "container.hbm_m.crucible": "Литейный тигель",
-  "container.hbm_m.crystallizer": "Кристаллизатор",
+  "container.hbm_m.crystallizer": "Рудный окислитель",
   "container.hbm_m.deuterium_tower": "Башня дейтерия",
   "container.hbm_m.dieselgen": "Дизельный генератор",
   "container.hbm_m.drone_crate_provider": "Ящик снабжения для дронов",

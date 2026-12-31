@@ -46,7 +46,9 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 
 
 public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
-        implements com.hbm_m.api.fluids.IFluidStandardReceiverMK2 {
+        implements com.hbm_m.api.fluids.IFluidStandardReceiverMK2,
+        com.hbm_m.interfaces.IUpgradeInfoProvider,
+        com.hbm_m.interfaces.IFluidCopiable {
 
     /** Original {@code setInventorySlotContents}: inserting an upgrade plays the socket sound. */
     @Override
@@ -117,6 +119,7 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
     private int progress = 0;
     private int duration = DEFAULT_DURATION;
     private boolean isOn = false;
+    private float syncedCycleCount = 1.0F;
 
     /** Кэш скана рецептов: подпись = фингерпринт входного стека + жидкости бака (CachedRecipeResolver CONTRACT 2). */
     private final CachedRecipeResolver<CrystallizerRecipe> recipeResolver = new CachedRecipeResolver<>();
@@ -164,7 +167,10 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         entity.transferFluidsFromItems();
 
         ItemStack inputStack = entity.inventory.getStackInSlot(SLOT_INPUT);
-        FluidStack tankFluid = entity.getTankFluidStack();
+        Fluid tankType = entity.tank.getTankType();
+        FluidStack tankFluid = (tankType == null || tankType == Fluids.EMPTY || tankType == ModFluids.NONE.getSource())
+                ? FluidStack.empty()
+                : FluidStack.create(tankType, Math.max(1, entity.tank.getFluidAmountMb()));
         // Рецепты теперь data-driven (JSON) — поиск через RecipeManager (кросс-версионный RecipeHooks),
         // кэшированный на тик+подпись через CachedRecipeResolver.
         CrystallizerRecipe recipe = entity.recipeResolver.resolve(level, CrystallizerRecipe.Type.INSTANCE,
@@ -181,6 +187,7 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
 
         entity.upgradeManager.checkSlots(entity.inventory, SLOT_UPGRADE_1, SLOT_UPGRADE_2, VALID_UPGRADES);
         entity.duration = entity.calcDuration(recipe);
+        entity.syncedCycleCount = entity.getCycleCount();
 
         // 1:1 Original: up to getCycleCount() cycles per tick (Overdrive)
         for (int i = 0; i < entity.getCycleCount(); i++) {
@@ -224,25 +231,19 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         prevAngle = angle;
 
         if (isOn) {
-            angle += 5.0F;
+            angle += 5.0F * syncedCycleCount;
             if (angle >= 360.0F) {
                 angle -= 360.0F;
                 prevAngle -= 360.0F;
             }
 
-            // The original 1.7.10 machine used small white smoke/steam puffs, not the
-            // large campfire smoke that exists in newer Minecraft versions. CLOUD is
-            // visually closer: small white squares that drift upward and fade out.
-            if (level.random.nextInt(4) == 0) {
-                double x = pos.getX() + 0.5D + (level.random.nextDouble() - 0.5D) * 0.85D;
+            // Original: rand.nextInt(20) == 0 && distance(x+0.5, y+6, z+0.5) < 50 -> "cloud" at (x+rand, y+6.5, z+rand), (0, 0.1, 0)
+            if (level.random.nextInt(20) == 0
+                    && level.getNearestPlayer(pos.getX() + 0.5D, pos.getY() + 6.0D, pos.getZ() + 0.5D, 50.0D, false) != null) {
+                double x = pos.getX() + level.random.nextDouble();
                 double y = pos.getY() + 6.5D;
-                double z = pos.getZ() + 0.5D + (level.random.nextDouble() - 0.5D) * 0.85D;
-
-                double vx = (level.random.nextDouble() - 0.5D) * 0.010D;
-                double vy = 0.025D + level.random.nextDouble() * 0.015D;
-                double vz = (level.random.nextDouble() - 0.5D) * 0.010D;
-
-                level.addParticle(ParticleTypes.CLOUD, x, y, z, vx, vy, vz);
+                double z = pos.getZ() + level.random.nextDouble();
+                level.addParticle(ParticleTypes.CLOUD, x, y, z, 0.0D, 0.1D, 0.0D);
             }
         }
     }
@@ -437,6 +438,41 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
     }
 
     @Override
+    public FluidTank getTankToPaste() {
+        return tank;
+    }
+
+    @Override
+    public boolean canProvideInfo(com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType type, int level, boolean extendedInfo) {
+        return type == com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.SPEED
+                || type == com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.EFFECT
+                || type == com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.OVERDRIVE;
+    }
+
+    @Override
+    public void provideInfo(com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType type, int level,
+                            java.util.List<Component> info, boolean extendedInfo) {
+        info.add(com.hbm_m.interfaces.IUpgradeInfoProvider.getStandardLabel(com.hbm_m.block.ModBlocks.CRYSTALLIZER.get()));
+        if (type == com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.SPEED) {
+            info.add(Component.translatable(KEY_DELAY, "-" + (level * 25) + "%").withStyle(net.minecraft.ChatFormatting.GREEN));
+            info.add(Component.translatable(KEY_CONSUMPTION, "+" + (level * 100) + "%").withStyle(net.minecraft.ChatFormatting.RED));
+        }
+        if (type == com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.EFFECT) {
+            info.add(Component.translatable(KEY_EFFICIENCY, "x" + level).withStyle(net.minecraft.ChatFormatting.GREEN));
+            info.add(Component.translatable(KEY_CONSUMPTION, "+" + (level * 200) + "%").withStyle(net.minecraft.ChatFormatting.RED));
+        }
+        if (type == com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType.OVERDRIVE) {
+            boolean blink = (System.currentTimeMillis() / 500L) % 2L == 0L;
+            info.add(Component.literal("YES").withStyle(blink ? net.minecraft.ChatFormatting.RED : net.minecraft.ChatFormatting.DARK_GRAY));
+        }
+    }
+
+    @Override
+    public java.util.Map<com.hbm_m.item.industrial.ItemMachineUpgrade.UpgradeType, Integer> getValidUpgrades() {
+        return VALID_UPGRADES;
+    }
+
+    @Override
     public boolean isLoaded() {
         return level != null && !isRemoved() && level.isLoaded(worldPosition);
     }
@@ -519,6 +555,7 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         tag.putInt("progress", progress);
         tag.putInt("duration", duration);
         tag.putBoolean("isOn", isOn);
+        tag.putFloat("cycleCount", syncedCycleCount);
     }
 
     @Override
@@ -530,6 +567,7 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         progress = tag.getInt("progress");
         duration = tag.contains("duration") ? tag.getInt("duration") : DEFAULT_DURATION;
         isOn = tag.getBoolean("isOn");
+        syncedCycleCount = tag.contains("cycleCount") ? Math.max(1.0F, tag.getFloat("cycleCount")) : 1.0F;
     }
 
     @Override
@@ -538,6 +576,30 @@ public class MachineCrystallizerBlockEntity extends BaseMachineBlockEntity
         if (level != null && level.isClientSide) {
             ClientSoundBootstrap.updateSound(this, false, null);
         }
+    }
+
+    @Override
+    protected BlockPos[] getExtraEnergyPorts() {
+        if (level == null || level.isClientSide) return new BlockPos[0];
+        if (!(getBlockState().getBlock() instanceof MachineCrystallizerBlock block)) return new BlockPos[0];
+
+        var helper = block.getStructureHelper();
+        Direction facing = getBlockState().getValue(HorizontalDirectionalBlock.FACING);
+
+        java.util.List<BlockPos> ports = new java.util.ArrayList<>();
+        for (BlockPos localPos : helper.getStructureMap().keySet()) {
+            if (helper.resolvePartRole(localPos, block).canReceiveEnergy()) {
+                ports.add(helper.getRotatedPos(worldPosition, localPos, facing));
+            }
+        }
+        return ports.toArray(new BlockPos[0]);
+    }
+
+    @Override
+    public void pasteSettings(CompoundTag nbt, int index, Level level, Player player, BlockPos pos) {
+        com.hbm_m.interfaces.IFluidCopiable.super.pasteSettings(nbt, index, level, player, pos);
+        setChanged();
+        sendUpdateToClient();
     }
 
     @Override
