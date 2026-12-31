@@ -34,6 +34,8 @@ import com.hbm_m.recipe.AssemblerRecipe;
 import com.hbm_m.recipe.ChemicalPlantRecipe;
 import com.hbm_m.platform.recipe.RecipeHooks;
 
+import com.hbm_m.item.liquids.ItemFluidTank;
+import dev.architectury.fluid.FluidStack;
 import dev.architectury.hooks.fluid.FluidStackHooks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
@@ -103,32 +105,59 @@ public class GUIScreenRecipeSelector extends Screen {
 
     private record RecipeEntry(ResourceLocation id, ItemStack icon, @Nullable net.minecraft.world.item.crafting.Recipe<?> recipe) {}
 
-    // AssemblyMachineRecipes sets an explicit fluid icon for unpacking only.
-    private static boolean isUnpacking(AssemblerRecipe recipe) {
-        return !recipe.getFluidOutputs().isEmpty()
-                && recipe.getResultItemSafe().is(com.hbm_m.item.ModItems.FLUID_PACK_EMPTY.get());
+    static ItemStack chemicalIcon(@Nullable ChemicalPlantRecipe recipe) {
+        ItemStack icon = recipe == null ? ItemStack.EMPTY : recipe.getResultItemSafe();
+        return icon.isEmpty() ? new ItemStack(com.hbm_m.item.ModItems.TEMPLATE_FOLDER.get()) : icon;
+    }
+
+    @Nullable
+    private static FluidStack fluidIcon(@Nullable net.minecraft.world.item.crafting.Recipe<?> recipe, ItemStack icon) {
+        if (recipe instanceof ChemicalPlantRecipe chemical) return chemical.getFluidIcon(icon);
+        // AssemblyMachineRecipes sets an explicit fluid icon for unpacking only.
+        if (recipe instanceof AssemblerRecipe assembler && !assembler.getFluidOutputs().isEmpty()
+                && icon.is(com.hbm_m.item.ModItems.FLUID_PACK_EMPTY.get())) {
+            return assembler.getFluidOutputs().get(0);
+        }
+        return null;
     }
 
     static Component recipeName(AssemblerRecipe recipe) {
-        return isUnpacking(recipe)
-                ? com.hbm_m.item.liquids.ItemFluidTank.fluidName(recipe.getFluidOutputs().get(0).getFluid())
-                : recipe.getResultItemSafe().getHoverName();
+        return recipeName(recipe, recipe.getResultItemSafe());
+    }
+
+    private static Component recipeName(@Nullable net.minecraft.world.item.crafting.Recipe<?> recipe, ItemStack icon) {
+        FluidStack fluid = fluidIcon(recipe, icon);
+        return fluid == null ? icon.getHoverName() : ItemFluidTank.fluidName(fluid.getFluid());
     }
 
     static void renderRecipeIcon(GuiGraphics graphics, @Nullable net.minecraft.world.item.crafting.Recipe<?> recipe,
                                  ItemStack icon, int x, int y) {
-        if (recipe instanceof AssemblerRecipe assembler && isUnpacking(assembler)) {
-            com.hbm_m.client.gui.FluidGuiRendering.renderFluidIcon(graphics, assembler.getFluidOutputs().get(0), x, y, 16, 16);
+        FluidStack fluid = fluidIcon(recipe, icon);
+        if (fluid != null) {
+            com.hbm_m.client.gui.FluidGuiRendering.renderFluidIcon(graphics, fluid, x, y, 16, 16);
         } else {
             graphics.renderItem(icon, x, y);
         }
     }
 
-    /** Поиск по имени иконки, пути/id рецепта (англ.) — чтобы находить по chem_gasoline и т.п. */
+    private static boolean matchesFluid(List<FluidStack> fluids, String query) {
+        for (FluidStack stack : fluids) {
+            if (stack.isEmpty()) continue;
+            var fluid = stack.getFluid();
+            if (BuiltInRegistries.FLUID.getKey(fluid).toString().contains(query)
+                    || ItemFluidTank.fluidName(fluid).getString().toLowerCase(Locale.ROOT).contains(query)) return true;
+        }
+        return false;
+    }
+
     private static boolean recipeSelectorEntryMatches(RecipeEntry entry, String lowerQuery) {
         if (recipeHeader(entry).getString().toLowerCase(Locale.ROOT).contains(lowerQuery)) {
             return true;
         }
+        if (entry.recipe instanceof ChemicalPlantRecipe chemical
+                && (matchesFluid(chemical.getFluidInputs(), lowerQuery) || matchesFluid(chemical.getFluidOutputs(), lowerQuery))) return true;
+        if (entry.recipe instanceof AssemblerRecipe assembler
+                && (matchesFluid(assembler.getFluidInputs(), lowerQuery) || matchesFluid(assembler.getFluidOutputs(), lowerQuery))) return true;
         ResourceLocation rl = entry.id;
         return rl != null && (rl.getPath().toLowerCase(Locale.ROOT).contains(lowerQuery)
                 || rl.getNamespace().toLowerCase(Locale.ROOT).contains(lowerQuery));
@@ -267,10 +296,7 @@ public class GUIScreenRecipeSelector extends Screen {
             
             if (isHovering(mouseX, mouseY, ix, iy, 18, 18)) {
                 RecipeEntry entry = filteredRecipes.get(i);
-                List<Component> tooltip = new ArrayList<>();
-                tooltip.add(recipeHeader(entry));
-
-                appendRecipeTooltipLines(entry.recipe, tooltip);
+                List<Component> tooltip = buildTooltip(entry.recipe, entry.icon, entry.id);
                 
                 com.hbm_m.inventory.gui.element.GUIElements.drawHoveringTextRecipe(guiGraphics, this.font, tooltip, mouseX, mouseY);
                 return;
@@ -281,9 +307,7 @@ public class GUIScreenRecipeSelector extends Screen {
         if (isHovering(mouseX, mouseY, 151, 71, 18, 18) && this.selectedRecipe != null) {
             RecipeEntry entry = filteredRecipes.stream().filter(e -> e.id.equals(this.selectedRecipe)).findFirst().orElse(null);
             if (entry != null) {
-                List<Component> tooltip = new ArrayList<>();
-                tooltip.add(recipeHeader(entry));
-                appendRecipeTooltipLines(entry.recipe, tooltip);
+                List<Component> tooltip = buildTooltip(entry.recipe, entry.icon, entry.id);
                 com.hbm_m.inventory.gui.element.GUIElements.drawHoveringTextRecipe(guiGraphics, this.font, tooltip, mouseX, mouseY);
             }
             return;
@@ -510,8 +534,7 @@ public class GUIScreenRecipeSelector extends Screen {
             } else if (chemicalPlant != null) {
                 List<ChemicalPlantRecipe> available = chemicalPlant.getAvailableRecipes();
                 for (ChemicalPlantRecipe recipe : available) {
-                    ItemStack icon = recipe.getResultItem(this.minecraft.level.registryAccess());
-                    if (icon.isEmpty()) icon = new ItemStack(com.hbm_m.item.ModItems.TEMPLATE_FOLDER.get());
+                    ItemStack icon = chemicalIcon(recipe);
                     allRecipes.add(new RecipeEntry(RecipeHooks.recipeId(this.minecraft.level.getRecipeManager(), ChemicalPlantRecipe.Type.INSTANCE, recipe), icon, recipe));
                 }
             } else if (assemFactory != null) {
@@ -527,8 +550,7 @@ public class GUIScreenRecipeSelector extends Screen {
                 allRecipes.addAll(baseRecipes);
             } else if (chemFactory != null) {
                 for (ChemicalPlantRecipe recipe : chemFactory.getAvailableRecipes(moduleIndex)) {
-                    ItemStack icon = recipe.getResultItem(this.minecraft.level.registryAccess());
-                    if (icon.isEmpty()) icon = new ItemStack(com.hbm_m.item.ModItems.TEMPLATE_FOLDER.get());
+                    ItemStack icon = chemicalIcon(recipe);
                     allRecipes.add(new RecipeEntry(RecipeHooks.recipeId(this.minecraft.level.getRecipeManager(), ChemicalPlantRecipe.Type.INSTANCE, recipe), icon, recipe));
                 }
             } else if (crucible != null) {
@@ -672,14 +694,18 @@ public class GUIScreenRecipeSelector extends Screen {
 
     /** Заголовок тултипа: локализованное имя рецепта (оригинал "crucible.<name>"), фоллбек — иконка. */
     private static Component recipeHeader(RecipeEntry entry) {
-        if (entry.recipe instanceof AssemblerRecipe assembler) return recipeName(assembler);
+        if (entry.recipe instanceof ChemicalPlantRecipe && entry.id != null
+                && entry.id.getNamespace().equals(RefStrings.MODID) && entry.id.getPath().startsWith("chemplant/")) {
+            String key = "chem." + entry.id.getPath().substring("chemplant/".length());
+            if (com.hbm_m.client.GuiCompat.hasTranslation(key)) return Component.translatable(key);
+        }
         if (entry.id != null && entry.id.getPath().startsWith("molten_alloy/")) {
             String key = "crucible." + entry.id.getPath().substring("molten_alloy/".length());
             if (com.hbm_m.client.GuiCompat.hasTranslation(key)) {
                 return Component.translatable(key).withStyle(ChatFormatting.YELLOW);
             }
         }
-        return entry.icon.getHoverName();
+        return recipeName(entry.recipe, entry.icon);
     }
 
     /** Порт CrucibleRecipe.print: header (shift → internal), duration, входы/выходы (shift → mB). */
@@ -708,13 +734,15 @@ public class GUIScreenRecipeSelector extends Screen {
     }
 
     /** Строит полный тултип рецепта (заголовок + параметры/входы/выходы) для экранов машин. */
-    public static List<Component> buildTooltip(net.minecraft.world.item.crafting.Recipe<?> recipe,
+    public static List<Component> buildTooltip(@Nullable net.minecraft.world.item.crafting.Recipe<?> recipe,
                                              ItemStack icon, @Nullable ResourceLocation recipeId) {
         List<Component> tooltip = new ArrayList<>();
-        Component title = recipe instanceof AssemblerRecipe assembler ? recipeName(assembler)
-                : !icon.isEmpty() ? icon.getHoverName()
+        Component title = !icon.isEmpty() ? recipeHeader(new RecipeEntry(recipeId, icon, recipe))
                 : Component.literal(recipeId != null ? recipeId.getPath() : "Recipe");
         tooltip.add(title.copy().withStyle(ChatFormatting.YELLOW));
+        if (recipe instanceof ChemicalPlantRecipe && recipeId != null && Screen.hasShiftDown()) {
+            tooltip.add(Component.literal(recipeId.toString()).withStyle(ChatFormatting.DARK_GRAY));
+        }
         appendRecipeTooltipLines(recipe, tooltip);
         return tooltip;
     }
@@ -871,24 +899,27 @@ public class GUIScreenRecipeSelector extends Screen {
             }
 
             tooltip.add(Component.empty());
-            tooltip.add(Component.translatable("gui.recipe.duration").append(": ")
-                    .append(Component.literal(String.format(java.util.Locale.ROOT, "%.1fs", chemicalRecipe.getDuration() / 20.0)))
-                    .withStyle(ChatFormatting.RED));
-            tooltip.add(Component.translatable("gui.recipe.consumption").append(": ")
-                    .append(Component.literal(chemicalRecipe.getPowerConsumption() + "HE/t"))
-                    .withStyle(ChatFormatting.RED));
+            if (chemicalRecipe.getDuration() > 0) {
+                tooltip.add(Component.translatable("gui.recipe.duration").append(": ")
+                        .append(chemicalRecipe.getDuration() / 20D + "s").withStyle(ChatFormatting.RED));
+            }
+            if (chemicalRecipe.getPowerConsumption() > 0) {
+                tooltip.add(Component.translatable("gui.recipe.consumption").append(": ")
+                        .append(com.hbm_m.util.EnergyFormatter.format(chemicalRecipe.getPowerConsumption()) + "HE/t")
+                        .withStyle(ChatFormatting.RED));
+            }
 
             tooltip.add(Component.empty());
             tooltip.add(Component.translatable("gui.recipe.input").withStyle(ChatFormatting.BOLD));
             for (var in : chemicalRecipe.getItemInputs()) {
                 ItemStack[] variants = in.ingredient().getItems();
-                String name = variants.length == 0 ? "?" : variants[0].getHoverName().getString();
+                String name = variants.length == 0 ? "?" : variants[(int) (System.currentTimeMillis() / 1000 % variants.length)].getHoverName().getString();
                 tooltip.add(Component.literal("  " + in.count() + "x " + name).withStyle(ChatFormatting.GRAY));
             }
             for (int fi = 0; fi < chemicalRecipe.getFluidInputs().size(); fi++) {
                 var fin = chemicalRecipe.getFluidInputs().get(fi);
                 var line = Component.literal("  " + fin.getAmount() + "mB ").withStyle(ChatFormatting.BLUE)
-                        .append(FluidLocalization.nameFromFluidId(BuiltInRegistries.FLUID.getKey(fin.getFluid())).copy().withStyle(ChatFormatting.GRAY));
+                        .append(ItemFluidTank.fluidName(fin.getFluid()));
                 // Original GenericRecipe.input(): " at <rot>N PU" bei Druckeingaengen
                 int pressure = chemicalRecipe.getFluidInputPressure(fi);
                 if (pressure != 0) line.append(Component.literal(" ").append(Component.translatable("gui.recipe.atPressure")).append(" ").withStyle(ChatFormatting.BLUE))
@@ -905,7 +936,7 @@ public class GUIScreenRecipeSelector extends Screen {
             for (var out : chemicalRecipe.getFluidOutputs()) {
                 if (out.isEmpty()) continue;
                 tooltip.add(Component.literal("  " + out.getAmount() + "mB ").withStyle(ChatFormatting.BLUE)
-                        .append(FluidStackHooks.getName(out)));
+                        .append(ItemFluidTank.fluidName(out.getFluid())));
             }
             return;
         }

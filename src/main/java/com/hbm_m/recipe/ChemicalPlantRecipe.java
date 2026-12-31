@@ -11,6 +11,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.hbm_m.item.ModItems;
 import com.hbm_m.item.liquids.FluidIdentifierItem;
+import com.hbm_m.item.liquids.ItemFluidTank;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.platform.recipe.PlatformRecipe;
 import com.hbm_m.platform.recipe.PlatformRecipeSerializer;
@@ -155,6 +156,20 @@ public class ChemicalPlantRecipe extends PlatformRecipe {
     @Override
     public ItemStack assembleSafe() {
         return ItemStack.EMPTY;
+    }
+
+    /** Resolve the fluid directly so rendering does not depend on the identifier's NBT format. */
+    @Nullable
+    public FluidStack getFluidIcon(ItemStack icon) {
+        if (!(icon.getItem() instanceof FluidIdentifierItem)) return null;
+        if (iconFluid != null) {
+            Fluid fluid = BuiltInRegistries.FLUID.get(iconFluid);
+            if (fluid != null && fluid != Fluids.EMPTY) return FluidStack.create(fluid, 1);
+        }
+        for (FluidStack output : fluidOutputs) {
+            if (!output.isEmpty()) return output;
+        }
+        return null;
     }
 
     @Override
@@ -331,7 +346,7 @@ public class ChemicalPlantRecipe extends PlatformRecipe {
 
         /**
          * Если задан только {@code icon_fluid} — создаётся стак {@link FluidIdentifierItem} (как в 1.7.10 ItemFluidIcon).
-         * Если заданы оба — для идентификатора прокидывается тип в NBT.
+         * Если заданы оба, заполняем контейнер или идентификатор.
          */
         private static ItemStack finalizeIconStack(ItemStack iconItem, @Nullable ResourceLocation iconFluid) {
             if (iconItem != null && !iconItem.isEmpty()) {
@@ -356,9 +371,9 @@ public class ChemicalPlantRecipe extends PlatformRecipe {
             Fluid fluid = BuiltInRegistries.FLUID.get(iconFluid);
             if (fluid == null || fluid == Fluids.EMPTY) return;
 
-            // На данный момент поддерживаем «иконку+жидкость» через FLUID_IDENTIFIER (он умеет хранить fluid в NBT).
-            // Если позже появятся канистры/гастэнки с совместимым NBT — расширим этот хук.
-            if (iconItem.getItem() instanceof FluidIdentifierItem) {
+            if (iconItem.getItem() instanceof ItemFluidTank) {
+                ItemFluidTank.setFluid(iconItem, fluid);
+            } else if (iconItem.getItem() instanceof FluidIdentifierItem) {
                 FluidIdentifierItem.setType(iconItem, fluid, true);
             }
         }

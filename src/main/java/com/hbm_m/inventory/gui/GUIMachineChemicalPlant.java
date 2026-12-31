@@ -1,13 +1,9 @@
 package com.hbm_m.inventory.gui;
 import com.hbm_m.client.GuiCompat;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
-import com.hbm_m.api.fluids.FluidLocalization;
 import com.hbm_m.inventory.menu.MachineChemicalPlantMenu;
-import com.hbm_m.item.ModItems;
 import com.hbm_m.lib.RefStrings;
 import com.hbm_m.recipe.ChemicalPlantRecipe;
 import com.hbm_m.platform.recipe.RecipeHooks;
@@ -15,7 +11,6 @@ import com.hbm_m.util.EnergyFormatter;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
@@ -84,19 +79,7 @@ public class GUIMachineChemicalPlant extends AbstractContainerScreen<MachineChem
             }
         }
 
-        // Иконка рецепта (1.7.10 recipe.getIcon() → здесь getResultItem с учётом icon в JSON)
-        if (this.minecraft != null && this.minecraft.level != null) {
-            if (recipe != null) {
-                ItemStack icon = recipe.getResultItem(this.minecraft.level.registryAccess());
-                if (!icon.isEmpty()) {
-                    guiGraphics.renderItem(icon, this.leftPos + 8, this.topPos + 126);
-                } else {
-                    guiGraphics.renderItem(new ItemStack(ModItems.TEMPLATE_FOLDER.get()), this.leftPos + 8, this.topPos + 126);
-                }
-            } else {
-                guiGraphics.renderItem(new ItemStack(ModItems.TEMPLATE_FOLDER.get()), this.leftPos + 8, this.topPos + 126);
-            }
-        }
+        GUIScreenRecipeSelector.renderRecipeIcon(guiGraphics, recipe, GUIScreenRecipeSelector.chemicalIcon(recipe), this.leftPos + 8, this.topPos + 126);
 
         // Рендер призрачных предметов для входов (с учетом цикла времени)
         renderGhostInputs(guiGraphics);
@@ -151,7 +134,8 @@ public class GUIMachineChemicalPlant extends AbstractContainerScreen<MachineChem
         if (isMouseOver(mouseX, mouseY, 7, 125, 18, 18)) {
             ChemicalPlantRecipe recipe = getSelectedRecipe();
             if (recipe != null) {
-                com.hbm_m.inventory.gui.element.GUIElements.drawHoveringTextRecipe(guiGraphics, this.font, buildRecipeTooltip(recipe), mouseX, mouseY);
+                com.hbm_m.inventory.gui.element.GUIElements.drawHoveringTextRecipe(guiGraphics, this.font, GUIScreenRecipeSelector.buildTooltip(
+                        recipe, recipe.getResultItemSafe(), menu.getBlockEntity().getSelectedRecipeId()), mouseX, mouseY);
             } else {
                 guiGraphics.renderTooltip(this.font,
                         Component.translatable("gui.recipe.setRecipe").withStyle(ChatFormatting.YELLOW),
@@ -186,77 +170,6 @@ public class GUIMachineChemicalPlant extends AbstractContainerScreen<MachineChem
                 .filter(r -> r instanceof ChemicalPlantRecipe)
                 .map(r -> (ChemicalPlantRecipe) r)
                 .orElse(null);
-    }
-
-    /** Auch von der Chemiefabrik genutzt (Original {@code recipe.print()}). */
-    static List<Component> buildRecipeTooltip(ChemicalPlantRecipe recipe) {
-        List<Component> lines = new ArrayList<>();
-        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-
-        ItemStack icon = recipe.getResultItem(mc.level != null
-                ? mc.level.registryAccess()
-                : null);
-        if (!icon.isEmpty()) {
-            lines.add(icon.getHoverName().copy().withStyle(ChatFormatting.YELLOW));
-        } else {
-            // На 1.20.1 id лежит на Recipe (getId()); на 1.21.1 — на RecipeHolder.
-            //? if < 1.21.1 {
-            lines.add(Component.literal(recipe.getId().toString()).withStyle(ChatFormatting.YELLOW));
-            //?} else {
-            /*lines.add(Component.literal(
-                    RecipeHooks.recipeId(
-                            mc.level.getRecipeManager(),
-                            ChemicalPlantRecipe.Type.INSTANCE,
-                            recipe).toString()).withStyle(ChatFormatting.YELLOW));
-            *///?}
-        }
-
-        String pool = recipe.getBlueprintPool();
-        if (pool != null && !pool.isEmpty()) {
-            lines.add(Component.empty());
-            lines.add(Component.translatable("gui.hbm_m.recipe_from_group").withStyle(ChatFormatting.AQUA));
-            lines.add(Component.literal("  " + pool).withStyle(ChatFormatting.GOLD));
-        }
-
-        lines.add(Component.empty());
-        lines.add(
-                Component.translatable("gui.recipe.duration")
-                        .append(": ")
-                        .append(Component.literal(String.format(java.util.Locale.ROOT, "%.1fs", recipe.getDuration() / 20.0)))
-                        .withStyle(ChatFormatting.RED)
-        );
-        lines.add(
-                Component.translatable("gui.recipe.consumption")
-                        .append(": ")
-                        .append(Component.literal(recipe.getPowerConsumption() + " HE/t"))
-                        .withStyle(ChatFormatting.RED)
-        );
-
-        lines.add(Component.empty());
-        lines.add(Component.translatable("gui.recipe.input").withStyle(ChatFormatting.BOLD));
-        for (var in : recipe.getItemInputs()) {
-            ItemStack[] variants = in.ingredient().getItems();
-            String name = variants.length == 0 ? "?" : variants[0].getHoverName().getString();
-            lines.add(Component.literal("  " + in.count() + "x " + name).withStyle(ChatFormatting.GRAY));
-        }
-        for (var fin : recipe.getFluidInputs()) {
-            lines.add(Component.literal("  " + fin.getAmount() + "mB ").withStyle(ChatFormatting.BLUE)
-                    .append(FluidLocalization.nameFromFluidId(BuiltInRegistries.FLUID.getKey(fin.getFluid())).copy().withStyle(ChatFormatting.GRAY)));
-        }
-
-        lines.add(Component.translatable("gui.recipe.output").withStyle(ChatFormatting.BOLD));
-        for (ItemStack out : recipe.getItemOutputs()) {
-            if (out.isEmpty()) continue;
-            lines.add(Component.literal("  " + out.getCount() + "x ").withStyle(ChatFormatting.GRAY)
-                    .append(out.getHoverName()));
-        }
-        for (dev.architectury.fluid.FluidStack out : recipe.getFluidOutputs()) {
-            if (out.isEmpty()) continue;
-            lines.add(Component.literal("  " + out.getAmount() + "mB ").withStyle(ChatFormatting.BLUE)
-                    .append(dev.architectury.hooks.fluid.FluidStackHooks.getName(out)));
-        }
-
-        return lines;
     }
 
     private void renderGhostInputs(GuiGraphics guiGraphics) {

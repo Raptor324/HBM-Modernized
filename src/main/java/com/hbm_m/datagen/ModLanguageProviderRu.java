@@ -2491,6 +2491,21 @@ public class ModLanguageProviderRu extends LanguageProvider {
         add("item.hbm_m.crystal_xen", "Ксеноновый кристалл");
 
         add("item.hbm_m.blueprint_folder", "Папка шаблонов");
+        add("chem.hydrogen", "Водород");
+        add("chem.hydrogencoke", "Водород из кокса");
+        add("chem.oxygen", "Кислород");
+        add("chem.xenon", "Ксенон");
+        add("chem.helium3", "Гелий-3");
+        add("chem.ethanol", "Этанол");
+        add("chem.biogas", "Биогаз");
+        add("chem.biofuel", "Переэтерификация биотоплива");
+        add("chem.reoil", "Регенерированное масло");
+        add("chem.gasoline", "Газолин");
+        add("chem.tarsand", "Битум из битуминозного песка");
+        add("chem.meatprocessing", "Переработка мяса глифидов");
+        add("chem.deshcracked", "Деш-слиток из крекированной нефти");
+        add("chem.lightconstruction", "Облегчённый авиационный композит");
+        add("chem.carboncarbon", "Авиационный композит из углеволокна");
         add("chem.xenonoxy", "Ксенон (Охлаждённый)");
         add("chem.aggregate", "Мгновенный агрегат");
         add("chem.birkeland", "Азотная кислота из воздуха");

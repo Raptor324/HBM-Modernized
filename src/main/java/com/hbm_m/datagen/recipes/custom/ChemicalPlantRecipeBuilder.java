@@ -2,16 +2,20 @@ package com.hbm_m.datagen.recipes.custom;
 //? if forge {
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 import org.jetbrains.annotations.Nullable;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.hbm_m.block.ModBlocks;
+import com.hbm_m.item.ModItems;
 import com.hbm_m.recipe.AssemblerRecipe;
 import com.hbm_m.recipe.ChemicalPlantRecipe;
 
 import dev.architectury.fluid.FluidStack;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.data.recipes.FinishedRecipe;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -113,6 +117,27 @@ public class ChemicalPlantRecipeBuilder extends BaseRecipeBuilder<ChemicalPlantR
     public ChemicalPlantRecipeBuilder withBlueprintPool(String pool) {
         this.blueprintPool = pool;
         return this;
+    }
+
+    @Override
+    public void save(Consumer<FinishedRecipe> consumer, String path) {
+        // The transpiled defaults omit ChemicalPlantRecipes.setIcon(item, fluidId).
+        if (iconItem == null && iconFluid == null && !fluidOutputs.isEmpty()) {
+            Item container = switch (path) {
+                case "chemplant/hydrogen", "chemplant/hydrogencoke", "chemplant/oxygen", "chemplant/xenon",
+                        "chemplant/xenonoxy", "chemplant/helium3", "chemplant/biogas" -> ModItems.GAS_FULL.get();
+                case "chemplant/ethanol", "chemplant/biofuel", "chemplant/reoil", "chemplant/gasoline",
+                        "chemplant/coallube", "chemplant/heavylube" -> ModItems.CANISTER_FULL.get();
+                default -> null;
+            };
+            if (container != null) withIconItem(container).withIconFluid(fluidOutputs.get(0).fluid());
+            else if (path.equals("chemplant/tarsand")) withIconItem(ModBlocks.ORE_OIL_SAND.get().asItem());
+            else if (path.equals("chemplant/meatprocessing")) withIconItem(ModItems.GLYPHID_MEAT.get());
+            else if (path.equals("chemplant/uf6") || path.equals("chemplant/balefire") || path.equals("chemplant/dhc")) {
+                withIconFluid(fluidOutputs.get(0).fluid());
+            }
+        }
+        super.save(consumer, path);
     }
 
     private record CountedIngredient(Ingredient ingredient, int count) {}
