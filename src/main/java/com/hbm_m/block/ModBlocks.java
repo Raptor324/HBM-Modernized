@@ -2879,7 +2879,7 @@ public class ModBlocks {
     public static final RegistrySupplier<Block> HADRON_COIL_STARMETAL = registerBlock("hadron_coil_starmetal",
             () -> new com.hbm_m.block.machines.HadronCoilBlock(BlockHooks.copy(Blocks.IRON_BLOCK).strength(5.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops(), 1000));
     public static final RegistrySupplier<Block> HEV_BATTERY = registerBlock("hev_battery_block",
-            () -> new com.hbm_m.block.generic.HevBatteryBlock(BlockHooks.copy(Blocks.STONE).noOcclusion().noCollission().strength(0.5F, 0.15F).lightLevel(s -> 10)));
+            () -> new com.hbm_m.block.generic.HevBatteryBlock(BlockHooks.copy(Blocks.IRON_BLOCK).noOcclusion().strength(0.5F, 0.25F).sound(SoundType.STONE).requiresCorrectToolForDrops().lightLevel(s -> 10)));
     public static final RegistrySupplier<Block> HEV_BATTERY_BLOCK = HEV_BATTERY;
     /** 1:1 порт tile.book_guide ({@link GuideBlock}). */
     public static final RegistrySupplier<Block> BOOK_GUIDE = registerBlock("book_guide_block",
@@ -4323,10 +4323,6 @@ public class ModBlocks {
                     && !(b instanceof com.hbm_m.block.machines.rbmk.RBMKSteamOutletBlock))
                     || b instanceof com.hbm_m.block.machines.MachineRbmkConsoleBlock) {
                 return new com.hbm_m.item.rbmk.RBMKColumnBlockItem(b, new Item.Properties());
-            }
-            // hev_battery_block: BlockItem fuer das Ladepad (ItemFusionCore hev_battery ist eigenes Item in ModItems)
-            if (b instanceof com.hbm_m.block.generic.HevBatteryBlock) {
-                return new BlockItem(b, new Item.Properties().stacksTo(4));
             }
             // Sammelfiguren: Untertyp als NBT, Darstellung ueber den Figuren-Renderer.
             if (b instanceof com.hbm_m.block.decorations.TrinketBlock) {

@@ -24,7 +24,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class HevBatteryBlock extends Block {
 
     private static final long CHARGE_AMOUNT = 150_000L;
-    private static final VoxelShape SHAPE = Shapes.box(0.125, 0.0, 0.125, 0.875, 0.4375, 0.875);
+    private static final VoxelShape SHAPE = Shapes.box(0.375, 0.0, 0.375, 0.625, 0.375, 0.625);
 
     public HevBatteryBlock(Properties properties) {
         super(properties);
